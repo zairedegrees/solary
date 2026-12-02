@@ -1,0 +1,210 @@
+import { createPhoenixClient } from "@ellipsis-labs/rise";
+
+import { TtlCache } from "@/lib/cache";
+import { getServerEnvStatus } from "@/lib/env";
+import { PHOENIX_TRACKED_ASSETS } from "@/services/solana/constants";
+import type { PerpPosition, PositionSide, RestingOrder, VenueCarryRate } from "@/types/portfolio";
+
+const PHOENIX_TAKER_FEE_BPS = 3.5; // Phoenix Perps standard taker fee (~3.5 bps)
+const QUOTE_LOTS_TO_USD = 1_000_000;
+
+const phoenixRatesCache = new TtlCache<VenueCarryRate[]>(30_000);
+const phoenixMarksCache = new TtlCache<Record<string, number>>(20_000);
+
+type PhoenixClient = ReturnType<typeof createPhoenixClient>;
+
+let sharedPhoenixClient: PhoenixClient | null = null;
+
+function getPhoenixClient(): PhoenixClient {
+  if (!sharedPhoenixClient) {
+    const { phoenixApiUrl } = getServerEnvStatus();
+    sharedPhoenixClient = createPhoenixClient({ apiUrl: phoenixApiUrl });
+  }
+  return sharedPhoenixClient;
+}
+
+function toNum(raw: unknown, fallback = 0): number {
+  if (typeof raw === "number") return Number.isFinite(raw) ? raw : fallback;
+  if (typeof raw === "string") {
+    const n = Number(raw);
+    return Number.isFinite(n) ? n : fallback;
+  }
+  if (raw && typeof raw === "object" && "ui" in raw) {
+    return toNum((raw as { ui?: unknown }).ui, fallback);
+  }
+  return fallback;
+}
+
+/**
+ * Converts Phoenix's `fundingRate` value (verified as basis points per hour:
+ * `fundingAmountPerUnit / markPrice * 10_000`) into signed decimal hourly carry rates
+ * for both LONG and SHORT sides.
+ *
+ * Positive hourlyRate means the trader PAYS carry; negative means the trader EARNS carry.
+ *
+ * @param asset - Underlying market symbol (e.g. "SOL", "BTC", "ETH").
+ * @param fundingRateBpsPerHour - Raw Phoenix funding rate in bps/hr (positive = longs pay shorts).
+ * @returns Pair of LONG and SHORT `VenueCarryRate` entries.
+ */
+export function parsePhoenixFundingRate(
+  asset: string,
+  fundingRateBpsPerHour: number
+): [VenueCarryRate, VenueCarryRate] {
+  // POURQUOI: Sur Phoenix Perps, fundingRate est exprimé en bps/heure
+  // (ex: -0.1197 bps/h = -0.00001197/h). Un taux positif est payé par les LONGS
+  // et encaissé par les SHORTS (signe inversé pour le short).
+  const longHourlyRate = fundingRateBpsPerHour / 10_000;
+  const shortHourlyRate = -longHourlyRate;
+
+  return [
+    {
+      venue: "phoenix",
+      asset,
+      side: "LONG",
+      hourlyRate: longHourlyRate,
+      takerFeeBps: PHOENIX_TAKER_FEE_BPS,
+    },
+    {
+      venue: "phoenix",
+      asset,
+      side: "SHORT",
+      hourlyRate: shortHourlyRate,
+      takerFeeBps: PHOENIX_TAKER_FEE_BPS,
+    },
+  ];
+}
+
+/**
+ * Fetches live Phoenix Perps hourly funding rates and latest mark prices for SOL, BTC, and ETH.
+ *
+ * @returns Normalized carry rates for LONG and SHORT sides on Phoenix Perps.
+ */
+export async function fetchPhoenixCarryRates(): Promise<VenueCarryRate[]> {
+  return phoenixRatesCache.getOrSet("phoenix-carry-rates", async () => {
+    const client = getPhoenixClient();
+    const markMap: Record<string, number> = {};
+
+    const results = await Promise.all(
+      PHOENIX_TRACKED_ASSETS.map(async (symbol) => {
+        const overview = (await client.api.funding().getFundingOverviewBySymbol(symbol)) as {
+          points?: Array<{ fundingRate?: string; markPrice?: string }>;
+        };
+        const points = overview.points ?? [];
+        const latest = points[points.length - 1];
+        const fundingBps = toNum(latest?.fundingRate, 0);
+        const mark = toNum(latest?.markPrice, 0);
+        if (mark > 0) {
+          markMap[symbol] = mark;
+        }
+        return parsePhoenixFundingRate(symbol, fundingBps);
+      })
+    );
+
+    if (Object.keys(markMap).length > 0) {
+      await phoenixMarksCache.getOrSet("phoenix-marks", async () => markMap, 20_000);
+    }
+
+    return results.flat();
+  });
+}
+
+/**
+ * Fetches live Phoenix Perps open positions and resting limit orders for a Solana wallet
+ * using `@ellipsis-labs/rise`.
+ *
+ * @param walletAddress - Validated Solana Base58 wallet address.
+ * @param preloadedRates - Optional preloaded Phoenix funding rates.
+ * @returns Normalized Phoenix perp positions and resting orders.
+ */
+export async function fetchPhoenixPositions(
+  walletAddress: string,
+  preloadedRates?: VenueCarryRate[]
+): Promise<{ positions: PerpPosition[]; restingOrders: RestingOrder[] }> {
+  const client = getPhoenixClient();
+  const [rates, snapshotResponse] = await Promise.all([
+    preloadedRates ? Promise.resolve(preloadedRates) : fetchPhoenixCarryRates(),
+    client.api.traders().getTraderStateSnapshot(walletAddress),
+  ]);
+
+  const marks = await phoenixMarksCache
+    .getOrSet("phoenix-marks", async () => ({}) as Record<string, number>, 1_000)
+    .catch(() => ({}) as Record<string, number>);
+
+  const subaccounts = snapshotResponse.snapshot?.subaccounts ?? [];
+  const positions: PerpPosition[] = [];
+  const restingOrders: RestingOrder[] = [];
+
+  for (const sub of subaccounts) {
+    const subCollateral = toNum(sub.margin?.effectiveCollateral ?? sub.collateral, 0);
+    const totalPositions = sub.positions.length;
+
+    for (const pos of sub.positions) {
+      const units = toNum(pos.basePositionUnits ?? pos.basePositionLots, 0);
+      if (units === 0) continue;
+
+      const side: PositionSide = units > 0 ? "LONG" : "SHORT";
+      const absUnits = Math.abs(units);
+      const entryPrice = toNum(pos.entryPriceUsd, 0);
+      const marginInfo = sub.margin?.positions?.[pos.symbol];
+      const positionValue = toNum(marginInfo?.positionValue, 0);
+      const markPrice =
+        marks[pos.symbol] ??
+        (positionValue > 0 && absUnits > 0 ? Math.abs(positionValue) / absUnits : entryPrice);
+      const sizeUsd = positionValue > 0 ? Math.abs(positionValue) : absUnits * markPrice;
+      const sign = side === "LONG" ? 1 : -1;
+      const unrealizedPnlUsd =
+        entryPrice > 0 ? sign * sizeUsd * ((markPrice - entryPrice) / entryPrice) : 0;
+
+      const accumulatedFundingUsd =
+        (toNum(pos.accumulatedFundingQuoteLots, 0) + toNum(pos.unsettledFundingQuoteLots, 0)) /
+        QUOTE_LOTS_TO_USD;
+
+      const collateralUsd =
+        toNum(marginInfo?.positionInitialMargin, 0) ||
+        (totalPositions > 0 ? subCollateral / totalPositions : subCollateral);
+      const maintenanceMarginUsd = toNum(marginInfo?.maintenanceMargin, sizeUsd * 0.025);
+      const liquidationPrice = toNum(marginInfo?.liquidationPrice, 0);
+
+      const rateEntry = rates.find(
+        (r) => r.venue === "phoenix" && r.asset === pos.symbol && r.side === side
+      );
+
+      positions.push({
+        id: `phx-${walletAddress.slice(0, 6)}-${sub.subaccountIndex}-${pos.symbol}`,
+        walletAddress,
+        venue: "phoenix",
+        market: `${pos.symbol}-PERP`,
+        asset: pos.symbol,
+        side,
+        sizeUsd,
+        collateralUsd,
+        entryPrice,
+        markPrice,
+        liquidationPrice,
+        unrealizedPnlUsd,
+        accruedFeeUsd: accumulatedFundingUsd,
+        openCloseFeeEstUsd: sizeUsd * (PHOENIX_TAKER_FEE_BPS / 10_000) * 2,
+        hourlyCarryRate: rateEntry?.hourlyRate ?? 0,
+        maintenanceMarginUsd,
+      });
+    }
+
+    for (const orderGroup of sub.orders) {
+      const marginForOrders = toNum(
+        sub.margin?.positions?.[orderGroup.symbol]?.limitOrderMargin,
+        0
+      );
+      if (marginForOrders > 0.01) {
+        restingOrders.push({
+          id: `phx-ord-${sub.subaccountIndex}-${orderGroup.symbol}`,
+          walletAddress,
+          venue: "phoenix",
+          label: `Phoenix ${orderGroup.symbol} limit orders (${orderGroup.orders.length})`,
+          lockedUsd: marginForOrders,
+        });
+      }
+    }
+  }
+
+  return { positions, restingOrders };
+}
