@@ -3,9 +3,9 @@ node_modules/
 .pnpm-store/
 
 # Next.js build & cache
-.next/
-out/
-build/
+/.next/
+/out/
+/build/
 
 # Environment secrets (NEVER commit real keys)
 .env
