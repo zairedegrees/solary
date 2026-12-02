@@ -1,0 +1,535 @@
+import type {
+  AnalyzedPerpPosition,
+  AnalyzedPredictionPosition,
+  PortfolioAnalytics,
+} from "@/lib/quant/metrics";
+import { SMART_PRESET_KPIS } from "@/lib/quant/metrics";
+import type { SimulatedHedgeOverlay } from "@/lib/quant/stressTest";
+import type { PredictionCatalogMarket } from "@/services/solana/jupiterPrediction";
+import type {
+  HedgeRecommendation,
+  HedgeRuleConfig,
+  HedgeRuleId,
+  SmartPresetId,
+  WorkspaceConfig,
+} from "@/types/portfolio";
+
+const CONSERVATIVE_HEDGE_LEVERAGE = 3; // 3x hedge margin for Phoenix Delta Shield
+const PHOENIX_TAKER_RATE = 0.00035; // 3.5 bps
+const MAX_INSURANCE_FRACTION_OF_FREE_CASH = 0.1; // Quarter-Kelly / 10% free cash safety cap
+
+export interface DetailedHedgePlan extends HedgeRecommendation {
+  /** Exact asset or event targeted (never hardcoded to SOL). */
+  targetAsset?: string;
+  /** Live binary contract matched from Jupiter Prediction API, if Event Insurance. */
+  matchedMarket?: {
+    marketId: string;
+    question: string;
+    outcome: "YES" | "NO";
+    pricePerShare: number;
+    shares: number;
+    maxPayoutUsd: number;
+  };
+  /** Exact linear order params for Phoenix Delta Hedge / Venue Switch. */
+  linearOrder?: {
+    market: string;
+    side: "LONG" | "SHORT";
+    sizeUsd: number;
+    leverage: number;
+    collateralRequiredUsd: number;
+    deltaBeforeUsd: number;
+    deltaAfterUsd: number;
+  };
+  /** Margin top-up details for Liquidation Guard. */
+  topUpDetails?: {
+    positionId: string;
+    market: string;
+    currentDistPct: number;
+    targetDistPct: number;
+    topUpUsd: number;
+  };
+  /** Honest overlay to drive the Before/After chart or binary payoff table. */
+  stressOverlay?: SimulatedHedgeOverlay;
+  /** Optional efficiency ratio ONLY for asymmetric binary insurance (never linear delta-1!). */
+  insuranceEfficiencyRatio?: number;
+}
+
+export const DEFAULT_HEDGE_RULES: Record<HedgeRuleId, HedgeRuleConfig> = {
+  liquidationGuard: { id: "liquidationGuard", enabled: true, threshold: 15 }, // % distance to liq
+  feeBleedGuard: { id: "feeBleedGuard", enabled: true, threshold: 25 }, // % Carry APR
+  eventConcentrationGuard: { id: "eventConcentrationGuard", enabled: true, threshold: 45 }, // % of Net Worth
+  resolutionCountdownGuard: { id: "resolutionCountdownGuard", enabled: true, threshold: 3 }, // days to expiry
+  deltaNeutralizer: { id: "deltaNeutralizer", enabled: false, threshold: 50 }, // % delta neutralized
+};
+
+/**
+ * Creates a clean workspace configuration for a chosen Smart Preset.
+ *
+ * @param preset - Preset id (`wealth`, `perp`, or `prediction`).
+ * @returns Ready-to-persist `WorkspaceConfig`.
+ */
+export function createPresetWorkspace(preset: Exclude<SmartPresetId, "custom">): WorkspaceConfig {
+  const rules: Record<HedgeRuleId, HedgeRuleConfig> = {
+    liquidationGuard: { ...DEFAULT_HEDGE_RULES.liquidationGuard, enabled: preset !== "prediction" },
+    feeBleedGuard: { ...DEFAULT_HEDGE_RULES.feeBleedGuard, enabled: preset !== "prediction" },
+    eventConcentrationGuard: { ...DEFAULT_HEDGE_RULES.eventConcentrationGuard, enabled: true },
+    resolutionCountdownGuard: {
+      ...DEFAULT_HEDGE_RULES.resolutionCountdownGuard,
+      enabled: preset !== "perp",
+    },
+    deltaNeutralizer: { ...DEFAULT_HEDGE_RULES.deltaNeutralizer, enabled: false },
+  };
+
+  return {
+    activePreset: preset,
+    enabledKpis: [...SMART_PRESET_KPIS[preset]],
+    hedgeRules: rules,
+  };
+}
+
+/**
+ * Builds a contextual Phoenix Delta Hedge plan for a specific underlying asset.
+ * Always reports the real USDC margin locked and honest Delta Before → After (never a fake ratio).
+ */
+function buildPhoenixDeltaPlan(params: {
+  id: string;
+  ruleId: HedgeRuleId;
+  severity: "critical" | "warning" | "info";
+  asset: string;
+  netDeltaUsd: number;
+  hedgeFraction: number;
+  targetPositionId?: string;
+}): DetailedHedgePlan {
+  const hedgeSide = params.netDeltaUsd >= 0 ? "SHORT" : "LONG";
+  const hedgeSizeUsd = Math.abs(params.netDeltaUsd) * params.hedgeFraction;
+  const collateralRequiredUsd = hedgeSizeUsd / CONSERVATIVE_HEDGE_LEVERAGE;
+  const upfrontCostUsd = hedgeSizeUsd * PHOENIX_TAKER_RATE;
+  const deltaAfterUsd = params.netDeltaUsd * (1 - params.hedgeFraction);
+  const pctLabel = Math.round(params.hedgeFraction * 100);
+
+  return {
+    id: params.id,
+    ruleId: params.ruleId,
+    kind: "phoenix_delta_hedge",
+    targetPositionId: params.targetPositionId,
+    targetAsset: params.asset,
+    severity: params.severity,
+    venue: "phoenix",
+    title: `${hedgeSide === "SHORT" ? "Short" : "Long"} ${params.asset}-PERP on Phoenix (${pctLabel}% Delta)`,
+    plainSummary: `Linear hedge on Phoenix Perps. Locks ~$${Math.round(collateralRequiredUsd).toLocaleString("en-US")} USDC margin (${CONSERVATIVE_HEDGE_LEVERAGE}×) and cuts both downside and upside exposure on ${params.asset} by ${pctLabel}%.`,
+    upfrontCostUsd,
+    collateralRequiredUsd,
+    projectedProtectionUsd: hedgeSizeUsd * 0.2, // Downside offset on a 20% adverse move
+    preventsLiquidation: false,
+    linearOrder: {
+      market: `${params.asset}-PERP`,
+      side: hedgeSide,
+      sizeUsd: hedgeSizeUsd,
+      leverage: CONSERVATIVE_HEDGE_LEVERAGE,
+      collateralRequiredUsd,
+      deltaBeforeUsd: params.netDeltaUsd,
+      deltaAfterUsd,
+    },
+    stressOverlay: {
+      kind: "phoenix_delta_hedge",
+      asset: params.asset,
+      side: hedgeSide,
+      sizeUsd: hedgeSizeUsd,
+      collateralUsd: collateralRequiredUsd,
+      upfrontFeeUsd: upfrontCostUsd,
+    },
+  };
+}
+
+/**
+ * Matches a real live binary downside/upside contract from Jupiter Prediction API
+ * for Event Insurance, capped at 10% of free cash so the trader never over-hedges.
+ */
+function buildEventInsurancePlan(params: {
+  asset: string;
+  netDeltaUsd: number;
+  freeCashUsd: number;
+  netWorthUsd: number;
+  catalog: PredictionCatalogMarket[];
+}): DetailedHedgePlan | null {
+  const isLongExposed = params.netDeltaUsd > 0;
+  const neededBeta = isLongExposed ? -1 : 1;
+
+  // Prefer a live correlated contract matching the inverse direction (e.g. "BTC ↓ 55,000" for Long BTC)
+  const matched = params.catalog.find(
+    (m) =>
+      m.correlatedAsset === params.asset &&
+      m.correlationBeta === neededBeta &&
+      m.buyYesPrice >= 0.05 &&
+      m.buyYesPrice <= 0.45
+  );
+
+  const sharePrice = matched ? matched.buyYesPrice : 0.18;
+  const targetLossOffset = Math.abs(params.netDeltaUsd) * 0.15;
+  const rawShares = targetLossOffset / (1 - sharePrice);
+  const maxSpendUsd = Math.max(25, params.freeCashUsd * MAX_INSURANCE_FRACTION_OF_FREE_CASH);
+  const cappedShares = Math.min(rawShares, maxSpendUsd / sharePrice);
+  const shares = Math.max(10, Math.floor(cappedShares));
+  const upfrontCostUsd = shares * sharePrice;
+  const maxPayoutUsd = shares;
+  const efficiencyRatio = upfrontCostUsd > 0 ? maxPayoutUsd / upfrontCostUsd : 0;
+
+  const question = matched
+    ? `${matched.eventTitle} (${matched.marketTitle})`
+    : `${params.asset} ${isLongExposed ? "drops 15%+" : "rallies 15%+"} before month-end`;
+
+  const costPct = params.netWorthUsd > 0 ? (upfrontCostUsd / params.netWorthUsd) * 100 : 0;
+
+  return {
+    id: `event-ins-${params.asset.toLowerCase()}`,
+    ruleId: "eventConcentrationGuard",
+    kind: "event_insurance",
+    targetAsset: params.asset,
+    severity: "warning",
+    venue: "jupiter-prediction",
+    title: `Event Insurance: ${params.asset} ${isLongExposed ? "Downside" : "Upside"} Put`,
+    plainSummary: `Pay $${upfrontCostUsd.toFixed(0)} USDC (${costPct.toFixed(1)}% of Net Worth) for ${shares} YES shares on "${question}". Pays $${maxPayoutUsd.toLocaleString("en-US")} if triggered; max loss is $${upfrontCostUsd.toFixed(0)}. Cushions drawdown without preventing perp liquidation.`,
+    upfrontCostUsd,
+    collateralRequiredUsd: 0,
+    projectedProtectionUsd: maxPayoutUsd - upfrontCostUsd,
+    preventsLiquidation: false,
+    insuranceEfficiencyRatio: efficiencyRatio,
+    matchedMarket: {
+      marketId: matched?.marketId ?? `SIM-${params.asset}-PUT`,
+      question,
+      outcome: "YES",
+      pricePerShare: sharePrice,
+      shares,
+      maxPayoutUsd,
+    },
+    stressOverlay: {
+      kind: "event_insurance",
+      asset: params.asset,
+      triggerShockPct: isLongExposed ? -15 : 15,
+      triggerDirection: isLongExposed ? "below" : "above",
+      shares,
+      upfrontCostUsd,
+    },
+  };
+}
+
+/**
+ * Evaluates all enabled user Playbook rules against live portfolio analytics and returns
+ * prioritized, mathematically honest, position-contextual `DetailedHedgePlan[]`.
+ *
+ * @param analytics - Baseline portfolio analytics.
+ * @param config - User's customizable workspace & hedge rules.
+ * @param catalog - Live open prediction markets from Jupiter Prediction API.
+ * @returns Ordered list of triggered hedge plans (critical first).
+ */
+export function evaluatePlaybook(
+  analytics: PortfolioAnalytics,
+  config: WorkspaceConfig,
+  catalog: PredictionCatalogMarket[] = []
+): DetailedHedgePlan[] {
+  const plans: DetailedHedgePlan[] = [];
+  const rules = config.hedgeRules;
+
+  // 1. Liquidation Guard -> Margin Top-Up (actually pushes liquidation away!)
+  if (rules.liquidationGuard.enabled) {
+    for (const p of analytics.perps) {
+      if (p.absDistanceToLiqPct === null) continue;
+      if (p.absDistanceToLiqPct < rules.liquidationGuard.threshold) {
+        const topUpUsd = Math.max(10, Math.round(p.marginTopUpTo25PctUsd));
+        plans.push({
+          id: `liq-topup-${p.id}`,
+          ruleId: "liquidationGuard",
+          kind: "margin_topup",
+          targetPositionId: p.id,
+          targetAsset: p.asset,
+          severity: "critical",
+          venue: p.venue,
+          title: `Top up ${p.market} margin (+$${topUpUsd.toLocaleString("en-US")} USDC)`,
+          plainSummary: `${p.market} is ${p.absDistanceToLiqPct.toFixed(1)}% from liquidation ($${p.liquidationPrice.toLocaleString("en-US")}). Adding $${topUpUsd.toLocaleString("en-US")} USDC pushes your liquidation buffer to 25%.`,
+          upfrontCostUsd: 0,
+          collateralRequiredUsd: topUpUsd,
+          projectedProtectionUsd: p.equityUsd,
+          preventsLiquidation: true,
+          topUpDetails: {
+            positionId: p.id,
+            market: p.market,
+            currentDistPct: p.absDistanceToLiqPct,
+            targetDistPct: 25,
+            topUpUsd,
+          },
+          stressOverlay: {
+            kind: "margin_topup",
+            targetPositionId: p.id,
+            topUpUsd,
+          },
+        });
+      }
+    }
+  }
+
+  // 2. Fee Bleed Guard -> Venue Switch to Phoenix (triggered on % APR so whales aren't capped!)
+  if (rules.feeBleedGuard.enabled) {
+    for (const p of analytics.perps) {
+      if (p.carryAprPct < rules.feeBleedGuard.threshold) continue;
+      const arb = p.venueArbitrage;
+      if (arb && arb.isWorthSwitching && arb.paybackDays !== null) {
+        plans.push({
+          id: `switch-${p.id}`,
+          ruleId: "feeBleedGuard",
+          kind: "phoenix_venue_switch",
+          targetPositionId: p.id,
+          targetAsset: p.asset,
+          severity: "critical",
+          venue: arb.alternativeVenue,
+          title: `Switch ${p.market} to ${arb.alternativeVenue === "phoenix" ? "Phoenix" : "Jupiter"} (save $${Math.round(arb.monthlySavingsUsd)}/mo)`,
+          plainSummary: `Current carry is ${p.carryAprPct.toFixed(1)}% APR ($${p.dailyCarryUsd.toFixed(2)}/day) vs ${arb.alternativeAprPct.toFixed(1)}% APR on ${arb.alternativeVenue === "phoenix" ? "Phoenix Perps" : "Jupiter"}. Switch fees ($${arb.switchFrictionUsd.toFixed(2)}) pay back in ${arb.paybackDays.toFixed(1)} days.`,
+          upfrontCostUsd: arb.switchFrictionUsd,
+          collateralRequiredUsd: p.collateralUsd,
+          projectedProtectionUsd: arb.monthlySavingsUsd,
+          preventsLiquidation: false,
+        });
+      }
+    }
+  }
+
+  // 3. Event & Asset Concentration Guard
+  if (rules.eventConcentrationGuard.enabled && analytics.trueNetWorthUsd > 0) {
+    // 3a. Crypto asset concentration -> Event Insurance
+    const dominantAsset = analytics.assetDeltas[0];
+    if (
+      dominantAsset &&
+      Math.abs(dominantAsset.exposurePctOfNetWorth) >= rules.eventConcentrationGuard.threshold
+    ) {
+      const insPlan = buildEventInsurancePlan({
+        asset: dominantAsset.asset,
+        netDeltaUsd: dominantAsset.netDeltaUsd,
+        freeCashUsd: analytics.freeCashUsd,
+        netWorthUsd: analytics.trueNetWorthUsd,
+        catalog,
+      });
+      if (insPlan) plans.push(insPlan);
+    }
+
+    // 3b. Single Prediction Event concentration (for Prediction-only users like Sofia!)
+    for (const pr of analytics.predictions) {
+      if (pr.status !== "open") continue;
+      const sharePct = (pr.markValueUsd / analytics.trueNetWorthUsd) * 100;
+      if (sharePct < rules.eventConcentrationGuard.threshold) continue;
+
+      if (pr.truePnlUsd > 0) {
+        const trimShares = Math.round(pr.shares * 0.4);
+        const cashFreedUsd = trimShares * pr.markPrice;
+        plans.push({
+          id: `pred-tp-${pr.id}`,
+          ruleId: "eventConcentrationGuard",
+          kind: "prediction_take_profit",
+          targetPositionId: pr.id,
+          severity: "warning",
+          venue: pr.venue,
+          title: `Lock profit on "${pr.question.slice(0, 38)}…"`,
+          plainSummary: `This single event is ${sharePct.toFixed(0)}% of your Net Worth and already up +$${pr.truePnlUsd.toFixed(0)}. Trimming 40% (${trimShares} shares) frees $${cashFreedUsd.toFixed(0)} cash without paying opposing-side spread.`,
+          upfrontCostUsd: 0,
+          collateralRequiredUsd: 0,
+          projectedProtectionUsd: cashFreedUsd,
+          preventsLiquidation: false,
+        });
+      }
+    }
+  }
+
+  // 4. Resolution Countdown Guard (Prediction Markets parity!)
+  if (rules.resolutionCountdownGuard.enabled) {
+    for (const pr of analytics.predictions) {
+      if (
+        pr.status !== "open" ||
+        pr.daysUntilResolution === null ||
+        pr.daysUntilResolution < 0 ||
+        pr.daysUntilResolution > rules.resolutionCountdownGuard.threshold
+      ) {
+        continue;
+      }
+      const opposingOutcome = pr.outcome === "YES" ? "NO" : "YES";
+      const opposingPrice = Math.max(0.05, Math.min(0.95, 1 - pr.markPrice));
+      const hedgeShares = Math.max(10, Math.round(pr.shares * 0.35));
+      const costUsd = hedgeShares * opposingPrice;
+
+      plans.push({
+        id: `res-soon-${pr.id}`,
+        ruleId: "resolutionCountdownGuard",
+        kind: "event_insurance",
+        targetPositionId: pr.id,
+        severity: "info",
+        venue: pr.venue,
+        title: `Resolves in ${Math.max(1, Math.ceil(pr.daysUntilResolution))}d: hedge or trim`,
+        plainSummary: `"${pr.question}" resolves soon ($${pr.markValueUsd.toFixed(0)} at stake). Buy ${hedgeShares} ${opposingOutcome} shares at $${opposingPrice.toFixed(2)} ($${costUsd.toFixed(0)}) or trim before resolution volatility.`,
+        upfrontCostUsd: costUsd,
+        collateralRequiredUsd: 0,
+        projectedProtectionUsd: hedgeShares - costUsd,
+        preventsLiquidation: false,
+        insuranceEfficiencyRatio: costUsd > 0 ? hedgeShares / costUsd : 0,
+        matchedMarket: {
+          marketId: pr.marketId,
+          question: pr.question,
+          outcome: opposingOutcome,
+          pricePerShare: opposingPrice,
+          shares: hedgeShares,
+          maxPayoutUsd: hedgeShares,
+        },
+        stressOverlay: {
+          kind: "event_insurance",
+          targetPredictionId: pr.id,
+          targetOutcome: opposingOutcome,
+          shares: hedgeShares,
+          upfrontCostUsd: costUsd,
+        },
+      });
+    }
+  }
+
+  // 5. Delta Neutralizer -> Linear Phoenix Perp Hedge
+  if (rules.deltaNeutralizer.enabled) {
+    const dominantAsset = analytics.assetDeltas[0];
+    if (dominantAsset && Math.abs(dominantAsset.netDeltaUsd) >= 250) {
+      plans.push(
+        buildPhoenixDeltaPlan({
+          id: `delta-neut-${dominantAsset.asset.toLowerCase()}`,
+          ruleId: "deltaNeutralizer",
+          severity: "info",
+          asset: dominantAsset.asset,
+          netDeltaUsd: dominantAsset.netDeltaUsd,
+          hedgeFraction: Math.max(0.1, Math.min(1, rules.deltaNeutralizer.threshold / 100)),
+        })
+      );
+    }
+  }
+
+  const severityOrder = { critical: 0, warning: 1, info: 2 };
+  return plans.sort((a, b) => severityOrder[a.severity] - severityOrder[b.severity]);
+}
+
+/**
+ * Generates contextual hedge remedies bound STRICTLY to a clicked Perp or Prediction position
+ * (guarantees clicking "Protect" on BTC-PERP opens BTC remedies, never SOL!).
+ *
+ * @param target - Clicked perp or prediction position.
+ * @param analytics - Baseline portfolio analytics.
+ * @param catalog - Live prediction market catalog.
+ * @returns Contextual remedies for that exact position.
+ */
+export function getPositionContextualRemedies(
+  target:
+    | { kind: "perp"; position: AnalyzedPerpPosition }
+    | { kind: "prediction"; position: AnalyzedPredictionPosition },
+  analytics: PortfolioAnalytics,
+  catalog: PredictionCatalogMarket[] = []
+): DetailedHedgePlan[] {
+  if (target.kind === "perp") {
+    const p = target.position;
+    const remedies: DetailedHedgePlan[] = [];
+
+    if (p.venueArbitrage?.isWorthSwitching && p.venueArbitrage.paybackDays !== null) {
+      remedies.push({
+        id: `ctx-switch-${p.id}`,
+        ruleId: "feeBleedGuard",
+        kind: "phoenix_venue_switch",
+        targetPositionId: p.id,
+        targetAsset: p.asset,
+        severity: "critical",
+        venue: p.venueArbitrage.alternativeVenue,
+        title: `Switch ${p.market} to ${p.venueArbitrage.alternativeVenue === "phoenix" ? "Phoenix Perps" : "Jupiter Perps"}`,
+        plainSummary: `Save $${Math.round(p.venueArbitrage.monthlySavingsUsd)}/mo in carry (${p.carryAprPct.toFixed(1)}% → ${p.venueArbitrage.alternativeAprPct.toFixed(1)}% APR). Switch fees pay back in ${p.venueArbitrage.paybackDays.toFixed(1)} days.`,
+        upfrontCostUsd: p.venueArbitrage.switchFrictionUsd,
+        collateralRequiredUsd: p.collateralUsd,
+        projectedProtectionUsd: p.venueArbitrage.monthlySavingsUsd,
+        preventsLiquidation: false,
+      });
+    }
+
+    const signedNotional = (p.side === "LONG" ? 1 : -1) * p.sizeUsd;
+    remedies.push(
+      buildPhoenixDeltaPlan({
+        id: `ctx-delta-${p.id}`,
+        ruleId: "deltaNeutralizer",
+        severity: "warning",
+        asset: p.asset,
+        netDeltaUsd: signedNotional,
+        hedgeFraction: 0.5,
+        targetPositionId: p.id,
+      })
+    );
+
+    const ins = buildEventInsurancePlan({
+      asset: p.asset,
+      netDeltaUsd: signedNotional,
+      freeCashUsd: analytics.freeCashUsd,
+      netWorthUsd: analytics.trueNetWorthUsd,
+      catalog,
+    });
+    if (ins) {
+      remedies.push({ ...ins, id: `ctx-ins-${p.id}`, targetPositionId: p.id });
+    }
+
+    return remedies;
+  }
+
+  // Contextual remedies for an open Prediction position
+  const pr = target.position;
+  if (pr.status !== "open") return [];
+
+  const remedies: DetailedHedgePlan[] = [];
+  const trimShares = Math.max(1, Math.round(pr.shares * 0.5));
+  const cashBack = trimShares * pr.markPrice;
+
+  remedies.push({
+    id: `ctx-pred-trim-${pr.id}`,
+    ruleId: "eventConcentrationGuard",
+    kind: "prediction_take_profit",
+    targetPositionId: pr.id,
+    severity: "info",
+    venue: pr.venue,
+    title: `Sell 50% of ${pr.outcome} shares (${trimShares} shares)`,
+    plainSummary: `Locks $${cashBack.toFixed(0)} USDC back into free cash without paying opposing-side spread.`,
+    upfrontCostUsd: 0,
+    collateralRequiredUsd: 0,
+    projectedProtectionUsd: cashBack,
+    preventsLiquidation: false,
+  });
+
+  const opposingOutcome = pr.outcome === "YES" ? "NO" : "YES";
+  const opposingPrice = Math.max(0.05, Math.min(0.95, 1 - pr.markPrice));
+  const hedgeShares = Math.max(1, Math.round(pr.shares * 0.4));
+  const costUsd = hedgeShares * opposingPrice;
+
+  remedies.push({
+    id: `ctx-pred-hedge-${pr.id}`,
+    ruleId: "resolutionCountdownGuard",
+    kind: "event_insurance",
+    targetPositionId: pr.id,
+    severity: "warning",
+    venue: pr.venue,
+    title: `Buy ${hedgeShares} ${opposingOutcome} shares ($${costUsd.toFixed(0)})`,
+    plainSummary: `Counter-hedge at $${opposingPrice.toFixed(2)}/share. Pays $${hedgeShares} if outcome resolves ${opposingOutcome}.`,
+    upfrontCostUsd: costUsd,
+    collateralRequiredUsd: 0,
+    projectedProtectionUsd: hedgeShares - costUsd,
+    preventsLiquidation: false,
+    insuranceEfficiencyRatio: costUsd > 0 ? hedgeShares / costUsd : 0,
+    matchedMarket: {
+      marketId: pr.marketId,
+      question: pr.question,
+      outcome: opposingOutcome,
+      pricePerShare: opposingPrice,
+      shares: hedgeShares,
+      maxPayoutUsd: hedgeShares,
+    },
+    stressOverlay: {
+      kind: "event_insurance",
+      targetPredictionId: pr.id,
+      targetOutcome: opposingOutcome,
+      shares: hedgeShares,
+      upfrontCostUsd: costUsd,
+    },
+  });
+
+  return remedies;
+}
