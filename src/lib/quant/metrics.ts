@@ -1,8 +1,10 @@
+import { computePortfolioVaR } from "@/lib/quant/var";
 import type {
   KpiId,
   PerpPosition,
   PerpVenue,
   PortfolioSnapshot,
+  PortfolioVaRMetrics,
   PredictionPosition,
   SmartPresetId,
   VenueCarryRate,
@@ -132,15 +134,16 @@ export interface PortfolioAnalytics {
   assetDeltas: AssetDeltaExposure[];
   overlappingAssets: string[];
   diversificationScore: number;
+  varMetrics: PortfolioVaRMetrics;
   recommendedPreset: Exclude<SmartPresetId, "custom">;
   perps: AnalyzedPerpPosition[];
   predictions: AnalyzedPredictionPosition[];
 }
 
 export const SMART_PRESET_KPIS: Record<Exclude<SmartPresetId, "custom">, KpiId[]> = {
-  wealth: ["dailyBleed", "closestLiq", "freeCash", "diversification"],
-  perp: ["dailyBleed", "closestLiq", "feeRunway", "netDelta", "effectiveLeverage"],
-  prediction: ["predictionTruePnl", "lockedCapital", "freeCash", "nextResolution"],
+  wealth: ["var95", "dailyBleed", "closestLiq", "freeCash", "diversification"],
+  perp: ["var95", "dailyBleed", "closestLiq", "feeRunway", "netDelta", "effectiveLeverage"],
+  prediction: ["predictionTruePnl", "var95", "lockedCapital", "freeCash", "nextResolution"],
 };
 
 function normalizeUnderlyingAsset(symbol: string): string {
@@ -542,6 +545,8 @@ export function analyzePortfolio(
     diversificationScore = Math.max(5, Math.min(100, Math.round(rawScore)));
   }
 
+  const varMetrics = computePortfolioVaR(snapshot, perps, predictions, trueNetWorthUsd);
+
   return {
     trueNetWorthUsd,
     spotTotalUsd,
@@ -571,6 +576,7 @@ export function analyzePortfolio(
     assetDeltas,
     overlappingAssets,
     diversificationScore,
+    varMetrics,
     recommendedPreset: detectRecommendedPreset(snapshot),
     perps,
     predictions,

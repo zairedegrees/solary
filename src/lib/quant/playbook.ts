@@ -56,6 +56,7 @@ export interface DetailedHedgePlan extends HedgeRecommendation {
 
 export const DEFAULT_HEDGE_RULES: Record<HedgeRuleId, HedgeRuleConfig> = {
   liquidationGuard: { id: "liquidationGuard", enabled: true, threshold: 15 }, // % distance to liq
+  varCapGuard: { id: "varCapGuard", enabled: true, threshold: 12 }, // % of Net Worth (24h 95% VaR)
   feeBleedGuard: { id: "feeBleedGuard", enabled: true, threshold: 25 }, // % Carry APR
   eventConcentrationGuard: { id: "eventConcentrationGuard", enabled: true, threshold: 45 }, // % of Net Worth
   resolutionCountdownGuard: { id: "resolutionCountdownGuard", enabled: true, threshold: 3 }, // days to expiry
@@ -71,6 +72,11 @@ export const DEFAULT_HEDGE_RULES: Record<HedgeRuleId, HedgeRuleConfig> = {
 export function createPresetWorkspace(preset: Exclude<SmartPresetId, "custom">): WorkspaceConfig {
   const rules: Record<HedgeRuleId, HedgeRuleConfig> = {
     liquidationGuard: { ...DEFAULT_HEDGE_RULES.liquidationGuard, enabled: preset !== "prediction" },
+    varCapGuard: {
+      ...DEFAULT_HEDGE_RULES.varCapGuard,
+      enabled: true,
+      threshold: preset === "perp" ? 10 : 12,
+    },
     feeBleedGuard: { ...DEFAULT_HEDGE_RULES.feeBleedGuard, enabled: preset !== "prediction" },
     eventConcentrationGuard: { ...DEFAULT_HEDGE_RULES.eventConcentrationGuard, enabled: true },
     resolutionCountdownGuard: {
@@ -264,6 +270,41 @@ export function evaluatePlaybook(
           },
         });
       }
+    }
+  }
+
+  // 1b. Value at Risk (24h 95% VaR) Cap Guard -> Reduce dominant delta on Phoenix or trim risk
+  if (
+    rules.varCapGuard?.enabled &&
+    analytics.trueNetWorthUsd > 0 &&
+    analytics.varMetrics.var95PctNw >= rules.varCapGuard.threshold
+  ) {
+    const dominantAsset = analytics.assetDeltas[0];
+    const excessRatio = Math.min(
+      0.75,
+      Math.max(
+        0.25,
+        (analytics.varMetrics.var95PctNw - rules.varCapGuard.threshold * 0.8) /
+          Math.max(1, analytics.varMetrics.var95PctNw)
+      )
+    );
+    if (dominantAsset && Math.abs(dominantAsset.netDeltaUsd) >= 250) {
+      const plan = buildPhoenixDeltaPlan({
+        id: `var-cap-${dominantAsset.asset.toLowerCase()}`,
+        ruleId: "varCapGuard",
+        severity:
+          analytics.varMetrics.var95PctNw >= rules.varCapGuard.threshold * 1.35
+            ? "critical"
+            : "warning",
+        asset: dominantAsset.asset,
+        netDeltaUsd: dominantAsset.netDeltaUsd,
+        hedgeFraction: excessRatio,
+      });
+      plans.push({
+        ...plan,
+        title: `24h VaR (${analytics.varMetrics.var95PctNw.toFixed(1)}% NW) exceeds ${rules.varCapGuard.threshold}% cap`,
+        plainSummary: `1-in-20 day downside is -$${Math.round(analytics.varMetrics.var95Usd24h).toLocaleString("en-US")} (CVaR -$${Math.round(analytics.varMetrics.cvar95Usd24h).toLocaleString("en-US")}). Hedging ${Math.round(excessRatio * 100)}% of ${dominantAsset.asset} on Phoenix Perps brings daily VaR back under target.`,
+      });
     }
   }
 

@@ -93,6 +93,7 @@ export interface PortfolioSnapshot {
 export type KpiId =
   | "dailyBleed"
   | "closestLiq"
+  | "var95"
   | "freeCash"
   | "lockedCapital"
   | "netDelta"
@@ -104,10 +105,29 @@ export type KpiId =
 
 export type HedgeRuleId =
   | "liquidationGuard"
+  | "varCapGuard"
   | "feeBleedGuard"
   | "eventConcentrationGuard"
   | "resolutionCountdownGuard"
   | "deltaNeutralizer";
+
+export interface PortfolioVaRMetrics {
+  /** Positive USD loss at the 95% confidence level over 24h (1-in-20 worst day). */
+  var95Usd24h: number;
+  /** 24h 95% VaR expressed as % of True Net Worth. */
+  var95PctNw: number;
+  /** Conditional VaR / Expected Shortfall (average loss in the worst 5% tail). */
+  cvar95Usd24h: number;
+  /** Standalone 24h 95% VaR of Spot + Perps (with liquidation loss cap). */
+  cryptoVar95Usd: number;
+  /** Standalone 24h 95% VaR of open Prediction Markets. */
+  predictionVar95Usd: number;
+  /** Cross-bucket risk reduction from imperfect correlation (USD). */
+  diversificationBenefitUsd: number;
+  confidencePct: 95;
+  horizonHours: 24;
+  scenarioCount: number;
+}
 
 export interface HedgeRuleConfig {
   id: HedgeRuleId;

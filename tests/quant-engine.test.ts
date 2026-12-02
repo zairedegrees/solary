@@ -306,4 +306,42 @@ describe("Quant Engine — Formula 11 & 12 (Honest Stress-Test & 3 Hedge Mechani
     expect(btcRemedies.length).toBeGreaterThan(0);
     expect(btcRemedies.every((r) => r.targetAsset === "BTC")).toBe(true);
   });
+
+  it("computes deterministic cross-asset 24h 95% VaR & CVaR, recognizes Short hedges, and triggers varCapGuard", () => {
+    const a = analyzePortfolio(HYBRID_SNAPSHOT, NOW_MS);
+    const aRepeat = analyzePortfolio(HYBRID_SNAPSHOT, NOW_MS);
+
+    // 100% deterministic (no Math.random jitter)
+    expect(a.varMetrics.var95Usd24h).toBe(aRepeat.varMetrics.var95Usd24h);
+    expect(a.varMetrics.var95Usd24h).toBeGreaterThan(500);
+    expect(a.varMetrics.var95Usd24h).toBeLessThanOrEqual(a.trueNetWorthUsd);
+    expect(a.varMetrics.cvar95Usd24h).toBeGreaterThanOrEqual(a.varMetrics.var95Usd24h);
+    expect(a.varMetrics.var95PctNw).toBeCloseTo(
+      (a.varMetrics.var95Usd24h / a.trueNetWorthUsd) * 100,
+      4
+    );
+
+    // Removing the correlated BTC Short hedge should INCREASE crypto 24h VaR!
+    const unhedgedSnapshot: PortfolioSnapshot = {
+      ...HYBRID_SNAPSHOT,
+      perpPositions: HYBRID_SNAPSHOT.perpPositions.filter((p) => p.id !== "phx-btc"),
+    };
+    const unhedged = analyzePortfolio(unhedgedSnapshot, NOW_MS);
+    expect(unhedged.varMetrics.cryptoVar95Usd).toBeGreaterThan(a.varMetrics.cryptoVar95Usd);
+
+    // Pure stablecoin wallet has zero VaR
+    const cashOnly: PortfolioSnapshot = {
+      ...HYBRID_SNAPSHOT,
+      spotAssets: [HYBRID_SNAPSHOT.spotAssets[0]!],
+      perpPositions: [],
+      predictionPositions: [],
+    };
+    expect(analyzePortfolio(cashOnly, NOW_MS).varMetrics.var95Usd24h).toBe(0);
+
+    // Tight VaR cap rule triggers a concrete Phoenix Delta Hedge plan
+    const ws = createPresetWorkspace("perp");
+    ws.hedgeRules.varCapGuard.threshold = 5;
+    const alerts = evaluatePlaybook(a, ws, []);
+    expect(alerts.some((p) => p.ruleId === "varCapGuard" && p.venue === "phoenix")).toBe(true);
+  });
 });
