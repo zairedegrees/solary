@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+:root {
+  --solary-ground: #faf9f6;
+  --solary-surface: #ffffff;
+  --solary-soft: #f3f2ed;
+  --solary-border: #e8e6df;
+  --solary-divider: #efede7;
+
+  --solary-ink: #0d0d0f;
+  --solary-ink-2: #5c5f68;
+  --solary-ink-3: #8e919b;
+
+  --solary-green: #008a52;
+  --solary-green-vivid: #00a854;
+  --solary-green-soft: #ebf9f1;
+
+  --solary-red: #c81e2b;
+  --solary-red-vivid: #e5322d;
+  --solary-red-soft: #fdeeed;
+
+  --solary-amber: #b45309;
+  --solary-amber-vivid: #d97706;
+  --solary-amber-soft: #fef6e7;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--solary-ground);
+  color: var(--solary-ink);
+  font-family:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI",
+    system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background-color: #fef3c7;
+  color: var(--solary-ink);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

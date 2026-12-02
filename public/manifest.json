@@ -1,0 +1,10 @@
+{
+  "name": "Solary — Solana Derivatives & Prediction Portfolio",
+  "short_name": "Solary",
+  "description": "Clear, modular wealth & risk intelligence for Solana perpetuals and prediction markets.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF9F6",
+  "theme_color": "#FAF9F6",
+  "orientation": "portrait"
+}

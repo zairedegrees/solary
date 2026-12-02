@@ -1,0 +1,151 @@
+/**
+ * Core normalized domain types for Solary.
+ * Every protocol connector maps raw on-chain/REST data into these types so the
+ * quant engine, modular KPIs, and UI stay completely protocol-agnostic.
+ */
+
+export type PerpVenue = "jupiter" | "phoenix";
+export type PredictionVenue = "jupiter-prediction" | "world";
+export type PositionSide = "LONG" | "SHORT";
+export type PredictionOutcome = "YES" | "NO";
+export type PredictionStatus = "open" | "expired_unredeemed" | "resolved";
+export type SmartPresetId = "wealth" | "perp" | "prediction" | "custom";
+
+export interface SpotAsset {
+  walletAddress: string;
+  mint: string;
+  symbol: string;
+  amount: number;
+  priceUsd: number;
+  valueUsd: number;
+  isStablecoin: boolean;
+}
+
+export interface PerpPosition {
+  id: string;
+  walletAddress: string;
+  venue: PerpVenue;
+  market: string;
+  asset: string;
+  side: PositionSide;
+  sizeUsd: number;
+  collateralUsd: number;
+  entryPrice: number;
+  markPrice: number;
+  liquidationPrice: number;
+  unrealizedPnlUsd: number;
+  /** Positive = fee paid by trader; negative = funding earned by trader. */
+  accruedFeeUsd: number;
+  openCloseFeeEstUsd: number;
+  /** Positive = cost per hour (e.g. borrow/funding paid); negative = funding earned. */
+  hourlyCarryRate: number;
+  maintenanceMarginUsd: number;
+}
+
+export interface PredictionPosition {
+  id: string;
+  walletAddress: string;
+  venue: PredictionVenue;
+  marketId: string;
+  question: string;
+  category: string;
+  outcome: PredictionOutcome;
+  shares: number;
+  avgEntryPrice: number;
+  markPrice: number;
+  yesAsk?: number;
+  noAsk?: number;
+  resolutionDateIso: string | null;
+  status: PredictionStatus;
+  correlatedAsset?: string;
+  /** Directional correlation sign (+1 if YES benefits from asset price up, -1 if inverse). */
+  correlationBeta?: -1 | 0 | 1;
+}
+
+export interface RestingOrder {
+  id: string;
+  walletAddress: string;
+  venue: PerpVenue | PredictionVenue;
+  label: string;
+  lockedUsd: number;
+}
+
+export interface VenueCarryRate {
+  venue: PerpVenue;
+  asset: string;
+  side: PositionSide;
+  /** Hourly carry rate (positive = paid by trader, negative = received). */
+  hourlyRate: number;
+  takerFeeBps: number;
+}
+
+export interface PortfolioSnapshot {
+  wallets: string[];
+  isDemo: boolean;
+  timestampIso: string;
+  spotAssets: SpotAsset[];
+  perpPositions: PerpPosition[];
+  predictionPositions: PredictionPosition[];
+  restingOrders: RestingOrder[];
+  venueRates: VenueCarryRate[];
+}
+
+export type KpiId =
+  | "dailyBleed"
+  | "closestLiq"
+  | "freeCash"
+  | "lockedCapital"
+  | "netDelta"
+  | "feeRunway"
+  | "diversification"
+  | "predictionTruePnl"
+  | "nextResolution"
+  | "effectiveLeverage";
+
+export type HedgeRuleId =
+  | "liquidationGuard"
+  | "feeBleedGuard"
+  | "eventConcentrationGuard"
+  | "resolutionCountdownGuard"
+  | "deltaNeutralizer";
+
+export interface HedgeRuleConfig {
+  id: HedgeRuleId;
+  enabled: boolean;
+  threshold: number;
+}
+
+export interface WorkspaceConfig {
+  activePreset: SmartPresetId;
+  enabledKpis: KpiId[];
+  hedgeRules: Record<HedgeRuleId, HedgeRuleConfig>;
+}
+
+// POURQUOI: Séparation stricte des 3 mécaniques de protection (identifiée lors des
+// tests personas) afin de ne jamais confondre un Margin Top-Up, un Delta Hedge
+// linéaire Phoenix et une Event Insurance binaire.
+export type HedgeActionKind =
+  | "margin_topup"
+  | "phoenix_delta_hedge"
+  | "phoenix_venue_switch"
+  | "event_insurance"
+  | "prediction_take_profit";
+
+export interface HedgeRecommendation {
+  id: string;
+  ruleId: HedgeRuleId;
+  kind: HedgeActionKind;
+  targetPositionId?: string;
+  severity: "critical" | "warning" | "info";
+  venue: PerpVenue | PredictionVenue;
+  title: string;
+  plainSummary: string;
+  /** Upfront fee or binary premium paid (USD). */
+  upfrontCostUsd: number;
+  /** Margin/collateral locked on-chain for linear perps (USD). */
+  collateralRequiredUsd: number;
+  /** Expected downside offset in stress scenario (USD). */
+  projectedProtectionUsd: number;
+  /** Explicitly states whether this action prevents perp liquidation. */
+  preventsLiquidation: boolean;
+}
