@@ -12,6 +12,7 @@ import {
 import { ProtectSheet } from "@/components/protect/ProtectSheet";
 import { SimulateView } from "@/components/simulate/SimulateView";
 import { WalletSwitcherSheet } from "@/components/wallet/WalletSwitcherSheet";
+import { useHedgeExecution } from "@/hooks/useHedgeExecution";
 import { usePortfolioData } from "@/hooks/usePortfolioData";
 import { getPositionContextualRemedies, type DetailedHedgePlan } from "@/lib/quant";
 import { LIVE_DEMO_PRESETS } from "@/services/solana/constants";
@@ -50,6 +51,8 @@ export function SolaryApp() {
     isWatchOnly,
     connectedAddress,
   } = usePortfolioData();
+
+  const { executePlan } = useHedgeExecution(analytics);
 
   const contextualRemedies = useMemo(() => {
     if (!selectedPosition || !analytics) return [];
@@ -154,6 +157,7 @@ export function SolaryApp() {
           isWatchOnly={isWatchOnly}
           onClose={() => setProtectModal(null)}
           onOpenWalletConnect={() => setWalletSheetOpen(true)}
+          onExecutePlan={executePlan}
         />
       )}
     </>
