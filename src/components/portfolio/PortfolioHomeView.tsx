@@ -334,7 +334,8 @@ export function PortfolioHomeView({
                 Predictions {formatUsdCompact(analytics.predictionMarkValueUsd)}
               </span>
               {analytics.restingOrdersUsd > 0 && (
-                <span className="text-[var(--solary-ink-3)]">
+                <span className="flex items-center gap-1.5 text-[var(--solary-ink-2)]">
+                  <span className="h-2 w-2 rounded-full bg-[var(--solary-ink-3)]" />
                   Orders {formatUsdCompact(analytics.restingOrdersUsd)}
                 </span>
               )}
@@ -353,20 +354,20 @@ export function PortfolioHomeView({
                 : "border-[var(--solary-amber)]/20 bg-[var(--solary-amber-soft)]"
             }`}
           >
-            <div className="flex min-w-0 items-center gap-2.5">
+            <div className="flex min-w-0 items-start gap-2.5">
               <ShieldAlert
-                className={`h-4 w-4 shrink-0 ${
+                className={`mt-0.5 h-4 w-4 shrink-0 ${
                   topPlan.severity === "critical"
                     ? "text-[var(--solary-red)]"
                     : "text-[var(--solary-amber)]"
                 }`}
               />
-              <div className="min-w-0">
-                <div className="truncate text-sm font-semibold text-[var(--solary-ink)]">
+              <div className="min-w-0 space-y-0.5">
+                <div className="text-sm font-semibold leading-snug text-[var(--solary-ink)]">
                   {topPlan.title}
                 </div>
                 {analytics.bestVenueSwitch && topPlan.kind !== "phoenix_venue_switch" && (
-                  <div className="truncate text-xs text-[var(--solary-green)]">
+                  <div className="text-xs leading-snug text-[var(--solary-green)]">
                     Also: save {formatUsdCompact(analytics.bestVenueSwitch.monthlySavingsUsd)}/mo on
                     Phoenix ({analytics.bestVenueSwitch.paybackDays.toFixed(1)}d payback)
                   </div>
@@ -500,14 +501,20 @@ export function PortfolioHomeView({
                               : ""}
                           </span>
                         </div>
-                        <div className="truncate text-xs text-[var(--solary-ink-3)] tabular-nums">
-                          {p.venue === "jupiter" ? "Jupiter" : "Phoenix"} ·{" "}
-                          {formatUsdCompact(p.sizeUsd)}
+                        {/* POURQUOI: Wrap au lieu de truncate pour ne jamais couper la distance de liquidation sur mobile 390px */}
+                        <div className="flex flex-wrap items-center gap-x-1 text-xs text-[var(--solary-ink-2)] tabular-nums">
+                          <span>
+                            {p.venue === "jupiter" ? "Jupiter" : "Phoenix"} ·{" "}
+                            {formatUsdCompact(p.sizeUsd)}
+                          </span>
                           {p.signedDistanceToLiqPct !== null && (
                             <span
-                              className={liqDanger ? " font-semibold text-[var(--solary-red)]" : ""}
+                              className={
+                                liqDanger
+                                  ? "font-semibold text-[var(--solary-red)]"
+                                  : "text-[var(--solary-ink-3)]"
+                              }
                             >
-                              {" "}
                               · Liq {formatSignedPct(p.signedDistanceToLiqPct, 1)}
                             </span>
                           )}

@@ -9,6 +9,10 @@ export const metadata: Metadata = {
   description:
     "Audit hidden perp fees, visualize unified cross-protocol risk, and protect your Solana portfolio in one tap.",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/icon.svg",
+    apple: "/icon.svg",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
