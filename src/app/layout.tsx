@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 
+import { SolaryProviders } from "@/components/providers/SolaryProviders";
+
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -33,7 +35,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-screen bg-[var(--solary-ground)] text-[var(--solary-ink)]">
-        {children}
+        <SolaryProviders>{children}</SolaryProviders>
       </body>
     </html>
   );
