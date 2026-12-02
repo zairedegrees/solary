@@ -1,10 +1,12 @@
 "use client";
 
-import { ArrowRight, Lock, ShieldCheck } from "lucide-react";
+import { ArrowRight, Lock, Moon, ShieldCheck, Sun } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { sanitizeReturnPath } from "@/lib/accessGate";
+import { getCopy } from "@/lib/i18n";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 function SolarySunMark() {
   return (
@@ -34,9 +36,16 @@ function SolarySunMark() {
 function UnlockForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { theme, toggleTheme, locale, toggleLocale } = useWorkspaceStore();
+  const copy = getCopy(locale);
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.lang = locale;
+  }, [theme, locale]);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -44,7 +53,9 @@ function UnlockForm() {
 
     const trimmed = code.trim();
     if (!trimmed) {
-      setError("Please enter your access code.");
+      setError(
+        locale === "fr" ? "Veuillez entrer votre code d'accès." : "Please enter your access code."
+      );
       return;
     }
 
@@ -74,6 +85,25 @@ function UnlockForm() {
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-[var(--solary-ground)] px-4 py-10 text-[var(--solary-ink)]">
+      <div className="mb-3 flex w-full max-w-md items-center justify-end gap-2">
+        <button
+          type="button"
+          onClick={toggleLocale}
+          aria-label={copy.nav.toggleLocaleAria}
+          className="rounded-full border border-[var(--solary-border)] bg-[var(--solary-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--solary-ink-2)] transition-colors hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)]"
+        >
+          {locale === "en" ? "FR" : "EN"}
+        </button>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={copy.nav.toggleThemeAria}
+          className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--solary-border)] bg-[var(--solary-surface)] text-[var(--solary-ink-2)] transition-colors hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)]"
+        >
+          {theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+        </button>
+      </div>
+
       <div className="w-full max-w-md rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)] p-6 shadow-xs sm:p-8">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -81,20 +111,19 @@ function UnlockForm() {
             <div>
               <span className="block text-base font-bold tracking-tight">Solary</span>
               <span className="block text-[11px] font-medium text-[var(--solary-ink-3)]">
-                Solana Wealth &amp; Risk Cockpit
+                {copy.nav.tagline}
               </span>
             </div>
           </div>
           <span className="inline-flex items-center gap-1 rounded-full bg-[var(--solary-amber-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--solary-amber)]">
             <Lock className="h-3 w-3" />
-            Private Preview
+            {copy.unlock.privatePreview}
           </span>
         </div>
 
-        <h1 className="mt-6 text-2xl font-bold tracking-tight">Enter access code</h1>
+        <h1 className="mt-6 text-2xl font-bold tracking-tight">{copy.unlock.heading}</h1>
         <p className="mt-1.5 text-sm leading-relaxed text-[var(--solary-ink-2)]">
-          This preview build is invite-only while we gather trader feedback before the Solana
-          hackathon release.
+          {copy.unlock.subtitle}
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -103,7 +132,7 @@ function UnlockForm() {
               htmlFor="solary-access-code"
               className="block text-xs font-semibold text-[var(--solary-ink-2)]"
             >
-              Access code
+              {copy.unlock.codeLabel}
             </label>
             <input
               id="solary-access-code"
@@ -112,15 +141,15 @@ function UnlockForm() {
               autoFocus
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="Enter invite code..."
-              className="mt-1.5 w-full rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)] px-4 py-3 text-sm font-medium tracking-wide text-[var(--solary-ink)] transition-colors outline-none placeholder:text-[var(--solary-ink-3)] focus:border-[var(--solary-ink)] focus:bg-white"
+              placeholder={copy.unlock.codePlaceholder}
+              className="mt-1.5 w-full rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)] px-4 py-3 text-sm font-medium tracking-wide text-[var(--solary-ink)] transition-colors outline-none placeholder:text-[var(--solary-ink-3)] focus:border-[var(--solary-ink)] focus:bg-[var(--solary-surface)]"
             />
           </div>
 
           {error && (
             <div
               role="alert"
-              className="rounded-2xl border border-[var(--solary-red)]/20 bg-[var(--solary-red-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--solary-red)]"
+              className="rounded-2xl border border-[var(--solary-red)]/25 bg-[var(--solary-red-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--solary-red)]"
             >
               {error}
             </div>
@@ -129,9 +158,9 @@ function UnlockForm() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--solary-ink)] px-4 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--solary-ink)] px-4 py-3 text-sm font-semibold text-[var(--solary-on-ink)] transition-opacity hover:opacity-90 disabled:opacity-50"
           >
-            <span>{isSubmitting ? "Verifying..." : "Enter Solary"}</span>
+            <span>{isSubmitting ? copy.unlock.verifying : copy.unlock.submitBtn}</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
@@ -140,10 +169,9 @@ function UnlockForm() {
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--solary-green)]" />
           <span>
             <strong className="font-semibold text-[var(--solary-ink)]">
-              No funded wallet needed:
+              {copy.unlock.noWalletTitle}
             </strong>{" "}
-            live Mainnet portfolios (Spot, Perps &amp; Predictions) and an interactive Showcase mode
-            are ready to explore in Watch-Only.
+            {copy.unlock.noWalletBody}
           </span>
         </div>
       </div>

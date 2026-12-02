@@ -10,6 +10,7 @@ import {
   formatUsdCompact,
   formatUsdExact,
 } from "@/lib/format";
+import { getCopy, type AppLocale } from "@/lib/i18n";
 import {
   runStressTest,
   type DetailedHedgePlan,
@@ -22,6 +23,7 @@ interface SimulateViewProps {
   snapshot: PortfolioSnapshot;
   analytics: PortfolioAnalytics;
   recommendations: DetailedHedgePlan[];
+  locale?: AppLocale;
   onOpenProtect: (plans: DetailedHedgePlan[], initialIndex?: number) => void;
 }
 
@@ -37,8 +39,10 @@ export function SimulateView({
   snapshot,
   analytics,
   recommendations,
+  locale = "en",
   onOpenProtect,
 }: SimulateViewProps) {
+  const copy = getCopy(locale);
   const trackedAssets = useMemo(() => {
     const map = new Map<string, number>();
     for (const p of analytics.perps) {
@@ -142,7 +146,7 @@ export function SimulateView({
                       ? "bg-[var(--solary-green)] text-white"
                       : opt === "NO"
                         ? "bg-[var(--solary-red)] text-white"
-                        : "bg-[var(--solary-ink)] text-white";
+                        : "bg-[var(--solary-ink)] text-[var(--solary-on-ink)]";
                   return (
                     <button
                       key={opt}
@@ -238,7 +242,7 @@ export function SimulateView({
         <section className="space-y-4 rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)] p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-[var(--solary-ink-2)]">
-              Projected Net Worth
+              {copy.simulate.projectedNetWorth}
             </span>
             <button
               type="button"
@@ -246,7 +250,7 @@ export function SimulateView({
               className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-[var(--solary-ink-3)] hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)]"
             >
               <RotateCcw className="h-3 w-3" />
-              <span>Reset</span>
+              <span>{copy.simulate.reset}</span>
             </button>
           </div>
 
@@ -260,7 +264,36 @@ export function SimulateView({
               }`}
             >
               {isUp ? "▲" : "▼"} {formatUsdExact(activeResult.deltaUsd, true)} (
-              {formatSignedPct(activeResult.deltaPct, 1)}) vs live
+              {formatSignedPct(activeResult.deltaPct, 1)}) vs {copy.simulate.baseline.toLowerCase()}
+            </div>
+          </div>
+
+          {/* Institutional 24h Value at Risk (VaR 95% + CVaR) strip */}
+          <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-[var(--solary-divider)] bg-[var(--solary-ground)] p-3 text-xs tabular-nums">
+            <div>
+              <div className="text-[11px] text-[var(--solary-ink-3)]">
+                {copy.simulate.var24hBadge}
+              </div>
+              <div
+                className={`mt-0.5 text-sm font-bold ${
+                  analytics.varMetrics.var95PctNw >= 15
+                    ? "text-[var(--solary-red)]"
+                    : analytics.varMetrics.var95PctNw >= 9
+                      ? "text-[var(--solary-amber)]"
+                      : "text-[var(--solary-ink)]"
+                }`}
+              >
+                -{formatUsdCompact(analytics.varMetrics.var95Usd24h)} (
+                {analytics.varMetrics.var95PctNw.toFixed(1)}% NW)
+              </div>
+            </div>
+            <div>
+              <div className="text-[11px] text-[var(--solary-ink-3)]">
+                {copy.simulate.cvarLabel} (5% tail)
+              </div>
+              <div className="mt-0.5 text-sm font-bold text-[var(--solary-ink)]">
+                -{formatUsdCompact(analytics.varMetrics.cvar95Usd24h)}
+              </div>
             </div>
           </div>
 
@@ -300,7 +333,7 @@ export function SimulateView({
                 aria-label="Compare with protection"
                 onClick={() => setCompareWithHedge((v) => !v)}
                 className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
-                  compareWithHedge ? "bg-[var(--solary-green)]" : "bg-[#DFDDD6]"
+                  compareWithHedge ? "bg-[var(--solary-green)]" : "bg-[var(--solary-border)]"
                 }`}
               >
                 <span
@@ -331,10 +364,10 @@ export function SimulateView({
             <button
               type="button"
               onClick={() => onOpenProtect(recommendations, 0)}
-              className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--solary-ink)] py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+              className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--solary-ink)] py-3.5 text-sm font-semibold text-[var(--solary-on-ink)] transition-opacity hover:opacity-90"
             >
               <Shield className="h-4 w-4 text-[#F59E0B]" />
-              <span>Review Protection Options</span>
+              <span>{copy.simulate.protectFromShock}</span>
             </button>
           )}
         </section>

@@ -1,10 +1,11 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { createPresetWorkspace } from "@/lib/quant";
+import type { AppLocale, AppTheme } from "@/lib/i18n";
+import { createPresetWorkspace, DEFAULT_HEDGE_RULES } from "@/lib/quant";
 import type { HedgeRuleId, KpiId, SmartPresetId, WorkspaceConfig } from "@/types/portfolio";
 
-export type AppTabId = "portfolio" | "simulate" | "playbook";
+export type AppTabId = "portfolio" | "simulate" | "intel" | "playbook";
 export type WalletSourceMode = "preset" | "watch" | "connected" | "showcase";
 export type DemoPresetId = "hybrid" | "perp" | "prediction";
 
@@ -16,8 +17,16 @@ export interface WorkspaceState {
   config: WorkspaceConfig;
   /** Tracks whether the user manually customized KPIs/rules (disables auto-preset overwrite). */
   hasManualConfig: boolean;
+  /** Visual theme (defaults to Light Editorial for Finary clarity; Dark Trading Desk toggleable). */
+  theme: AppTheme;
+  /** UI language (defaults to English for international Solana judges; FR toggleable). */
+  locale: AppLocale;
 
   setActiveTab: (tab: AppTabId) => void;
+  setTheme: (theme: AppTheme) => void;
+  toggleTheme: () => void;
+  setLocale: (locale: AppLocale) => void;
+  toggleLocale: () => void;
   selectDemoPreset: (preset: DemoPresetId) => void;
   selectShowcase: () => void;
   useConnectedWallet: () => void;
@@ -35,7 +44,7 @@ const INITIAL_CONFIG = createPresetWorkspace("wealth");
 
 /**
  * Persisted client store powering Solary's modular KPIs, custom Hedge Playbook rules,
- * multi-wallet watch-only addresses, and 3-tab mobile-first navigation.
+ * Light/Dark theme, EN/FR locale, multi-wallet watch-only addresses, and 4-tab navigation.
  */
 export const useWorkspaceStore = create<WorkspaceState>()(
   persist(
@@ -46,8 +55,18 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       watchWallets: [],
       config: INITIAL_CONFIG,
       hasManualConfig: false,
+      theme: "light",
+      locale: "en",
 
       setActiveTab: (activeTab) => set({ activeTab }),
+
+      setTheme: (theme) => set({ theme }),
+
+      toggleTheme: () => set((state) => ({ theme: state.theme === "light" ? "dark" : "light" })),
+
+      setLocale: (locale) => set({ locale }),
+
+      toggleLocale: () => set((state) => ({ locale: state.locale === "en" ? "fr" : "en" })),
 
       selectDemoPreset: (activeDemoPreset) =>
         set({
@@ -124,36 +143,44 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         }),
 
       toggleHedgeRule: (ruleId) =>
-        set((state) => ({
-          hasManualConfig: true,
-          config: {
-            ...state.config,
-            activePreset: "custom",
-            hedgeRules: {
-              ...state.config.hedgeRules,
-              [ruleId]: {
-                ...state.config.hedgeRules[ruleId],
-                enabled: !state.config.hedgeRules[ruleId].enabled,
+        set((state) => {
+          const currentRule = state.config.hedgeRules[ruleId] ?? DEFAULT_HEDGE_RULES[ruleId];
+          return {
+            hasManualConfig: true,
+            config: {
+              ...state.config,
+              activePreset: "custom",
+              hedgeRules: {
+                ...DEFAULT_HEDGE_RULES,
+                ...state.config.hedgeRules,
+                [ruleId]: {
+                  ...currentRule,
+                  enabled: !currentRule.enabled,
+                },
               },
             },
-          },
-        })),
+          };
+        }),
 
       setHedgeRuleThreshold: (ruleId, threshold) =>
-        set((state) => ({
-          hasManualConfig: true,
-          config: {
-            ...state.config,
-            activePreset: "custom",
-            hedgeRules: {
-              ...state.config.hedgeRules,
-              [ruleId]: {
-                ...state.config.hedgeRules[ruleId],
-                threshold,
+        set((state) => {
+          const currentRule = state.config.hedgeRules[ruleId] ?? DEFAULT_HEDGE_RULES[ruleId];
+          return {
+            hasManualConfig: true,
+            config: {
+              ...state.config,
+              activePreset: "custom",
+              hedgeRules: {
+                ...DEFAULT_HEDGE_RULES,
+                ...state.config.hedgeRules,
+                [ruleId]: {
+                  ...currentRule,
+                  threshold,
+                },
               },
             },
-          },
-        })),
+          };
+        }),
 
       resetWorkspace: () =>
         set({
@@ -167,7 +194,33 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         watchWallets: state.watchWallets,
         config: state.config,
         hasManualConfig: state.hasManualConfig,
+        theme: state.theme,
+        locale: state.locale,
       }),
+      // POURQUOI: Fusion défensive lors de la réhydratation localStorage afin que l'ajout
+      // de nouvelles règles (ex: varCapGuard) ou préférences (theme/locale) ne casse jamais un profil existant.
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<WorkspaceState>;
+        const mergedRules = {
+          ...DEFAULT_HEDGE_RULES,
+          ...(persisted.config?.hedgeRules ?? {}),
+        };
+        const mergedConfig: WorkspaceConfig = persisted.config
+          ? {
+              ...currentState.config,
+              ...persisted.config,
+              hedgeRules: mergedRules,
+            }
+          : currentState.config;
+
+        return {
+          ...currentState,
+          ...persisted,
+          config: mergedConfig,
+          theme: persisted.theme === "dark" ? "dark" : "light",
+          locale: persisted.locale === "fr" ? "fr" : "en",
+        };
+      },
     }
   )
 );

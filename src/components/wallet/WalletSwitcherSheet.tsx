@@ -136,7 +136,7 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
                     key={w.adapter.name}
                     type="button"
                     onClick={() => void handleConnectWallet(w.adapter.name)}
-                    className="flex items-center justify-center gap-2 rounded-2xl bg-[var(--solary-ink)] px-3.5 py-3 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+                    className="flex items-center justify-center gap-2 rounded-2xl bg-[var(--solary-ink)] px-3.5 py-3 text-xs font-semibold text-[var(--solary-on-ink)] transition-opacity hover:opacity-90"
                   >
                     <Wallet className="h-3.5 w-3.5 text-[#F59E0B]" />
                     <span>{w.adapter.name}</span>

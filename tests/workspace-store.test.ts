@@ -51,4 +51,18 @@ describe("useWorkspaceStore modular Playbook & multi-wallet state", () => {
     expect(useWorkspaceStore.getState().watchWallets).toEqual([]);
     expect(useWorkspaceStore.getState().walletMode).toBe("preset");
   });
+
+  it("toggles Light/Dark theme, EN/FR locale, and the new 24h VaR cap rule", () => {
+    const store = useWorkspaceStore.getState();
+    expect(store.theme).toBe("light");
+    expect(store.locale).toBe("en");
+
+    store.toggleTheme();
+    store.toggleLocale();
+    store.setHedgeRuleThreshold("varCapGuard", 9);
+
+    expect(useWorkspaceStore.getState().theme).toBe("dark");
+    expect(useWorkspaceStore.getState().locale).toBe("fr");
+    expect(useWorkspaceStore.getState().config.hedgeRules.varCapGuard.threshold).toBe(9);
+  });
 });

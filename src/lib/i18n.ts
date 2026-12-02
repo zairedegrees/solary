@@ -1,0 +1,692 @@
+export type AppLocale = "en" | "fr";
+export type AppTheme = "light" | "dark";
+
+export interface SolaryCopy {
+  nav: {
+    portfolio: string;
+    simulate: string;
+    intel: string;
+    playbook: string;
+    portfolioTitle: string;
+    simulateTitle: string;
+    intelTitle: string;
+    playbookTitle: string;
+    tagline: string;
+    rpcFooter: string;
+    sampleBadge: string;
+    liveDemoBadge: string;
+    refreshAria: string;
+    toggleThemeAria: string;
+    toggleLocaleAria: string;
+  };
+  home: {
+    totalNetWorth: string;
+    perpsCount: (n: number) => string;
+    openBetsCount: (n: number) => string;
+    sampleData: string;
+    liveMainnet: string;
+    cash: string;
+    spot: string;
+    perps: string;
+    predictions: string;
+    orders: string;
+    review: string;
+    allGreen: string;
+    yourKpis: string;
+    customize: string;
+    noKpisSelected: string;
+    holdings: string;
+    filterAll: string;
+    filterPerps: string;
+    filterBets: string;
+    filterSpot: string;
+    noPositions: string;
+    otherAlerts: string;
+    editPlaybook: string;
+    intelPreviewTitle: string;
+    intelPreviewEmpty: string;
+    openFullFeed: string;
+    forYourHoldings: string;
+    long: string;
+    short: string;
+    liq: string;
+    expired: string;
+    maxNet: string;
+    freeCash: string;
+    spotToken: string;
+  };
+  kpi: {
+    var95: { label: string; desc: string };
+    dailyBleed: { label: string; desc: string };
+    closestLiq: { label: string; desc: string };
+    freeCash: { label: string; desc: string };
+    lockedCapital: { label: string; desc: string };
+    netDelta: { label: string; desc: string };
+    feeRunway: { label: string; desc: string };
+    diversification: { label: string; desc: string };
+    predictionTruePnl: { label: string; desc: string };
+    nextResolution: { label: string; desc: string };
+    effectiveLeverage: { label: string; desc: string };
+  };
+  simulate: {
+    projectedNetWorth: string;
+    baseline: string;
+    var24hBadge: string;
+    cvarLabel: string;
+    reset: string;
+    liquidated: string;
+    allPerpsSafe: string;
+    moveSlidersHint: string;
+    priceShocksTitle: string;
+    timeDecayTitle: string;
+    flatMarket: string;
+    binaryOutcomesTitle: string;
+    binarySubtitle: string;
+    marketOdds: string;
+    resolutionCalendarTitle: string;
+    resolutionCalendarSub: string;
+    noDatedResolutions: string;
+    resolveInDays: (d: number) => string;
+    resolveToday: string;
+    testHedgeOverlay: string;
+    protectFromShock: string;
+  };
+  intel: {
+    heading: string;
+    subtitle: string;
+    filterHoldings: string;
+    filterAll: string;
+    filterFunding: string;
+    filterPredictions: string;
+    filterNews: string;
+    matchingBadge: string;
+    loading: string;
+    emptyHoldings: string;
+    emptyCategory: string;
+    readSource: string;
+    sourcesActive: string;
+    justNow: string;
+    minutesAgo: (m: number) => string;
+    hoursAgo: (h: number) => string;
+    daysAgo: (d: number) => string;
+  };
+  playbook: {
+    heading: string;
+    subtitle: string;
+    resetDefaults: string;
+    smartPresetsTitle: string;
+    recommended: string;
+    customModified: string;
+    kpisTitle: string;
+    kpisSubtitle: string;
+    selectedCount: (n: number) => string;
+    rulesTitle: string;
+    rulesSubtitle: string;
+    thresholdLabel: string;
+    activeAlertsTitle: string;
+    allRulesClear: string;
+    reviewAction: string;
+    presetLabels: {
+      wealth: { name: string; desc: string };
+      perp: { name: string; desc: string };
+      prediction: { name: string; desc: string };
+    };
+    ruleMeta: {
+      liquidationGuard: { name: string; desc: string; unit: string };
+      varCapGuard: { name: string; desc: string; unit: string };
+      feeBleedGuard: { name: string; desc: string; unit: string };
+      eventConcentrationGuard: { name: string; desc: string; unit: string };
+      resolutionCountdownGuard: { name: string; desc: string; unit: string };
+      deltaNeutralizer: { name: string; desc: string; unit: string };
+    };
+  };
+  protect: {
+    reviewAction: string;
+    protectedReceipt: string;
+    preventsLiq: string;
+    doesNotPreventLiq: string;
+    upfrontCost: string;
+    collateralLocked: string;
+    stressOffset: string;
+    watchOnlyTitle: string;
+    watchOnlyDesc: string;
+    previewReceiptBtn: string;
+    slideToSign: string;
+    signWithWallet: string;
+    signing: string;
+    shareOnX: string;
+    viewSolscan: string;
+    done: string;
+  };
+  wallet: {
+    title: string;
+    subtitle: string;
+    livePresets: string;
+    showcaseLabel: string;
+    trackAnyAddress: string;
+    addressPlaceholder: string;
+    addWatchBtn: string;
+    connectWalletTitle: string;
+  };
+  unlock: {
+    privatePreview: string;
+    heading: string;
+    subtitle: string;
+    codeLabel: string;
+    codePlaceholder: string;
+    submitBtn: string;
+    verifying: string;
+    noWalletTitle: string;
+    noWalletBody: string;
+  };
+}
+
+const EN_COPY: SolaryCopy = {
+  nav: {
+    portfolio: "Portfolio",
+    simulate: "Simulate",
+    intel: "Intel",
+    playbook: "Playbook",
+    portfolioTitle: "Portfolio Overview",
+    simulateTitle: "Stress-Test & Calendar",
+    intelTitle: "Live Market Intel",
+    playbookTitle: "Modular Playbook",
+    tagline: "Solana Risk & Wealth",
+    rpcFooter: "Non-custodial · Jupiter Perps, Phoenix & Prediction Markets",
+    sampleBadge: "Sample",
+    liveDemoBadge: "Live Demo",
+    refreshAria: "Refresh portfolio",
+    toggleThemeAria: "Switch light or dark theme",
+    toggleLocaleAria: "Switch language EN / FR",
+  },
+  home: {
+    totalNetWorth: "True Net Worth",
+    perpsCount: (n) => `${n} perp${n > 1 ? "s" : ""}`,
+    openBetsCount: (n) => `${n} open bet${n > 1 ? "s" : ""}`,
+    sampleData: "Sample data",
+    liveMainnet: "Live Mainnet",
+    cash: "Cash",
+    spot: "Spot",
+    perps: "Perps",
+    predictions: "Predictions",
+    orders: "Orders",
+    review: "Review",
+    allGreen: "All active Playbook guardrails are green. No risk thresholds breached.",
+    yourKpis: "Your KPIs",
+    customize: "Customize",
+    noKpisSelected: "No KPIs selected — toggle your metrics in Playbook.",
+    holdings: "Holdings",
+    filterAll: "All",
+    filterPerps: "Perps",
+    filterBets: "Bets",
+    filterSpot: "Spot",
+    noPositions: "No positions in this bucket.",
+    otherAlerts: "Other Playbook alerts",
+    editPlaybook: "Edit Playbook",
+    intelPreviewTitle: "Live Intel · For your portfolio",
+    intelPreviewEmpty: "Loading live funding spreads, prediction odds & Solana news...",
+    openFullFeed: "Full feed",
+    forYourHoldings: "Holdings",
+    long: "Long",
+    short: "Short",
+    liq: "Liq",
+    expired: "Expired",
+    maxNet: "Max net",
+    freeCash: "Free cash",
+    spotToken: "Spot token",
+  },
+  kpi: {
+    var95: {
+      label: "24h VaR (95%)",
+      desc: "1-in-20 day cross-asset downside (Spot + Perps liq-capped + Predictions)",
+    },
+    dailyBleed: {
+      label: "Carry / Day",
+      desc: "Net daily borrow & funding paid or earned across all Perps",
+    },
+    closestLiq: {
+      label: "Closest Liq",
+      desc: "Signed distance to your nearest liquidation trigger",
+    },
+    freeCash: {
+      label: "Free Cash",
+      desc: "Liquid stablecoins + SOL available for margin top-up or hedging",
+    },
+    lockedCapital: {
+      label: "Locked Capital",
+      desc: "Collateral locked in Perps, Prediction tickets & resting orders",
+    },
+    netDelta: {
+      label: "Top Net Delta",
+      desc: "Largest signed directional exposure across Spot + Perps + Predictions",
+    },
+    feeRunway: {
+      label: "Fee Runway",
+      desc: "Days until flat-market carry drains available Perp margin",
+    },
+    diversification: {
+      label: "Diversification",
+      desc: "Portfolio concentration score (/100) across independent buckets",
+    },
+    predictionTruePnl: {
+      label: "Predictions PnL",
+      desc: "Real PnL across open + expired unredeemed prediction tickets",
+    },
+    nextResolution: {
+      label: "Next Resolution",
+      desc: "Countdown to your soonest open prediction market expiry",
+    },
+    effectiveLeverage: {
+      label: "Eff. Leverage",
+      desc: "Total perp notional divided by True Net Worth",
+    },
+  },
+  simulate: {
+    projectedNetWorth: "Projected Net Worth",
+    baseline: "Baseline",
+    var24hBadge: "24h VaR (95%)",
+    cvarLabel: "Tail CVaR",
+    reset: "Reset",
+    liquidated: "Liquidated",
+    allPerpsSafe: "All Perps safe under current shock",
+    moveSlidersHint: "Move asset sliders, time horizon, or toggle binary outcomes below.",
+    priceShocksTitle: "Price shocks (Spot + Perps + Correlated Bets)",
+    timeDecayTitle: "Flat-market carry bleed",
+    flatMarket: "days forward",
+    binaryOutcomesTitle: "Binary Prediction Outcomes",
+    binarySubtitle: "Force any open market to resolve YES ($1) or NO ($0)",
+    marketOdds: "Market",
+    resolutionCalendarTitle: "Resolution Calendar",
+    resolutionCalendarSub: "Upcoming binary contract expiries",
+    noDatedResolutions: "No dated prediction resolutions in this portfolio.",
+    resolveInDays: (d) => `in ${d}d`,
+    resolveToday: "Today",
+    testHedgeOverlay: "Preview hedge overlay",
+    protectFromShock: "Open Protect Sheet",
+  },
+  intel: {
+    heading: "Live Market Intel",
+    subtitle:
+      "Portfolio-aware signal feed: live Phoenix vs Jupiter funding spreads, Prediction market catalysts, and Solana/Crypto headlines.",
+    filterHoldings: "For my holdings",
+    filterAll: "All",
+    filterFunding: "Funding",
+    filterPredictions: "Predictions",
+    filterNews: "News",
+    matchingBadge: "In your portfolio",
+    loading: "Fetching live on-chain spreads, prediction markets & crypto headlines...",
+    emptyHoldings:
+      "No direct matches for your current tokens — switch to All to see full market pulse.",
+    emptyCategory: "No live signals in this category right now.",
+    readSource: "Read source",
+    sourcesActive: "Active feeds",
+    justNow: "Just now",
+    minutesAgo: (m) => `${m}m ago`,
+    hoursAgo: (h) => `${h}h ago`,
+    daysAgo: (d) => `${d}d ago`,
+  },
+  playbook: {
+    heading: "Modular Playbook",
+    subtitle: "Pick a Smart Preset or customize your exact KPIs and non-custodial risk thresholds.",
+    resetDefaults: "Reset defaults",
+    smartPresetsTitle: "Smart Presets",
+    recommended: "Recommended",
+    customModified: "Custom configuration active",
+    kpisTitle: "Dashboard KPIs",
+    kpisSubtitle: "Check the metrics you want pinned on Portfolio Home",
+    selectedCount: (n) => `${n} active`,
+    rulesTitle: "Non-Custodial Risk Guardrails",
+    rulesSubtitle: "Set thresholds that trigger one-tap Protect recommendations",
+    thresholdLabel: "Threshold",
+    activeAlertsTitle: "Triggered Actions",
+    allRulesClear: "No rules triggered on the current portfolio.",
+    reviewAction: "Review",
+    presetLabels: {
+      wealth: {
+        name: "Wealth 360°",
+        desc: "Balanced Finary view: 24h VaR, carry bleed, liq guard & diversification",
+      },
+      perp: {
+        name: "Perp Risk Desk",
+        desc: "Trader view: tight VaR cap, closest liq, fee runway, delta & leverage",
+      },
+      prediction: {
+        name: "Prediction Hunter",
+        desc: "Event view: true PnL, 24h VaR, locked capital & resolution countdown",
+      },
+    },
+    ruleMeta: {
+      liquidationGuard: {
+        name: "Liquidation Guard",
+        desc: "Alert & size USDC Margin Top-Up when a perp gets too close to liquidation",
+        unit: "% distance",
+      },
+      varCapGuard: {
+        name: "Value at Risk (24h VaR) Cap",
+        desc: "Alert & size Phoenix Delta Hedge when 1-in-20 day downside exceeds your cap",
+        unit: "% of Net Worth",
+      },
+      feeBleedGuard: {
+        name: "Carry / Funding Bleed Guard",
+        desc: "Suggest switching to Phoenix Perps when carry APR exceeds threshold",
+        unit: "% APR",
+      },
+      eventConcentrationGuard: {
+        name: "Concentration Guard",
+        desc: "Suggest Event Insurance or profit trim when one asset/event dominates",
+        unit: "% of Net Worth",
+      },
+      resolutionCountdownGuard: {
+        name: "Resolution Countdown Guard",
+        desc: "Flag open Prediction tickets resolving soon before binary volatility hits",
+        unit: "days left",
+      },
+      deltaNeutralizer: {
+        name: "Delta Neutralizer",
+        desc: "Propose a linear Phoenix Perps hedge on your largest net directional asset",
+        unit: "% hedged",
+      },
+    },
+  },
+  protect: {
+    reviewAction: "Review Protection",
+    protectedReceipt: "Solary Protected",
+    preventsLiq: "Prevents Perp liquidation",
+    doesNotPreventLiq: "Does not move Perp liquidation price",
+    upfrontCost: "Upfront cost",
+    collateralLocked: "Margin locked",
+    stressOffset: "Stress offset",
+    watchOnlyTitle: "Watch-Only Mode",
+    watchOnlyDesc:
+      "Connect Solflare or Phantom to sign and broadcast on Mainnet, or preview the Solary Protected Receipt Card below.",
+    previewReceiptBtn: "Preview Protected Receipt",
+    slideToSign: "Slide to build & sign",
+    signWithWallet: "Build, Simulate & Sign",
+    signing: "Simulating via OrbitFlare...",
+    shareOnX: "Share on X",
+    viewSolscan: "View on Solscan",
+    done: "Done",
+  },
+  wallet: {
+    title: "Wallets & Live Presets",
+    subtitle: "Inspect live Mainnet wallets in Watch-Only or connect your Solana wallet.",
+    livePresets: "Live Mainnet & Showcase",
+    showcaseLabel: "Interactive Showcase (Full 3-Asset Demo)",
+    trackAnyAddress: "Watch-Only Solana Address",
+    addressPlaceholder: "Paste any Solana public address...",
+    addWatchBtn: "Track",
+    connectWalletTitle: "Non-Custodial Signer",
+  },
+  unlock: {
+    privatePreview: "Private Preview",
+    heading: "Enter access code",
+    subtitle:
+      "This preview build is invite-only while we gather trader feedback before the Solana hackathon release.",
+    codeLabel: "Access code",
+    codePlaceholder: "Enter invite code...",
+    submitBtn: "Enter Solary",
+    verifying: "Verifying...",
+    noWalletTitle: "No funded wallet needed:",
+    noWalletBody:
+      "live Mainnet portfolios (Spot, Perps & Predictions) and an interactive Showcase mode are ready to explore in Watch-Only.",
+  },
+};
+
+const FR_COPY: SolaryCopy = {
+  nav: {
+    portfolio: "Portefeuille",
+    simulate: "Simuler",
+    intel: "Intel",
+    playbook: "Playbook",
+    portfolioTitle: "Vue Portefeuille",
+    simulateTitle: "Stress-Test & Calendrier",
+    intelTitle: "Flux Intel Live",
+    playbookTitle: "Playbook Modulaire",
+    tagline: "Patrimoine & Risque Solana",
+    rpcFooter: "Non-custodial · Jupiter Perps, Phoenix & Marchés de Prédiction",
+    sampleBadge: "Démo",
+    liveDemoBadge: "Mainnet Live",
+    refreshAria: "Actualiser le portefeuille",
+    toggleThemeAria: "Basculer thème clair / sombre",
+    toggleLocaleAria: "Changer de langue EN / FR",
+  },
+  home: {
+    totalNetWorth: "Patrimoine Net Total",
+    perpsCount: (n) => `${n} perp${n > 1 ? "s" : ""}`,
+    openBetsCount: (n) => `${n} pari${n > 1 ? "s" : ""} ouvert${n > 1 ? "s" : ""}`,
+    sampleData: "Données démo",
+    liveMainnet: "Mainnet Live",
+    cash: "Cash",
+    spot: "Spot",
+    perps: "Perps",
+    predictions: "Prédictions",
+    orders: "Ordres",
+    review: "Examiner",
+    allGreen: "Tous vos garde-fous Playbook sont au vert. Aucun seuil de risque dépassé.",
+    yourKpis: "Vos KPIs",
+    customize: "Personnaliser",
+    noKpisSelected: "Aucun KPI sélectionné — activez vos indicateurs dans Playbook.",
+    holdings: "Positions",
+    filterAll: "Tout",
+    filterPerps: "Perps",
+    filterBets: "Paris",
+    filterSpot: "Spot",
+    noPositions: "Aucune position dans cette catégorie.",
+    otherAlerts: "Autres alertes Playbook",
+    editPlaybook: "Éditer Playbook",
+    intelPreviewTitle: "Intel Live · Pour votre portefeuille",
+    intelPreviewEmpty: "Chargement des spreads de funding, cotes prédictions & actus Solana...",
+    openFullFeed: "Voir tout",
+    forYourHoldings: "Portefeuille",
+    long: "Long",
+    short: "Short",
+    liq: "Liq",
+    expired: "Expiré",
+    maxNet: "Gain net max",
+    freeCash: "Cash dispo",
+    spotToken: "Token Spot",
+  },
+  kpi: {
+    var95: {
+      label: "VaR 24h (95%)",
+      desc: "Perte potentielle 1 jour sur 20 (Spot + Perps avec liq + Prédictions)",
+    },
+    dailyBleed: {
+      label: "Carry / Jour",
+      desc: "Frais d'emprunt et funding nets payés ou perçus par jour",
+    },
+    closestLiq: {
+      label: "Liq la + proche",
+      desc: "Distance signée avant votre prochaine liquidation",
+    },
+    freeCash: {
+      label: "Cash Libre",
+      desc: "Stablecoins + SOL disponibles pour ajouter de la marge ou hedger",
+    },
+    lockedCapital: {
+      label: "Capital Bloqué",
+      desc: "Collatéral engagé en Perps, tickets Prédiction et ordres ouverts",
+    },
+    netDelta: {
+      label: "Delta Net Max",
+      desc: "Plus grosse exposition directionnelle nette (Spot + Perps + Prédictions)",
+    },
+    feeRunway: {
+      label: "Autonomie Frais",
+      desc: "Jours avant que les frais ne vident la marge Perp en marché plat",
+    },
+    diversification: {
+      label: "Diversification",
+      desc: "Score de concentration du portefeuille (/100) entre poches indépendantes",
+    },
+    predictionTruePnl: {
+      label: "PnL Prédictions",
+      desc: "PnL réel sur les tickets ouverts + tickets expirés non réclamés",
+    },
+    nextResolution: {
+      label: "Proch. Échéance",
+      desc: "Compte à rebours jusqu'au prochain marché de prédiction",
+    },
+    effectiveLeverage: {
+      label: "Levier Effectif",
+      desc: "Notionnel Perp total divisé par votre Patrimoine Net",
+    },
+  },
+  simulate: {
+    projectedNetWorth: "Patrimoine Projeté",
+    baseline: "Actuel",
+    var24hBadge: "VaR 24h (95%)",
+    cvarLabel: "CVaR Queue",
+    reset: "Réinitialiser",
+    liquidated: "Liquidé",
+    allPerpsSafe: "Tous les Perps tiennent sous ce choc",
+    moveSlidersHint: "Déplacez les curseurs de prix, l'horizon temps ou les issues binaires.",
+    priceShocksTitle: "Chocs de prix (Spot + Perps + Paris corrélés)",
+    timeDecayTitle: "Érosion des frais (marché plat)",
+    flatMarket: "jours",
+    binaryOutcomesTitle: "Issues Marchés de Prédiction",
+    binarySubtitle: "Forcez un marché ouvert à se résoudre OUI (1$) ou NON (0$)",
+    marketOdds: "Marché",
+    resolutionCalendarTitle: "Calendrier des Résolutions",
+    resolutionCalendarSub: "Prochaines échéances des contrats binaires",
+    noDatedResolutions: "Aucune échéance datée dans ce portefeuille.",
+    resolveInDays: (d) => `dans ${d}j`,
+    resolveToday: "Aujourd'hui",
+    testHedgeOverlay: "Simuler le hedge",
+    protectFromShock: "Ouvrir Protection",
+  },
+  intel: {
+    heading: "Flux Intel Live",
+    subtitle:
+      "Signaux filtrés sur vos actifs : spreads funding Phoenix vs Jupiter en direct, catalyseurs Prédictions et actus Solana/Crypto.",
+    filterHoldings: "Mes actifs",
+    filterAll: "Tout",
+    filterFunding: "Funding",
+    filterPredictions: "Prédictions",
+    filterNews: "Actus",
+    matchingBadge: "Dans votre portefeuille",
+    loading: "Chargement des spreads on-chain, marchés prédictions & actus crypto...",
+    emptyHoldings:
+      "Aucun signal direct sur vos actifs actuels — passez sur Tout pour voir le marché complet.",
+    emptyCategory: "Aucun signal live dans cette catégorie pour le moment.",
+    readSource: "Lire la source",
+    sourcesActive: "Flux actifs",
+    justNow: "À l'instant",
+    minutesAgo: (m) => `il y a ${m}m`,
+    hoursAgo: (h) => `il y a ${h}h`,
+    daysAgo: (d) => `il y a ${d}j`,
+  },
+  playbook: {
+    heading: "Playbook Modulaire",
+    subtitle:
+      "Choisissez un profil ou activez à la carte vos KPIs et vos garde-fous non-custodiaux.",
+    resetDefaults: "Réinitialiser",
+    smartPresetsTitle: "Profils Intelligents",
+    recommended: "Recommandé",
+    customModified: "Configuration personnalisée active",
+    kpisTitle: "KPIs du Tableau de Bord",
+    kpisSubtitle: "Cochez les métriques affichées sur la vue Portefeuille",
+    selectedCount: (n) => `${n} actifs`,
+    rulesTitle: "Règles de Gestion du Risque",
+    rulesSubtitle: "Définissez les seuils qui déclenchent vos plans de protection",
+    thresholdLabel: "Seuil",
+    activeAlertsTitle: "Actions Déclenchées",
+    allRulesClear: "Aucune règle déclenchée sur le portefeuille actuel.",
+    reviewAction: "Examiner",
+    presetLabels: {
+      wealth: {
+        name: "Patrimoine 360°",
+        desc: "Vue équilibrée Finary : VaR 24h, carry, garde liq & diversification",
+      },
+      perp: {
+        name: "Desk Risque Perps",
+        desc: "Vue trader : plafond VaR strict, liq proche, autonomie frais, delta & levier",
+      },
+      prediction: {
+        name: "Chasseur Prédictions",
+        desc: "Vue événements : PnL réel, VaR 24h, capital bloqué & échéances",
+      },
+    },
+    ruleMeta: {
+      liquidationGuard: {
+        name: "Garde Liquidation",
+        desc: "Alerte et calcule l'ajout de marge USDC quand un Perp approche sa liquidation",
+        unit: "% distance",
+      },
+      varCapGuard: {
+        name: "Plafond Value at Risk (VaR 24h)",
+        desc: "Alerte et propose un Hedge Phoenix quand la perte 1j/20 dépasse votre seuil",
+        unit: "% du Patrimoine",
+      },
+      feeBleedGuard: {
+        name: "Garde Frais / Funding",
+        desc: "Propose de basculer sur Phoenix Perps quand le taux annuel dépasse le seuil",
+        unit: "% APR",
+      },
+      eventConcentrationGuard: {
+        name: "Garde Concentration",
+        desc: "Propose une Assurance Événement ou une prise de profit si un actif domine",
+        unit: "% du Patrimoine",
+      },
+      resolutionCountdownGuard: {
+        name: "Compte à rebours Résolution",
+        desc: "Signale les tickets Prédiction proches de leur résolution binaire",
+        unit: "jours restants",
+      },
+      deltaNeutralizer: {
+        name: "Neutraliseur de Delta",
+        desc: "Propose un hedge linéaire Phoenix Perps sur votre principale exposition nette",
+        unit: "% couvert",
+      },
+    },
+  },
+  protect: {
+    reviewAction: "Vérifier la Protection",
+    protectedReceipt: "Protégé par Solary",
+    preventsLiq: "Éloigne la liquidation Perp",
+    doesNotPreventLiq: "Ne déplace pas le prix de liquidation Perp",
+    upfrontCost: "Coût initial",
+    collateralLocked: "Marge bloquée",
+    stressOffset: "Protection choc",
+    watchOnlyTitle: "Mode Lecture Seule (Watch-Only)",
+    watchOnlyDesc:
+      "Connectez Solflare ou Phantom pour signer sur Mainnet, ou testez l'aperçu de la Receipt Card Solary ci-dessous.",
+    previewReceiptBtn: "Aperçu du Reçu Protégé",
+    slideToSign: "Glisser pour construire & signer",
+    signWithWallet: "Construire, Simuler & Signer",
+    signing: "Simulation via OrbitFlare...",
+    shareOnX: "Partager sur X",
+    viewSolscan: "Voir sur Solscan",
+    done: "Terminer",
+  },
+  wallet: {
+    title: "Wallets & Profils Live",
+    subtitle: "Inspectez de vrais wallets Mainnet en Watch-Only ou connectez votre wallet Solana.",
+    livePresets: "Mainnet Live & Showcase",
+    showcaseLabel: "Showcase Interactif (Démo Complète 3 Actifs)",
+    trackAnyAddress: "Suivre une adresse Solana (Watch-Only)",
+    addressPlaceholder: "Collez une adresse publique Solana...",
+    addWatchBtn: "Suivre",
+    connectWalletTitle: "Signataire Non-Custodial",
+  },
+  unlock: {
+    privatePreview: "Accès Privé",
+    heading: "Entrez le code d'accès",
+    subtitle:
+      "Cette preview est réservée sur invitation pendant les tests traders avant la soumission au hackathon Solana.",
+    codeLabel: "Code d'accès",
+    codePlaceholder: "Entrez le code d'invitation...",
+    submitBtn: "Entrer dans Solary",
+    verifying: "Vérification...",
+    noWalletTitle: "Aucun wallet financé requis :",
+    noWalletBody:
+      "des portefeuilles Mainnet réels (Spot, Perps & Prédictions) et un mode Showcase interactif sont prêts à tester en Watch-Only.",
+  },
+};
+
+/**
+ * Returns the strongly-typed UI copy bundle for the selected language (`en` default for judges, `fr` toggle).
+ */
+export function getCopy(locale: AppLocale): SolaryCopy {
+  return locale === "fr" ? FR_COPY : EN_COPY;
+}

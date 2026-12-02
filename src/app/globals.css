@@ -8,8 +8,10 @@
   --solary-divider: #efede7;
 
   --solary-ink: #0d0d0f;
+  --solary-on-ink: #ffffff;
   --solary-ink-2: #5c5f68;
   --solary-ink-3: #8e919b;
+  --solary-brand-bg: #0d0d0f;
 
   --solary-green: #008a52;
   --solary-green-vivid: #00a854;
@@ -22,6 +24,43 @@
   --solary-amber: #b45309;
   --solary-amber-vivid: #d97706;
   --solary-amber-soft: #fef6e7;
+
+  --solary-slider-track: #e6e4dc;
+  --solary-slider-thumb: #ffffff;
+  --solary-slider-thumb-border: #d4d1c7;
+  color-scheme: light;
+}
+
+/* Editorial Dark Trading Desk palette (charcoal, hairline borders, zero neon clutter) */
+html[data-theme="dark"] {
+  --solary-ground: #0b0c0f;
+  --solary-surface: #14161b;
+  --solary-soft: #1d2029;
+  --solary-border: #272b36;
+  --solary-divider: #1f232d;
+
+  --solary-ink: #f4f3ee;
+  --solary-on-ink: #0b0c0f;
+  --solary-ink-2: #a5a9b6;
+  --solary-ink-3: #717686;
+  --solary-brand-bg: #1f232e;
+
+  --solary-green: #34d399;
+  --solary-green-vivid: #10b981;
+  --solary-green-soft: rgba(16, 185, 129, 0.14);
+
+  --solary-red: #fb7185;
+  --solary-red-vivid: #f43f5e;
+  --solary-red-soft: rgba(244, 63, 94, 0.15);
+
+  --solary-amber: #fbbf24;
+  --solary-amber-vivid: #f59e0b;
+  --solary-amber-soft: rgba(245, 158, 11, 0.15);
+
+  --solary-slider-track: #2b303d;
+  --solary-slider-thumb: #f4f3ee;
+  --solary-slider-thumb-border: #3a4052;
+  color-scheme: dark;
 }
 
 * {
@@ -39,10 +78,13 @@ body {
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI",
     system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
 }
 
 ::selection {
-  background-color: #fef3c7;
+  background-color: rgba(245, 158, 11, 0.25);
   color: var(--solary-ink);
 }
 
@@ -57,7 +99,7 @@ body {
   width: 100%;
   height: 4px;
   border-radius: 999px;
-  background: #e6e4dc;
+  background: var(--solary-slider-track);
   outline: none;
 }
 
@@ -67,9 +109,9 @@ body {
   width: 22px;
   height: 22px;
   border-radius: 999px;
-  background: #ffffff;
-  border: 1.5px solid #d4d1c7;
-  box-shadow: 0 2px 7px rgba(13, 13, 15, 0.14);
+  background: var(--solary-slider-thumb);
+  border: 1.5px solid var(--solary-slider-thumb-border);
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.24);
   cursor: pointer;
   transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
 }

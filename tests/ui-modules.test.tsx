@@ -1,11 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { IntelFeedView } from "@/components/intel/IntelFeedView";
 import { PortfolioHomeView } from "@/components/portfolio/PortfolioHomeView";
 import { ProtectSheet } from "@/components/protect/ProtectSheet";
 import { SimulateView } from "@/components/simulate/SimulateView";
 import { analyzePortfolio, createPresetWorkspace, evaluatePlaybook } from "@/lib/quant";
 import { buildShowcaseSnapshot } from "@/lib/showcaseData";
+import type { IntelFeedResponse } from "@/types/intel";
 
 describe("Solary UI Modules (Home, Simulate, Protect)", () => {
   it("renders reconciled True Net Worth, allocation bar, and holdings on PortfolioHomeView", () => {
@@ -78,5 +80,87 @@ describe("Solary UI Modules (Home, Simulate, Protect)", () => {
     fireEvent.click(demoBtn);
 
     expect(await screen.findByText("Share on X")).toBeTruthy();
+  });
+
+  it("renders 24h VaR KPI, sleek Home Intel preview, FR copy, and filterable IntelFeedView", () => {
+    const snapshot = buildShowcaseSnapshot();
+    const analytics = analyzePortfolio(snapshot);
+    const config = createPresetWorkspace("wealth");
+    const recs = evaluatePlaybook(analytics, config, []);
+    const onGoToIntel = vi.fn();
+
+    const sampleFeed: IntelFeedResponse = {
+      timestampIso: "2026-12-02T20:00:00.000Z",
+      sourcesActive: ["Phoenix & Jupiter Perps", "CoinDesk"],
+      warnings: [],
+      items: [
+        {
+          id: "f-sol",
+          category: "funding",
+          source: "Phoenix × Jupiter Rates",
+          title: "SOL-PERP Long: Phoenix is 18.2% APR cheaper than Jupiter",
+          summary: "Live carry spread alert.",
+          publishedAtIso: "2026-12-02T19:55:00.000Z",
+          assets: ["SOL"],
+          metricBadge: "Save 18.2% APR",
+          impact: "alert",
+          matchesPortfolio: true,
+        },
+        {
+          id: "n-eth",
+          category: "news",
+          source: "CoinDesk",
+          title: "Ethereum Layer 2 activity climbs",
+          summary: "Unrelated asset news item.",
+          publishedAtIso: "2026-12-02T19:30:00.000Z",
+          url: "https://www.coindesk.com/example",
+          assets: ["ETH"],
+          impact: "neutral",
+          matchesPortfolio: false,
+        },
+      ],
+    };
+
+    const { unmount } = render(
+      <PortfolioHomeView
+        snapshot={snapshot}
+        analytics={analytics}
+        recommendations={recs}
+        enabledKpis={config.enabledKpis}
+        intelItems={sampleFeed.items}
+        locale="fr"
+        onOpenPerpDetail={vi.fn()}
+        onOpenPredictionDetail={vi.fn()}
+        onOpenProtect={vi.fn()}
+        onGoToPlaybook={vi.fn()}
+        onGoToIntel={onGoToIntel}
+      />
+    );
+
+    expect(screen.getByText("Patrimoine Net Total")).toBeTruthy();
+    expect(screen.getByText("VaR 24h (95%)")).toBeTruthy();
+    fireEvent.click(screen.getByText("Voir tout"));
+    expect(onGoToIntel).toHaveBeenCalledTimes(1);
+    unmount();
+
+    render(
+      <IntelFeedView
+        feed={sampleFeed}
+        isLoading={false}
+        isFetching={false}
+        error={null}
+        heldAssets={["SOL", "BTC"]}
+        locale="en"
+        onRefresh={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("Live Market Intel")).toBeTruthy();
+    expect(screen.getByText(/Phoenix is 18.2% APR cheaper/)).toBeTruthy();
+    expect(screen.getByText(/Ethereum Layer 2 activity climbs/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /For my holdings/i }));
+    expect(screen.getByText(/Phoenix is 18.2% APR cheaper/)).toBeTruthy();
+    expect(screen.queryByText(/Ethereum Layer 2 activity climbs/)).toBeNull();
   });
 });

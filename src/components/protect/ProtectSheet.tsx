@@ -97,7 +97,7 @@ function SlideToConfirm({
         className="absolute inset-y-0 left-0 bg-[var(--solary-green)] transition-[width] duration-75"
         style={{ width: `${Math.max(0, progressPct)}%` }}
       />
-      <span className="pointer-events-none relative z-10 w-full text-center text-sm font-semibold text-white">
+      <span className="pointer-events-none relative z-10 w-full text-center text-sm font-semibold text-[var(--solary-on-ink)]">
         {label}
       </span>
       <button
@@ -107,7 +107,7 @@ function SlideToConfirm({
         onTouchStart={handleStart}
         aria-label={label}
         style={{ transform: `translateX(${dragX}px)` }}
-        className="absolute top-1 left-1 z-20 flex h-12 w-12 cursor-grab items-center justify-center rounded-full bg-white text-[var(--solary-ink)] shadow-md active:cursor-grabbing"
+        className="absolute top-1 left-1 z-20 flex h-12 w-12 cursor-grab items-center justify-center rounded-full bg-[var(--solary-on-ink)] text-[var(--solary-ink)] shadow-md active:cursor-grabbing"
       >
         <ArrowRight className="h-5 w-5" />
       </button>
@@ -356,7 +356,7 @@ export function ProtectSheet({
                 href={shareTweetUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center justify-center gap-1.5 rounded-full bg-[var(--solary-ink)] py-3 text-xs font-semibold text-white"
+                className="flex items-center justify-center gap-1.5 rounded-full bg-[var(--solary-ink)] py-3 text-xs font-semibold text-[var(--solary-on-ink)]"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 <span>Share on X</span>
@@ -414,7 +414,7 @@ export function ProtectSheet({
                     onClick={() => setSelectedIdx(i)}
                     className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
                       i === selectedIdx
-                        ? "border-[var(--solary-ink)] bg-[var(--solary-ink)] text-white"
+                        ? "border-[var(--solary-ink)] bg-[var(--solary-ink)] text-[var(--solary-on-ink)]"
                         : "border-[var(--solary-border)] bg-[var(--solary-surface)] text-[var(--solary-ink-2)]"
                     }`}
                   >
@@ -541,7 +541,7 @@ export function ProtectSheet({
                     onClose();
                     onOpenWalletConnect();
                   }}
-                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--solary-ink)] py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                  className="flex w-full items-center justify-center gap-2 rounded-full bg-[var(--solary-ink)] py-3.5 text-sm font-semibold text-[var(--solary-on-ink)] transition-opacity hover:opacity-90"
                 >
                   <Wallet className="h-4 w-4 text-[#F59E0B]" />
                   <span>Connect Solflare or Phantom to execute</span>
@@ -568,7 +568,7 @@ export function ProtectSheet({
                   type="button"
                   disabled={submitting}
                   onClick={() => void runConfirmation(false)}
-                  className="hidden w-full items-center justify-center gap-2 rounded-full bg-[var(--solary-ink)] py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60 lg:flex"
+                  className="hidden w-full items-center justify-center gap-2 rounded-full bg-[var(--solary-ink)] py-3.5 text-sm font-semibold text-[var(--solary-on-ink)] transition-opacity hover:opacity-90 disabled:opacity-60 lg:flex"
                 >
                   <Shield className="h-4 w-4 text-[#F59E0B]" />
                   <span>

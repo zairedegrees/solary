@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import { IntelFeedView } from "@/components/intel/IntelFeedView";
 import { AppShell } from "@/components/layout/AppShell";
 import { PlaybookView } from "@/components/playbook/PlaybookView";
 import { PortfolioHomeView } from "@/components/portfolio/PortfolioHomeView";
@@ -13,14 +14,16 @@ import { ProtectSheet } from "@/components/protect/ProtectSheet";
 import { SimulateView } from "@/components/simulate/SimulateView";
 import { WalletSwitcherSheet } from "@/components/wallet/WalletSwitcherSheet";
 import { useHedgeExecution } from "@/hooks/useHedgeExecution";
+import { useIntelFeed } from "@/hooks/useIntelFeed";
 import { usePortfolioData } from "@/hooks/usePortfolioData";
 import { getPositionContextualRemedies, type DetailedHedgePlan } from "@/lib/quant";
 import { LIVE_DEMO_PRESETS } from "@/services/solana/constants";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 /**
- * Root interactive Solary PWA uniting live Solana Mainnet data, the 12-formula quant engine,
- * Portfolio Home, Simulate, Modular Playbook, Position Detail Sheet, Protect Sheet, and Wallet Switcher.
+ * Root interactive Solary PWA uniting live Solana Mainnet data, the quant + VaR 95% engine,
+ * Portfolio Home (+ Live Intel preview), Simulate, Live Intel tab, Modular Playbook,
+ * Light/Dark theme, EN/FR language toggle, Position Detail Sheet, Protect Sheet, and Wallet Switcher.
  */
 export function SolaryApp() {
   const [walletSheetOpen, setWalletSheetOpen] = useState(false);
@@ -36,6 +39,16 @@ export function SolaryApp() {
   const activeDemoPreset = useWorkspaceStore((s) => s.activeDemoPreset);
   const watchWallets = useWorkspaceStore((s) => s.watchWallets);
   const enabledKpis = useWorkspaceStore((s) => s.config.enabledKpis);
+  const theme = useWorkspaceStore((s) => s.theme);
+  const toggleTheme = useWorkspaceStore((s) => s.toggleTheme);
+  const locale = useWorkspaceStore((s) => s.locale);
+  const toggleLocale = useWorkspaceStore((s) => s.toggleLocale);
+
+  // Sync theme & language attributes on <html> for CSS custom properties and accessibility
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.lang = locale;
+  }, [theme, locale]);
 
   const {
     snapshot,
@@ -51,6 +64,25 @@ export function SolaryApp() {
     isWatchOnly,
     connectedAddress,
   } = usePortfolioData();
+
+  const heldAssets = useMemo(() => {
+    if (!analytics || !snapshot) return ["SOL", "BTC"];
+    const set = new Set<string>();
+    for (const d of analytics.assetDeltas) {
+      set.add(d.asset.toUpperCase());
+    }
+    for (const s of snapshot.spotAssets) {
+      if (!s.isStablecoin) set.add(s.symbol.toUpperCase());
+    }
+    return set.size > 0 ? [...set] : ["SOL", "BTC"];
+  }, [analytics, snapshot]);
+
+  const intelQuery = useIntelFeed(heldAssets);
+  const intelItems = useMemo(() => intelQuery.data?.items ?? [], [intelQuery.data]);
+  const intelMatchCount = useMemo(
+    () => intelItems.filter((item) => item.matchesPortfolio).length,
+    [intelItems]
+  );
 
   const { executePlan } = useHedgeExecution(analytics);
 
@@ -82,19 +114,27 @@ export function SolaryApp() {
         walletCount={snapshot?.wallets.length ?? 1}
         isLiveMainnet={isLiveMainnet}
         isDemo={snapshot?.isDemo ?? true}
-        isFetching={isFetching}
+        isFetching={isFetching || intelQuery.isFetching}
         alertCount={recommendations.length}
+        intelMatchCount={intelMatchCount}
+        theme={theme}
+        locale={locale}
+        onToggleTheme={toggleTheme}
+        onToggleLocale={toggleLocale}
         onOpenWalletSheet={() => setWalletSheetOpen(true)}
-        onRefresh={() => void refetch()}
+        onRefresh={() => {
+          void refetch();
+          void intelQuery.refetch();
+        }}
       >
         {error && (
-          <div className="mb-4 rounded-2xl border border-[var(--solary-red)]/20 bg-[var(--solary-red-soft)] px-4 py-3 text-xs font-medium text-[var(--solary-red)]">
+          <div className="mb-4 rounded-2xl border border-[var(--solary-red)]/25 bg-[var(--solary-red-soft)] px-4 py-3 text-xs font-medium text-[var(--solary-red)]">
             {error}
           </div>
         )}
 
         {warnings.length > 0 && (
-          <div className="mb-4 rounded-2xl border border-[var(--solary-amber)]/20 bg-[var(--solary-amber-soft)] px-4 py-2.5 text-xs text-[var(--solary-amber)]">
+          <div className="mb-4 rounded-2xl border border-[var(--solary-amber)]/25 bg-[var(--solary-amber-soft)] px-4 py-2.5 text-xs text-[var(--solary-amber)]">
             Partial live feed notice: {warnings[0]}
           </div>
         )}
@@ -103,6 +143,16 @@ export function SolaryApp() {
           <PlaybookView
             recommendations={recommendations}
             recommendedPreset={analytics?.recommendedPreset ?? "wealth"}
+          />
+        ) : activeTab === "intel" ? (
+          <IntelFeedView
+            feed={intelQuery.data}
+            isLoading={intelQuery.isLoading}
+            isFetching={intelQuery.isFetching}
+            error={intelQuery.error instanceof Error ? intelQuery.error.message : null}
+            heldAssets={heldAssets}
+            locale={locale}
+            onRefresh={() => void intelQuery.refetch()}
           />
         ) : isLoading || !analytics || !snapshot ? (
           <div className="space-y-4">
@@ -122,18 +172,23 @@ export function SolaryApp() {
             analytics={analytics}
             recommendations={recommendations}
             enabledKpis={enabledKpis}
+            intelItems={intelItems}
+            intelLoading={intelQuery.isLoading}
+            locale={locale}
             onOpenPerpDetail={(position) => setSelectedPosition({ kind: "perp", position })}
             onOpenPredictionDetail={(position) =>
               setSelectedPosition({ kind: "prediction", position })
             }
             onOpenProtect={handleOpenProtect}
             onGoToPlaybook={() => setActiveTab("playbook")}
+            onGoToIntel={() => setActiveTab("intel")}
           />
         ) : (
           <SimulateView
             snapshot={snapshot}
             analytics={analytics}
             recommendations={recommendations}
+            locale={locale}
             onOpenProtect={handleOpenProtect}
           />
         )}

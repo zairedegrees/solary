@@ -226,7 +226,7 @@ export function PositionDetailSheet({
                         onClose();
                         onOpenProtect(contextualRemedies, 0);
                       }}
-                      className="w-full rounded-full bg-[var(--solary-ink)] py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                      className="w-full rounded-full bg-[var(--solary-ink)] py-3.5 text-sm font-semibold text-[var(--solary-on-ink)] transition-opacity hover:opacity-90"
                     >
                       Protect {p.market}
                     </button>
@@ -332,7 +332,7 @@ export function PositionDetailSheet({
                         onClose();
                         onOpenProtect(contextualRemedies, 0);
                       }}
-                      className="w-full rounded-full bg-[var(--solary-ink)] py-3.5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+                      className="w-full rounded-full bg-[var(--solary-ink)] py-3.5 text-sm font-semibold text-[var(--solary-on-ink)] transition-opacity hover:opacity-90"
                     >
                       Take Profit or Hedge
                     </button>

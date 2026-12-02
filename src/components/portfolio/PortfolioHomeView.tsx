@@ -1,6 +1,15 @@
 "use client";
 
-import { ArrowRight, ChevronRight, ShieldAlert, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronRight,
+  Flame,
+  Newspaper,
+  Radio,
+  ShieldAlert,
+  ShieldCheck,
+  TrendingUp,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 
 import {
@@ -10,12 +19,14 @@ import {
   formatUsdCompact,
   formatUsdExact,
 } from "@/lib/format";
+import { getCopy, type AppLocale } from "@/lib/i18n";
 import type {
   AnalyzedPerpPosition,
   AnalyzedPredictionPosition,
   DetailedHedgePlan,
   PortfolioAnalytics,
 } from "@/lib/quant";
+import type { IntelItem } from "@/types/intel";
 import type { KpiId, PortfolioSnapshot } from "@/types/portfolio";
 
 interface PortfolioHomeViewProps {
@@ -23,10 +34,14 @@ interface PortfolioHomeViewProps {
   analytics: PortfolioAnalytics;
   recommendations: DetailedHedgePlan[];
   enabledKpis: KpiId[];
+  intelItems?: IntelItem[];
+  intelLoading?: boolean;
+  locale?: AppLocale;
   onOpenPerpDetail: (pos: AnalyzedPerpPosition) => void;
   onOpenPredictionDetail: (pos: AnalyzedPredictionPosition) => void;
   onOpenProtect: (plans: DetailedHedgePlan[], initialIndex?: number) => void;
   onGoToPlaybook: () => void;
+  onGoToIntel?: () => void;
 }
 
 type PositionFilter = "all" | "perps" | "predictions" | "spot";
@@ -42,14 +57,33 @@ function buildReconciledCurve(netWorth: number, totalOpenPnl: number): number[] 
 
 function renderKpiDisplay(
   id: KpiId,
-  analytics: PortfolioAnalytics
+  analytics: PortfolioAnalytics,
+  locale: AppLocale
 ): { label: string; value: string; sub: string; tone: "green" | "red" | "amber" | "ink" } {
+  const copy = getCopy(locale);
   switch (id) {
+    case "var95": {
+      const v = analytics.varMetrics;
+      if (v.var95Usd24h <= 0.5) {
+        return {
+          label: copy.kpi.var95.label,
+          value: "$0",
+          sub: locale === "fr" ? "100% cash / neutre" : "100% cash / neutral",
+          tone: "green",
+        };
+      }
+      return {
+        label: copy.kpi.var95.label,
+        value: `-${formatUsdCompact(v.var95Usd24h)}`,
+        sub: `${v.var95PctNw.toFixed(1)}% NW · CVaR -${formatUsdCompact(v.cvar95Usd24h)}`,
+        tone: v.var95PctNw >= 15 ? "red" : v.var95PctNw >= 9 ? "amber" : "ink",
+      };
+    }
     case "dailyBleed": {
       const paying = analytics.netDailyCarryUsd > 0;
       const earning = analytics.netDailyCarryUsd < 0;
       return {
-        label: "Daily carry fees",
+        label: copy.kpi.dailyBleed.label,
         value:
           analytics.perps.length === 0
             ? "$0/day"
@@ -60,10 +94,14 @@ function renderKpiDisplay(
                 : "$0/day",
         sub:
           analytics.perps.length === 0
-            ? "No perp leverage"
+            ? locale === "fr"
+              ? "Aucun levier perp"
+              : "No perp leverage"
             : paying
               ? `${analytics.weightedCarryAprPct.toFixed(1)}% APR · -${formatUsdCompact(analytics.grossAnnualBleedUsd)}/yr`
-              : "Net funding earned",
+              : locale === "fr"
+                ? "Funding net perçu"
+                : "Net funding earned",
         tone: analytics.weightedCarryAprPct >= 25 ? "red" : earning ? "green" : "ink",
       };
     }
@@ -71,14 +109,14 @@ function renderKpiDisplay(
       const liq = analytics.closestLiquidation;
       if (!liq) {
         return {
-          label: "Liquidation buffer",
-          value: "Safe",
-          sub: "No open leverage",
+          label: copy.kpi.closestLiq.label,
+          value: locale === "fr" ? "Sûr" : "Safe",
+          sub: locale === "fr" ? "Aucun levier ouvert" : "No open leverage",
           tone: "green",
         };
       }
       return {
-        label: "Liquidation buffer",
+        label: copy.kpi.closestLiq.label,
         value: formatSignedPct(liq.signedDistancePct, 1),
         sub: `${liq.market} · ${formatPrice(liq.liquidationPrice)}`,
         tone: liq.absDistancePct < 15 ? "red" : liq.absDistancePct < 25 ? "amber" : "green",
@@ -86,53 +124,65 @@ function renderKpiDisplay(
     }
     case "freeCash":
       return {
-        label: "Available cash",
+        label: copy.kpi.freeCash.label,
         value: formatUsdCompact(analytics.freeCashUsd),
         sub: `${formatUsdCompact(analytics.stablecoinCashUsd)} stables`,
         tone: "ink",
       };
     case "lockedCapital":
       return {
-        label: "Locked capital",
+        label: copy.kpi.lockedCapital.label,
         value: formatUsdCompact(analytics.lockedCapitalUsd),
-        sub: "Margin, bets & orders",
+        sub: locale === "fr" ? "Marge, paris & ordres" : "Margin, bets & orders",
         tone: "ink",
       };
     case "netDelta": {
       const top = analytics.assetDeltas[0];
       if (!top) {
-        return { label: "Net exposure", value: "Neutral", sub: "100% cash", tone: "green" };
+        return {
+          label: copy.kpi.netDelta.label,
+          value: locale === "fr" ? "Neutre" : "Neutral",
+          sub: "100% cash",
+          tone: "green",
+        };
       }
       const second = analytics.assetDeltas[1];
       return {
-        label: `Net ${top.asset} delta`,
+        label: locale === "fr" ? `Delta net ${top.asset}` : `Net ${top.asset} delta`,
         value: formatUsdCompact(top.netDeltaUsd, true),
         sub: second
           ? `${formatSignedPct(top.exposurePctOfNetWorth, 0)} NW · ${second.asset} ${formatUsdCompact(second.netDeltaUsd, true)}`
-          : `${formatSignedPct(top.exposurePctOfNetWorth, 0)} of Net Worth`,
+          : `${formatSignedPct(top.exposurePctOfNetWorth, 0)} NW`,
         tone: top.netDeltaUsd >= 0 ? "green" : "red",
       };
     }
     case "feeRunway": {
       const rw = analytics.shortestFeeRunway;
       if (!rw) {
-        return { label: "Fee runway", value: "Unlimited", sub: "No carry bleed", tone: "green" };
+        return {
+          label: copy.kpi.feeRunway.label,
+          value: locale === "fr" ? "Illimité" : "Unlimited",
+          sub: locale === "fr" ? "Aucun carry payé" : "No carry bleed",
+          tone: "green",
+        };
       }
       return {
-        label: "Fee runway",
-        value: `${Math.round(rw.days)}d`,
-        sub: `${rw.market} at flat price`,
+        label: copy.kpi.feeRunway.label,
+        value: `${Math.round(rw.days)}${locale === "fr" ? "j" : "d"}`,
+        sub: locale === "fr" ? `${rw.market} à prix plat` : `${rw.market} at flat price`,
         tone: rw.days < 30 ? "red" : rw.days < 90 ? "amber" : "ink",
       };
     }
     case "diversification":
       return {
-        label: "Diversification",
+        label: copy.kpi.diversification.label,
         value: `${analytics.diversificationScore}/100`,
         sub:
           analytics.overlappingAssets.length > 0
             ? `${analytics.overlappingAssets.join(", ")} overlap`
-            : "Balanced exposure",
+            : locale === "fr"
+              ? "Exposition équilibrée"
+              : "Balanced exposure",
         tone:
           analytics.diversificationScore < 50
             ? "amber"
@@ -142,23 +192,34 @@ function renderKpiDisplay(
       };
     case "predictionTruePnl":
       return {
-        label: "True bet PnL",
+        label: copy.kpi.predictionTruePnl.label,
         value: formatUsdCompact(analytics.predictionTruePnlUsd, true),
         sub:
           analytics.predictionExpiredLossUsd > 0
-            ? `Incl. -${formatUsdCompact(analytics.predictionExpiredLossUsd)} expired`
-            : `${analytics.predictionOpenCount} open markets`,
+            ? `Incl. -${formatUsdCompact(analytics.predictionExpiredLossUsd)} ${locale === "fr" ? "expirés" : "expired"}`
+            : locale === "fr"
+              ? `${analytics.predictionOpenCount} marchés ouverts`
+              : `${analytics.predictionOpenCount} open markets`,
         tone: analytics.predictionTruePnlUsd >= 0 ? "green" : "red",
       };
     case "nextResolution": {
       const next = analytics.nextResolution;
       if (!next) {
-        return { label: "Next resolution", value: "None", sub: "No open markets", tone: "ink" };
+        return {
+          label: copy.kpi.nextResolution.label,
+          value: locale === "fr" ? "Aucune" : "None",
+          sub: locale === "fr" ? "Aucun marché ouvert" : "No open markets",
+          tone: "ink",
+        };
       }
       const daysLabel =
-        next.daysUntilResolution < 1 ? "< 24h" : `${Math.ceil(next.daysUntilResolution)}d left`;
+        next.daysUntilResolution < 1
+          ? "< 24h"
+          : locale === "fr"
+            ? `${Math.ceil(next.daysUntilResolution)}j restants`
+            : `${Math.ceil(next.daysUntilResolution)}d left`;
       return {
-        label: "Next resolution",
+        label: copy.kpi.nextResolution.label,
         value: formatShortDate(next.resolutionDateIso),
         sub: `${daysLabel} · ${formatUsdCompact(next.markValueUsd)}`,
         tone: next.daysUntilResolution <= 3 ? "amber" : "ink",
@@ -166,9 +227,12 @@ function renderKpiDisplay(
     }
     case "effectiveLeverage":
       return {
-        label: "Effective leverage",
+        label: copy.kpi.effectiveLeverage.label,
         value: `${analytics.effectiveLeverage.toFixed(2)}×`,
-        sub: `${analytics.marginUtilizationPct.toFixed(0)}% margin used`,
+        sub:
+          locale === "fr"
+            ? `${analytics.marginUtilizationPct.toFixed(0)}% marge utilisée`
+            : `${analytics.marginUtilizationPct.toFixed(0)}% margin used`,
         tone: analytics.effectiveLeverage > 2.5 ? "red" : "ink",
       };
   }
@@ -191,12 +255,44 @@ export function PortfolioHomeView({
   analytics,
   recommendations,
   enabledKpis,
+  intelItems = [],
+  intelLoading = false,
+  locale = "en",
   onOpenPerpDetail,
   onOpenPredictionDetail,
   onOpenProtect,
   onGoToPlaybook,
+  onGoToIntel,
 }: PortfolioHomeViewProps) {
+  const copy = getCopy(locale);
   const [filter, setFilter] = useState<PositionFilter>("all");
+
+  // POURQUOI: Sélectionne un aperçu équilibré (max 3 signaux : funding / prédiction / actu)
+  // en priorisant les actifs présents dans le portefeuille pour garder Home épuré.
+  const intelPreview = useMemo(() => {
+    if (intelItems.length === 0) return [];
+    const picked: IntelItem[] = [];
+    const seenIds = new Set<string>();
+    const categories: Array<IntelItem["category"]> = ["funding", "prediction", "news"];
+
+    for (const cat of categories) {
+      const candidate =
+        intelItems.find((i) => i.category === cat && i.matchesPortfolio && !seenIds.has(i.id)) ??
+        intelItems.find((i) => i.category === cat && !seenIds.has(i.id));
+      if (candidate) {
+        picked.push(candidate);
+        seenIds.add(candidate.id);
+      }
+    }
+    for (const item of intelItems) {
+      if (picked.length >= 3) break;
+      if (!seenIds.has(item.id)) {
+        picked.push(item);
+        seenIds.add(item.id);
+      }
+    }
+    return picked.slice(0, 3);
+  }, [intelItems]);
 
   const totalOpenPnlUsd = useMemo(() => {
     const perpPnl = analytics.perps.reduce((s, p) => s + p.netPnlUsd, 0);
@@ -246,10 +342,12 @@ export function PortfolioHomeView({
         <section className="overflow-hidden rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)] pt-6 pb-5">
           <div className="px-5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-[var(--solary-ink-2)]">True Net Worth</span>
+              <span className="text-xs font-medium text-[var(--solary-ink-2)]">
+                {copy.home.totalNetWorth}
+              </span>
               <span className="text-[11px] font-medium text-[var(--solary-ink-3)] tabular-nums">
-                {snapshot.wallets.length} wallet{snapshot.wallets.length > 1 ? "s" : ""} · 100%
-                reconciled
+                {snapshot.wallets.length} wallet{snapshot.wallets.length > 1 ? "s" : ""} · 100%{" "}
+                {locale === "fr" ? "réconcilié" : "reconciled"}
               </span>
             </div>
 
@@ -301,7 +399,7 @@ export function PortfolioHomeView({
                 cy={svgPath.lastY}
                 r="4"
                 fill={isPositive ? "#00A854" : "#E5322D"}
-                stroke="#FFFFFF"
+                stroke="var(--solary-surface)"
                 strokeWidth="2"
               />
             </svg>
@@ -381,38 +479,38 @@ export function PortfolioHomeView({
                   : "text-[var(--solary-amber)]"
               }`}
             >
-              <span>Review</span>
+              <span>{copy.home.review}</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </span>
           </button>
         ) : (
           <div className="flex items-center gap-2.5 rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-surface)] px-4 py-3 text-xs text-[var(--solary-ink-2)]">
             <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--solary-green)]" />
-            <span>All active Playbook guardrails are green. No risk thresholds breached.</span>
+            <span>{copy.home.allGreen}</span>
           </div>
         )}
 
         {/* Modular KPI Strip (Driven live by Playbook checkboxes) */}
         <section className="rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)] p-5">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xs font-semibold text-[var(--solary-ink-2)]">Your KPIs</h2>
+            <h2 className="text-xs font-semibold text-[var(--solary-ink-2)]">
+              {copy.home.yourKpis}
+            </h2>
             <button
               type="button"
               onClick={onGoToPlaybook}
               className="text-xs font-medium text-[var(--solary-ink-3)] hover:text-[var(--solary-ink)]"
             >
-              Customize
+              {copy.home.customize}
             </button>
           </div>
 
           {enabledKpis.length === 0 ? (
-            <p className="text-xs text-[var(--solary-ink-3)]">
-              No KPIs selected — toggle your metrics in Playbook.
-            </p>
+            <p className="text-xs text-[var(--solary-ink-3)]">{copy.home.noKpisSelected}</p>
           ) : (
             <div className="grid grid-cols-2 gap-x-5 gap-y-4 sm:grid-cols-3">
               {enabledKpis.map((kpiId) => {
-                const k = renderKpiDisplay(kpiId, analytics);
+                const k = renderKpiDisplay(kpiId, analytics, locale);
                 return (
                   <div key={kpiId} className="min-w-0">
                     <div className="text-xs text-[var(--solary-ink-3)]">{k.label}</div>
@@ -430,6 +528,81 @@ export function PortfolioHomeView({
             </div>
           )}
         </section>
+
+        {/* Sleek Portfolio-Aware Live Intel Preview Card (links to full Intel tab) */}
+        <section className="rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)] p-5">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Radio className="h-3.5 w-3.5 text-[var(--solary-amber-vivid)]" />
+              <h2 className="text-xs font-semibold text-[var(--solary-ink-2)]">
+                {copy.home.intelPreviewTitle}
+              </h2>
+            </div>
+            {onGoToIntel && (
+              <button
+                type="button"
+                onClick={onGoToIntel}
+                className="inline-flex items-center gap-1 text-xs font-medium text-[var(--solary-ink-3)] hover:text-[var(--solary-ink)]"
+              >
+                <span>{copy.home.openFullFeed}</span>
+                <ArrowRight className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+
+          {intelLoading && intelPreview.length === 0 ? (
+            <div className="space-y-2.5">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="h-10 animate-pulse rounded-xl bg-[var(--solary-soft)]" />
+              ))}
+            </div>
+          ) : intelPreview.length === 0 ? (
+            <p className="text-xs text-[var(--solary-ink-3)]">{copy.home.intelPreviewEmpty}</p>
+          ) : (
+            <div className="divide-y divide-[var(--solary-divider)]">
+              {intelPreview.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onGoToIntel?.()}
+                  className="flex w-full items-start justify-between gap-3 py-2.5 text-left first:pt-0 last:pb-0 hover:opacity-85"
+                >
+                  <div className="flex min-w-0 items-start gap-2.5">
+                    <span className="mt-0.5 shrink-0">
+                      {item.category === "funding" ? (
+                        <TrendingUp className="h-3.5 w-3.5 text-[var(--solary-amber)]" />
+                      ) : item.category === "prediction" ? (
+                        <Flame className="h-3.5 w-3.5 text-[var(--solary-green)]" />
+                      ) : (
+                        <Newspaper className="h-3.5 w-3.5 text-[var(--solary-ink-3)]" />
+                      )}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="line-clamp-1 text-xs font-semibold text-[var(--solary-ink)]">
+                        {item.title}
+                      </div>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--solary-ink-3)]">
+                        <span>{item.source}</span>
+                        {item.assets[0] && (
+                          <span className="rounded bg-[var(--solary-soft)] px-1 py-0.2 font-semibold text-[var(--solary-ink-2)]">
+                            {item.assets[0]}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  {item.metricBadge ? (
+                    <span className="shrink-0 rounded-full bg-[var(--solary-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--solary-ink-2)] tabular-nums">
+                      {item.metricBadge}
+                    </span>
+                  ) : (
+                    <ChevronRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--solary-ink-3)]" />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
 
       {/* Right Column: Unified Positions + Secondary Playbook Actions */}
@@ -437,14 +610,17 @@ export function PortfolioHomeView({
         {/* Positions Card (Perps + Predictions + Spot & Cash so every dollar is visible) */}
         <section className="overflow-hidden rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)]">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--solary-divider)] px-5 py-4">
-            <h2 className="text-sm font-semibold">Holdings</h2>
+            <h2 className="text-sm font-semibold">{copy.home.holdings}</h2>
             <div className="inline-flex rounded-full bg-[var(--solary-soft)] p-0.5 text-[11px] font-medium">
               {(
                 [
-                  { id: "all", label: "All" },
-                  { id: "perps", label: `Perps (${analytics.perps.length})` },
-                  { id: "predictions", label: `Bets (${analytics.predictions.length})` },
-                  { id: "spot", label: `Spot (${snapshot.spotAssets.length})` },
+                  { id: "all", label: copy.home.filterAll },
+                  { id: "perps", label: `${copy.home.filterPerps} (${analytics.perps.length})` },
+                  {
+                    id: "predictions",
+                    label: `${copy.home.filterBets} (${analytics.predictions.length})`,
+                  },
+                  { id: "spot", label: `${copy.home.filterSpot} (${snapshot.spotAssets.length})` },
                 ] as const
               ).map((tab) => (
                 <button
@@ -453,7 +629,7 @@ export function PortfolioHomeView({
                   onClick={() => setFilter(tab.id)}
                   className={`rounded-full px-2.5 py-1 transition-colors ${
                     filter === tab.id
-                      ? "bg-[var(--solary-ink)] text-white"
+                      ? "bg-[var(--solary-ink)] text-[var(--solary-on-ink)]"
                       : "text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
                   }`}
                 >
