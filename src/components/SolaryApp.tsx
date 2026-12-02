@@ -1,44 +1,60 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { AppShell } from "@/components/layout/AppShell";
 import { PlaybookView } from "@/components/playbook/PlaybookView";
+import { PortfolioHomeView } from "@/components/portfolio/PortfolioHomeView";
+import {
+  PositionDetailSheet,
+  type SelectedPosition,
+} from "@/components/portfolio/PositionDetailSheet";
+import { ProtectSheet } from "@/components/protect/ProtectSheet";
+import { SimulateView } from "@/components/simulate/SimulateView";
 import { WalletSwitcherSheet } from "@/components/wallet/WalletSwitcherSheet";
 import { usePortfolioData } from "@/hooks/usePortfolioData";
+import { getPositionContextualRemedies, type DetailedHedgePlan } from "@/lib/quant";
 import { LIVE_DEMO_PRESETS } from "@/services/solana/constants";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
-function formatUsd(val: number): string {
-  return `$${val.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
 /**
- * Root interactive Solary application shell.
- * Connects live OrbitFlare/Jupiter/Phoenix portfolio data to the 3-tab mobile-first UI
- * (Portfolio, Simulate, Playbook) and Wallet Switcher.
+ * Root interactive Solary PWA uniting live Solana Mainnet data, the 12-formula quant engine,
+ * Portfolio Home, Simulate, Modular Playbook, Position Detail Sheet, Protect Sheet, and Wallet Switcher.
  */
 export function SolaryApp() {
   const [walletSheetOpen, setWalletSheetOpen] = useState(false);
+  const [selectedPosition, setSelectedPosition] = useState<SelectedPosition | null>(null);
+  const [protectModal, setProtectModal] = useState<{
+    plans: DetailedHedgePlan[];
+    initialIndex: number;
+  } | null>(null);
 
   const activeTab = useWorkspaceStore((s) => s.activeTab);
   const setActiveTab = useWorkspaceStore((s) => s.setActiveTab);
   const walletMode = useWorkspaceStore((s) => s.walletMode);
   const activeDemoPreset = useWorkspaceStore((s) => s.activeDemoPreset);
   const watchWallets = useWorkspaceStore((s) => s.watchWallets);
+  const enabledKpis = useWorkspaceStore((s) => s.config.enabledKpis);
 
   const {
     snapshot,
     analytics,
     recommendations,
+    catalog,
     warnings,
     isLoading,
     isFetching,
     error,
     refetch,
     isLiveMainnet,
+    isWatchOnly,
     connectedAddress,
   } = usePortfolioData();
+
+  const contextualRemedies = useMemo(() => {
+    if (!selectedPosition || !analytics) return [];
+    return getPositionContextualRemedies(selectedPosition, analytics, catalog);
+  }, [selectedPosition, analytics, catalog]);
 
   const walletLabel =
     walletMode === "showcase"
@@ -48,6 +64,11 @@ export function SolaryApp() {
         : walletMode === "watch" && watchWallets[0]
           ? `${watchWallets[0].slice(0, 4)}…${watchWallets[0].slice(-4)}`
           : (LIVE_DEMO_PRESETS.find((p) => p.id === activeDemoPreset)?.label ?? "Demo");
+
+  const handleOpenProtect = (plans: DetailedHedgePlan[], initialIndex = 0) => {
+    if (plans.length === 0) return;
+    setProtectModal({ plans, initialIndex });
+  };
 
   return (
     <>
@@ -71,7 +92,7 @@ export function SolaryApp() {
 
         {warnings.length > 0 && (
           <div className="mb-4 rounded-2xl border border-[var(--solary-amber)]/20 bg-[var(--solary-amber-soft)] px-4 py-2.5 text-xs text-[var(--solary-amber)]">
-            Partial data notice: {warnings[0]}
+            Partial live feed notice: {warnings[0]}
           </div>
         )}
 
@@ -82,7 +103,7 @@ export function SolaryApp() {
           />
         ) : isLoading || !analytics || !snapshot ? (
           <div className="space-y-4">
-            <div className="h-44 animate-pulse rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)]" />
+            <div className="h-56 animate-pulse rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)]" />
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
               {[0, 1, 2, 3].map((i) => (
                 <div
@@ -93,37 +114,48 @@ export function SolaryApp() {
             </div>
           </div>
         ) : activeTab === "portfolio" ? (
-          <section className="space-y-4 rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)] p-6">
-            <div className="text-xs font-medium text-[var(--solary-ink-2)]">
-              True Net Worth ({isLiveMainnet ? "Live Solana Mainnet" : "Sample Showcase"})
-            </div>
-            <div className="text-4xl font-bold tracking-[-0.03em] tabular-nums">
-              {formatUsd(analytics.trueNetWorthUsd)}
-            </div>
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-[var(--solary-ink-2)] tabular-nums">
-              <span>Spot &amp; Cash: {formatUsd(analytics.spotTotalUsd)}</span>
-              <span>
-                Perps ({analytics.perps.length}): {formatUsd(analytics.perpEquityUsd)}
-              </span>
-              <span>
-                Predictions ({analytics.predictions.length}):{" "}
-                {formatUsd(analytics.predictionMarkValueUsd)}
-              </span>
-              <span>Active Playbook Alerts: {recommendations.length}</span>
-            </div>
-          </section>
+          <PortfolioHomeView
+            snapshot={snapshot}
+            analytics={analytics}
+            recommendations={recommendations}
+            enabledKpis={enabledKpis}
+            onOpenPerpDetail={(position) => setSelectedPosition({ kind: "perp", position })}
+            onOpenPredictionDetail={(position) =>
+              setSelectedPosition({ kind: "prediction", position })
+            }
+            onOpenProtect={handleOpenProtect}
+            onGoToPlaybook={() => setActiveTab("playbook")}
+          />
         ) : (
-          <section className="rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)] p-6 text-sm text-[var(--solary-ink-2)]">
-            Interactive Stress-Test &amp; Resolution Calendar loads in Task 5 (baseline Net Worth:{" "}
-            <span className="font-semibold text-[var(--solary-ink)] tabular-nums">
-              {formatUsd(analytics.trueNetWorthUsd)}
-            </span>
-            ).
-          </section>
+          <SimulateView
+            snapshot={snapshot}
+            analytics={analytics}
+            recommendations={recommendations}
+            onOpenProtect={handleOpenProtect}
+          />
         )}
       </AppShell>
 
       <WalletSwitcherSheet open={walletSheetOpen} onClose={() => setWalletSheetOpen(false)} />
+
+      <PositionDetailSheet
+        selected={selectedPosition}
+        contextualRemedies={contextualRemedies}
+        onClose={() => setSelectedPosition(null)}
+        onOpenProtect={handleOpenProtect}
+      />
+
+      {protectModal && snapshot && analytics && (
+        <ProtectSheet
+          plans={protectModal.plans}
+          initialIndex={protectModal.initialIndex}
+          snapshot={snapshot}
+          analytics={analytics}
+          isWatchOnly={isWatchOnly}
+          onClose={() => setProtectModal(null)}
+          onOpenWalletConnect={() => setWalletSheetOpen(true)}
+        />
+      )}
     </>
   );
 }
