@@ -51,6 +51,7 @@ export interface SolaryCopy {
     short: string;
     liq: string;
     expired: string;
+    claimable: string;
     maxNet: string;
     freeCash: string;
     spotToken: string;
@@ -231,6 +232,7 @@ const EN_COPY: SolaryCopy = {
     short: "Short",
     liq: "Liq",
     expired: "Expired",
+    claimable: "Claimable",
     maxNet: "Max net",
     freeCash: "Free cash",
     spotToken: "Spot token",
@@ -482,6 +484,7 @@ const FR_COPY: SolaryCopy = {
     short: "Short",
     liq: "Liq",
     expired: "Expiré",
+    claimable: "À réclamer",
     maxNet: "Gain net max",
     freeCash: "Cash dispo",
     spotToken: "Token Spot",

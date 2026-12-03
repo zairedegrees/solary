@@ -162,14 +162,16 @@ export function parseJupiterPredictionPosition(
   const resolutionDateIso =
     closeTimeSec && closeTimeSec > 0 ? new Date(closeTimeSec * 1000).toISOString() : null;
 
-  const marketStatus = (raw.marketMetadata?.status ?? "open").toLowerCase();
+  const marketStatus = raw.marketMetadata?.status?.toLowerCase();
+  const result = raw.marketMetadata?.result?.toLowerCase();
   let status: PredictionStatus = "open";
   if (raw.claimed) {
     status = "resolved";
+  } else if (raw.claimable || result === (raw.isYes ? "yes" : "no")) {
+    status = "claimable";
   } else if (
-    marketStatus !== "open" ||
-    raw.marketMetadata?.result != null ||
-    (closeTimeSec !== null && closeTimeSec < nowSec)
+    result != null ||
+    (marketStatus ? marketStatus !== "open" : closeTimeSec !== null && closeTimeSec < nowSec)
   ) {
     status = "expired_unredeemed";
   }
@@ -198,7 +200,7 @@ export function parseJupiterPredictionPosition(
     outcome,
     shares,
     avgEntryPrice,
-    markPrice: status === "expired_unredeemed" && !raw.claimable ? 0 : markPrice,
+    markPrice: status === "expired_unredeemed" ? 0 : markPrice,
     resolutionDateIso,
     status,
     correlatedAsset: corr.correlatedAsset,

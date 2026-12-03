@@ -281,6 +281,7 @@ export function PositionDetailSheet({
             : (() => {
                 const pr = selected.position;
                 const isOpen = pr.status === "open";
+                const isClaimable = pr.status === "claimable";
                 const pnlUp = pr.truePnlUsd >= 0;
                 const probPct = Math.round(Math.max(0, Math.min(1, pr.markPrice)) * 100);
 
@@ -293,7 +294,7 @@ export function PositionDetailSheet({
                           kind="prediction"
                           question={pr.question}
                           venue={pr.venue}
-                          muted={!isOpen}
+                          muted={!isOpen && !isClaimable}
                         />
                         <div>
                           <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--solary-ink-3)]">
@@ -308,7 +309,14 @@ export function PositionDetailSheet({
                               {pr.outcome}
                             </span>
                             <span>
-                              · {isOpen ? formatShortDate(pr.resolutionDateIso) : "Expired"}
+                              ·{" "}
+                              {isOpen
+                                ? formatShortDate(pr.resolutionDateIso)
+                                : isClaimable
+                                  ? locale === "fr"
+                                    ? "À réclamer"
+                                    : "Claimable"
+                                  : "Expired"}
                             </span>
                           </div>
                           <h2 className="mt-1 text-base font-bold leading-snug tracking-tight">
@@ -394,6 +402,12 @@ export function PositionDetailSheet({
                             </div>
                           )}
                         </>
+                      ) : isClaimable ? (
+                        <div className="py-3 text-xs text-[var(--solary-green)]">
+                          {locale === "fr"
+                            ? `Gagné · ${formatUsdExact(pr.markValueUsd)} à réclamer (inclus dans le patrimoine net).`
+                            : `Won · ${formatUsdExact(pr.markValueUsd)} claimable payout (included in Net Worth).`}
+                        </div>
                       ) : (
                         <div className="py-3 text-xs text-[var(--solary-red)]">
                           Settled at $0.00 (unredeemed losing position — included in True PnL).

@@ -332,12 +332,12 @@ export function PortfolioHomeView({
   const isPositive = displayedDeltaUsd >= 0;
 
   const openPredictions = useMemo(
-    () => analytics.predictions.filter((pr) => pr.status === "open"),
+    () => analytics.predictions.filter((pr) => pr.status === "open" || pr.status === "claimable"),
     [analytics.predictions]
   );
 
   const expiredPredictions = useMemo(
-    () => analytics.predictions.filter((pr) => pr.status !== "open"),
+    () => analytics.predictions.filter((pr) => pr.status !== "open" && pr.status !== "claimable"),
     [analytics.predictions]
   );
 
@@ -873,7 +873,11 @@ export function PortfolioHomeView({
                           >
                             {pr.outcome} {probPct}%
                           </span>
-                          <span>{formatShortDate(pr.resolutionDateIso)}</span>
+                          <span>
+                            {pr.status === "claimable"
+                              ? copy.home.claimable
+                              : formatShortDate(pr.resolutionDateIso)}
+                          </span>
                         </div>
                       </div>
                     </div>

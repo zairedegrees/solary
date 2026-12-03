@@ -307,7 +307,7 @@ export function analyzePredictionPosition(
 ): AnalyzedPredictionPosition {
   const isOpen = pos.status === "open";
   const costBasisUsd = pos.shares * pos.avgEntryPrice;
-  const markValueUsd = isOpen ? pos.shares * pos.markPrice : 0;
+  const markValueUsd = isOpen || pos.status === "claimable" ? pos.shares * pos.markPrice : 0;
   const truePnlUsd = markValueUsd - costBasisUsd;
   const roiPct = costBasisUsd > 0 ? (truePnlUsd / costBasisUsd) * 100 : 0;
 

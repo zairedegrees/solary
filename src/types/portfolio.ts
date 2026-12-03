@@ -8,7 +8,7 @@ export type PerpVenue = "jupiter" | "phoenix";
 export type PredictionVenue = "jupiter-prediction" | "world";
 export type PositionSide = "LONG" | "SHORT";
 export type PredictionOutcome = "YES" | "NO";
-export type PredictionStatus = "open" | "expired_unredeemed" | "resolved";
+export type PredictionStatus = "open" | "claimable" | "expired_unredeemed" | "resolved";
 export type SmartPresetId = "wealth" | "perp" | "prediction" | "custom";
 
 export interface SpotAsset {

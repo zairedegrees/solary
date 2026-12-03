@@ -185,7 +185,10 @@ export function runStressTest(
   // 3. Binary Prediction Markets under explicit YES / NO toggles or mark sensitivity
   let simPredUsd = 0;
   for (const pr of analytics.predictions) {
-    if (pr.status !== "open") continue;
+    if (pr.status !== "open") {
+      simPredUsd += pr.markValueUsd;
+      continue;
+    }
     const mode = overrides[pr.id] ?? "mark";
     if (mode === "YES") {
       simPredUsd += pr.outcome === "YES" ? pr.shares : 0;
