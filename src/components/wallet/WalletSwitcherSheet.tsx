@@ -72,7 +72,7 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
       onClose={onClose}
       title="Wallets and Demo Presets"
       description="Connect Solflare or Phantom, paste watch-only Solana wallets, or switch between Live Mainnet and Showcase."
-      maxWidthClass="lg:max-w-md"
+      maxWidthClass="md:max-w-md"
     >
       <div className="flex items-center justify-between border-b border-[var(--solary-divider)] px-5 py-4">
         <h2 className="text-base font-bold tracking-tight">Wallets &amp; Profiles</h2>

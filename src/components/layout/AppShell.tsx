@@ -27,7 +27,7 @@ interface AppShellProps {
 
 function SolaryBrandMark() {
   return (
-    <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-[#0F172A] shadow-xs">
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#0F172A] shadow-xs">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <circle cx="12" cy="12" r="8.2" stroke="#60A5FA" strokeOpacity="0.4" strokeWidth="1.6" />
         <circle cx="12" cy="12" r="4.4" fill="#3B82F6" />
@@ -38,10 +38,10 @@ function SolaryBrandMark() {
 }
 
 /**
- * Neo-Bank Consumer FinTech Shell (Revolut × Mercury × Finary):
- * - Frosted top bar with centered spring-animated pill navigation (`motion` layoutId)
- * - Breathable Bento canvas (`max-w-[1200px]`) on cool alabaster (`#F5F7FA`) / obsidian (`#090B0F`)
- * - Tactile frosted iOS bottom tab bar on mobile
+ * Responsive Neo-Bank Consumer FinTech Shell:
+ * - Clean opaque top bar (`>= 768px` pill navigation so split-screen desktop never falls back to a mobile bottom bar)
+ * - Breathable Bento canvas (`max-w-[1200px]`) with full natural document scrolling (zero sticky/fixed cropping)
+ * - Frosted iOS bottom tab bar strictly on phones (`< 768px`)
  */
 export function AppShell({
   activeTab,
@@ -84,23 +84,23 @@ export function AppShell({
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[var(--solary-ground)] text-[var(--solary-ink)]">
-      {/* Clean Frosted Neo-Bank Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[var(--solary-border)] bg-[var(--solary-surface)]/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 sm:px-6">
+    <div className="flex min-h-dvh flex-col bg-[var(--solary-ground)] text-[var(--solary-ink)]">
+      {/* Crisp Opaque Top Bar (prevents dark cards bleeding through on scroll) */}
+      <header className="sticky top-0 z-30 border-b border-[var(--solary-border)] bg-[var(--solary-surface)]">
+        <div className="mx-auto flex h-15 max-w-[1200px] items-center justify-between gap-2 px-4 sm:px-6">
           {/* Brand */}
           <button
             type="button"
             onClick={() => onSelectTab("portfolio")}
-            className="solary-press flex items-center gap-2.5 text-left"
+            className="solary-press flex shrink-0 items-center gap-2.5 text-left"
           >
             <SolaryBrandMark />
             <span className="font-display text-[17px] font-bold tracking-[-0.03em]">Solary</span>
           </button>
 
-          {/* Centered Floating Pill Navigation (Desktop) */}
+          {/* Centered Floating Pill Navigation (Tablet & Desktop >= 768px) */}
           <nav
-            className="hidden items-center gap-0.5 rounded-full bg-[var(--solary-soft)] p-1 lg:flex"
+            className="hidden items-center gap-0.5 rounded-full bg-[var(--solary-soft)] p-1 md:flex"
             aria-label="Primary navigation"
           >
             {navItems.map(({ id, label, dot }) => {
@@ -110,7 +110,7 @@ export function AppShell({
                   key={id}
                   type="button"
                   onClick={() => onSelectTab(id)}
-                  className={`relative flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] transition-colors ${
+                  className={`relative flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] transition-colors lg:px-4 ${
                     active
                       ? "font-semibold text-[var(--solary-ink)]"
                       : "font-medium text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
@@ -137,12 +137,12 @@ export function AppShell({
           </nav>
 
           {/* Right Pill Controls */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={onToggleLocale}
               aria-label={copy.nav.toggleLocaleAria}
-              className="solary-press flex h-9 items-center justify-center rounded-full border border-[var(--solary-border)] bg-[var(--solary-surface)] px-3 text-xs font-semibold text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)]"
+              className="solary-press flex h-9 items-center justify-center rounded-full border border-[var(--solary-border)] bg-[var(--solary-surface)] px-2.5 text-xs font-semibold text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)] sm:px-3"
             >
               {locale.toUpperCase()}
             </button>
@@ -163,14 +163,14 @@ export function AppShell({
             <button
               type="button"
               onClick={onOpenWalletSheet}
-              className="solary-press flex h-9 items-center gap-2 rounded-full border border-[var(--solary-border)] bg-[var(--solary-surface)] px-3.5 text-xs font-semibold text-[var(--solary-ink)] shadow-2xs hover:bg-[var(--solary-soft)]"
+              className="solary-press flex h-9 items-center gap-1.5 rounded-full border border-[var(--solary-border)] bg-[var(--solary-surface)] px-3 text-xs font-semibold text-[var(--solary-ink)] shadow-2xs hover:bg-[var(--solary-soft)] sm:gap-2 sm:px-3.5"
             >
               <span
                 className={`h-2 w-2 shrink-0 rounded-full ${
                   isLiveMainnet ? "bg-[var(--solary-green-vivid)]" : "bg-[var(--solary-accent)]"
                 }`}
               />
-              <span className="max-w-[92px] truncate sm:max-w-[140px]">{walletLabel}</span>
+              <span className="max-w-[82px] truncate sm:max-w-[130px]">{walletLabel}</span>
               {walletCount > 1 && (
                 <span className="hidden text-[11px] font-medium text-[var(--solary-ink-3)] tabular-nums sm:inline">
                   · {walletCount}
@@ -183,7 +183,7 @@ export function AppShell({
       </header>
 
       {/* Spacious Bento FinTech Canvas */}
-      <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-5 pb-24 sm:px-6 sm:py-7 lg:pb-10">
+      <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-5 pb-24 sm:px-6 sm:py-6 md:pb-10">
         <motion.div
           key={activeTab}
           initial={{ opacity: 0 }}
@@ -194,8 +194,8 @@ export function AppShell({
         </motion.div>
       </main>
 
-      {/* Quiet FinTech Footer (Desktop) */}
-      <footer className="hidden border-t border-[var(--solary-border)] lg:block">
+      {/* Quiet FinTech Footer (Tablet & Desktop >= 768px) */}
+      <footer className="hidden border-t border-[var(--solary-border)] md:block">
         <div className="mx-auto flex h-12 max-w-[1200px] items-center justify-between px-6 text-xs text-[var(--solary-ink-3)]">
           <span>Solary · Non-custodial Solana Wealth &amp; Risk</span>
           <span className="flex items-center gap-2">
@@ -213,10 +213,10 @@ export function AppShell({
         </div>
       </footer>
 
-      {/* Frosted iOS Mobile Bottom Tab Bar */}
+      {/* Mobile Bottom Tab Bar — strictly phones (< 768px) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--solary-border)] bg-[var(--solary-surface)]/92 px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-lg lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--solary-border)] bg-[var(--solary-surface)]/95 px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-lg md:hidden"
       >
         {navItems.map(({ id, label, Icon, dot }) => {
           const active = activeTab === id;

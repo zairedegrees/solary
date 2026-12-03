@@ -381,7 +381,7 @@ export function SimulateView({
       </div>
 
       {/* Right (5 cols): Simulated Perp Outcomes + Resolution Calendar */}
-      <div className="space-y-5 lg:col-span-5">
+      <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-5 lg:grid-cols-1">
         {activeResult.perpOutcomes.length > 0 && (
           <section className="solary-bento overflow-hidden">
             <div className="border-b border-[var(--solary-divider)] px-5 py-4">

@@ -11,21 +11,22 @@ interface SolaryDrawerProps {
   title: string;
   /** Accessible dialog description (rendered sr-only). */
   description: string;
-  /** Desktop max-width utility class (defaults to `lg:max-w-lg`). */
+  /** Desktop max-width utility class (defaults to `md:max-w-lg`). */
   maxWidthClass?: string;
   children: React.ReactNode;
 }
 
 /**
- * Tactile iOS bottom-sheet drawer on mobile (native swipe-to-dismiss via Vaul) and
- * sleek rounded Neo-Bank modal on desktop. Falls back cleanly in jsdom test environments.
+ * Tactile iOS bottom-sheet drawer on mobile (`< 768px`, swipe-to-dismiss via Vaul) and
+ * sleek centered Neo-Bank modal on tablet/desktop (`>= 768px`).
+ * Passes `noBodyStyles` so Vaul never mutates or locks `document.body` scroll geometry.
  */
 export function SolaryDrawer({
   open,
   onClose,
   title,
   description,
-  maxWidthClass = "lg:max-w-lg",
+  maxWidthClass = "md:max-w-lg",
   children,
 }: SolaryDrawerProps) {
   if (!open) return null;
@@ -37,7 +38,7 @@ export function SolaryDrawer({
   if (!canUseVaul) {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-xs lg:items-center lg:p-4"
+        className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-xs md:items-center md:p-4"
         onClick={onClose}
       >
         <div
@@ -45,7 +46,7 @@ export function SolaryDrawer({
           aria-modal="true"
           aria-label={title}
           onClick={(e) => e.stopPropagation()}
-          className={`max-h-[85dvh] w-full overflow-y-auto rounded-t-[26px] border border-[var(--solary-border)] bg-[var(--solary-surface)] pb-[env(safe-area-inset-bottom)] text-[var(--solary-ink)] shadow-2xl lg:max-h-[88vh] lg:rounded-[24px] lg:pb-0 ${maxWidthClass}`}
+          className={`max-h-[85dvh] w-full overflow-y-auto rounded-t-[26px] border border-[var(--solary-border)] bg-[var(--solary-surface)] pb-[env(safe-area-inset-bottom)] text-[var(--solary-ink)] shadow-2xl md:max-h-[88dvh] md:rounded-[24px] md:pb-0 ${maxWidthClass}`}
         >
           {children}
         </div>
@@ -60,6 +61,7 @@ export function SolaryDrawer({
         if (!nextOpen) onClose();
       }}
       dismissible
+      noBodyStyles
       repositionInputs={false}
     >
       <Drawer.Portal>
@@ -68,14 +70,14 @@ export function SolaryDrawer({
             pour que le translate3d natif de Vaul n'entre jamais en conflit avec le centrage desktop. */}
         <Drawer.Content
           aria-label={title}
-          className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center outline-none lg:items-center lg:p-4"
+          className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center outline-none md:items-center md:p-4"
         >
           <div
-            className={`pointer-events-auto max-h-[85dvh] w-full overflow-y-auto rounded-t-[26px] border border-[var(--solary-border)] bg-[var(--solary-surface)] pb-[env(safe-area-inset-bottom)] text-[var(--solary-ink)] shadow-2xl lg:max-h-[88vh] lg:rounded-[24px] lg:pb-0 ${maxWidthClass}`}
+            className={`pointer-events-auto max-h-[85dvh] w-full overflow-y-auto rounded-t-[26px] border border-[var(--solary-border)] bg-[var(--solary-surface)] pb-[env(safe-area-inset-bottom)] text-[var(--solary-ink)] shadow-2xl md:max-h-[88dvh] md:rounded-[24px] md:pb-0 ${maxWidthClass}`}
           >
             <Drawer.Title className="sr-only">{title}</Drawer.Title>
             <Drawer.Description className="sr-only">{description}</Drawer.Description>
-            <div className="flex justify-center pt-3 pb-1 lg:hidden">
+            <div className="flex justify-center pt-3 pb-1 md:hidden">
               <Drawer.Handle className="h-1.5 w-11 rounded-full bg-[var(--solary-border)]" />
             </div>
             {children}

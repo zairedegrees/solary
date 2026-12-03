@@ -166,7 +166,7 @@ export function IntelFeedView({
       )}
 
       {isLoading ? (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {[0, 1, 2, 3].map((idx) => (
             <div key={idx} className="solary-card h-36 animate-pulse" />
           ))}
@@ -176,7 +176,7 @@ export function IntelFeedView({
           {filter === "holdings" ? copy.intel.emptyHoldings : copy.intel.emptyCategory}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {visibleItems.map((item) => (
             <article key={item.id} className="solary-card flex flex-col justify-between p-5">
               <div>

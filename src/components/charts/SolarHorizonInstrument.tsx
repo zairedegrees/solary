@@ -154,8 +154,8 @@ export function SolarHorizonInstrument({
 
   const geometry = useMemo(() => {
     const w = 640;
-    const h = 164;
-    const padLeft = 8;
+    const h = 168;
+    const padLeft = 12;
     const padRight = 54;
     const padTop = 30;
     const padBottom = 26;
@@ -406,7 +406,7 @@ export function SolarHorizonInstrument({
         <svg
           ref={svgRef}
           viewBox={`0 0 ${geometry.w} ${geometry.h}`}
-          className="block h-[164px] w-full cursor-ew-resize overflow-visible"
+          className="block aspect-[640/168] max-h-[176px] min-h-[120px] w-full cursor-ew-resize"
           onPointerMove={handlePointerMove}
           onPointerDown={handlePointerDown}
           onPointerLeave={handlePointerLeave}

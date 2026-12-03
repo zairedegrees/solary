@@ -411,10 +411,10 @@ export function PortfolioHomeView({
           TOP BENTO ROW: HERO BALANCE + CURVE (LEFT) | OBSIDIAN METAL CARD (RIGHT)
          ==================================================================== */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Left (8 cols): Hero Wealth Card + Solar Horizon */}
-        <section className="solary-bento p-5 sm:p-6 lg:col-span-8">
+        {/* Left: Hero Wealth Card + Solar Horizon */}
+        <section className="solary-bento min-w-0 p-5 sm:p-6 lg:col-span-7 xl:col-span-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="text-[13px] font-medium text-[var(--solary-ink-2)]">
                   {copy.home.totalNetWorth}
@@ -435,7 +435,7 @@ export function PortfolioHomeView({
                 <RollingNumber
                   value={displayedNetWorth}
                   formatter={formatUsdExact}
-                  className="text-[40px] font-bold leading-[1.04] tracking-[-0.04em] text-[var(--solary-ink)] tabular-nums sm:text-[50px]"
+                  className="text-[34px] font-bold leading-[1.04] tracking-[-0.04em] text-[var(--solary-ink)] tabular-nums sm:text-[42px] xl:text-[50px]"
                 />
               </div>
 
@@ -512,8 +512,8 @@ export function PortfolioHomeView({
           />
         </section>
 
-        {/* Right (4 cols): Revolut Metal Obsidian "Risk Guard" Card */}
-        <aside className="relative flex flex-col justify-between overflow-hidden rounded-[22px] bg-[linear-gradient(155deg,#131C31_0%,#0B1120_52%,#070B14_100%)] p-6 text-white ring-1 ring-white/10 shadow-[0_18px_42px_-20px_rgba(11,17,32,0.65)] lg:col-span-4">
+        {/* Right: Revolut Metal Obsidian "Risk Guard" Card */}
+        <aside className="relative flex min-w-0 flex-col justify-between overflow-hidden rounded-[22px] bg-[linear-gradient(155deg,#131C31_0%,#0B1120_52%,#070B14_100%)] p-5 text-white ring-1 ring-white/10 shadow-[0_18px_42px_-20px_rgba(11,17,32,0.65)] sm:p-6 lg:col-span-5 xl:col-span-4">
           <div
             className="pointer-events-none absolute -top-24 -right-24 h-60 w-60 rounded-full bg-[#3B82F6]/20 blur-3xl"
             aria-hidden="true"
@@ -659,19 +659,32 @@ export function PortfolioHomeView({
       </div>
 
       {/* ====================================================================
-          UNIFIED KEY METRICS BAR
+          UNIFIED KEY METRICS BAR (Zero broken dividers or orphan holes across 375px–1440px)
          ==================================================================== */}
       {enabledKpis.length > 0 && (
         <section className="solary-bento overflow-hidden">
-          <div className="grid grid-cols-2 divide-y divide-[var(--solary-divider)] sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+          <div
+            className={`grid grid-cols-2 gap-px bg-[var(--solary-divider)] ${
+              enabledKpis.length <= 2
+                ? "md:grid-cols-2"
+                : enabledKpis.length === 3
+                  ? "md:grid-cols-3"
+                  : enabledKpis.length === 4
+                    ? "md:grid-cols-4"
+                    : "md:grid-cols-5"
+            }`}
+          >
             {enabledKpis.map((kpiId, idx) => {
               const k = renderKpiDisplay(kpiId, analytics, locale);
               const Icon = getKpiIcon(kpiId);
               const isLast = idx === enabledKpis.length - 1;
+              const spanOddMobile = isLast && enabledKpis.length % 2 === 1;
               return (
                 <div
                   key={kpiId}
-                  className="group relative flex min-w-0 flex-col justify-between px-4 py-3.5 sm:px-5"
+                  className={`group relative flex min-w-0 flex-col justify-between bg-[var(--solary-surface)] px-4 py-3.5 sm:px-5 ${
+                    spanOddMobile ? "col-span-2 md:col-span-1" : ""
+                  }`}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="truncate text-[11px] font-medium text-[var(--solary-ink-2)]">
@@ -692,7 +705,7 @@ export function PortfolioHomeView({
                     )}
                   </div>
                   <div
-                    className={`font-display mt-1 text-[20px] font-bold tracking-[-0.03em] tabular-nums ${TONE_VALUE_CLASS[k.tone]}`}
+                    className={`font-display mt-1 text-[19px] font-bold tracking-[-0.03em] tabular-nums xl:text-[20px] ${TONE_VALUE_CLASS[k.tone]}`}
                   >
                     {k.value}
                   </div>
@@ -707,11 +720,11 @@ export function PortfolioHomeView({
       )}
 
       {/* ====================================================================
-          BOTTOM BENTO SPLIT: CLEAN ACTIVE HOLDINGS (LEFT) | STICKY ALLOCATION + INTEL (RIGHT)
+          BOTTOM BENTO SPLIT: CLEAN ACTIVE HOLDINGS (LEFT) | ALLOCATION + INTEL (RIGHT)
          ==================================================================== */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
-        {/* Left (8 cols): Active Holdings with Official Token Logos & Real Micro-Data */}
-        <section className="solary-bento overflow-hidden lg:col-span-8">
+        {/* Left: Active Holdings with Official Token Logos & Real Micro-Data */}
+        <section className="solary-bento min-w-0 overflow-hidden lg:col-span-7 xl:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--solary-divider)] px-5 py-3.5 sm:px-6">
             <h2 className="font-display text-[15px] font-bold tracking-[-0.02em] text-[var(--solary-ink)]">
               {copy.home.holdings}
@@ -1030,8 +1043,8 @@ export function PortfolioHomeView({
           </div>
         </section>
 
-        {/* Right (4 cols): Sticky Allocation Donut Card + Live Market Intel Card */}
-        <div className="space-y-4 lg:sticky lg:top-20 lg:col-span-4">
+        {/* Right: Allocation Donut Card + Live Market Intel Card (natural flow prevents short-viewport sticky crop) */}
+        <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-5 lg:grid-cols-1 xl:col-span-4">
           <section className="solary-bento p-5">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display text-[15px] font-bold tracking-[-0.02em] text-[var(--solary-ink)]">

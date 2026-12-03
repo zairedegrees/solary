@@ -708,7 +708,7 @@ export function ProtectSheet({
               </div>
             ) : (
               <div className="pt-1">
-                <div className="lg:hidden">
+                <div className="md:hidden">
                   <SlideToConfirm
                     label={submitting ? "Signing in wallet…" : "Slide to confirm in Wallet"}
                     disabled={submitting}
@@ -719,7 +719,7 @@ export function ProtectSheet({
                   type="button"
                   disabled={submitting}
                   onClick={() => void runConfirmation(false)}
-                  className="solary-press hidden w-full items-center justify-center gap-2 rounded-full bg-[var(--solary-accent)] py-3.5 text-xs font-semibold text-white shadow-xs hover:opacity-90 disabled:opacity-60 lg:flex"
+                  className="solary-press hidden w-full items-center justify-center gap-2 rounded-full bg-[var(--solary-accent)] py-3.5 text-xs font-semibold text-white shadow-xs hover:opacity-90 disabled:opacity-60 md:flex"
                 >
                   <Shield className="h-4 w-4" />
                   <span>
