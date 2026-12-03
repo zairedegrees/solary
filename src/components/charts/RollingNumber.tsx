@@ -60,15 +60,15 @@ export function RollingNumber({ value, formatter, format, className }: RollingNu
     const dotIdx = !format ? formatted.lastIndexOf(".") : -1;
     if (dotIdx > 0) {
       return (
-        <span className={className}>
+        <span className={`font-display ${className ?? ""}`}>
           {formatted.slice(0, dotIdx)}
-          <span className="text-[0.62em] font-semibold text-[var(--solary-ink-3)]">
+          <span className="text-[0.66em] font-medium text-[var(--solary-ink-3)]">
             {formatted.slice(dotIdx)}
           </span>
         </span>
       );
     }
-    return <span className={className}>{formatted}</span>;
+    return <span className={`font-display ${className ?? ""}`}>{formatted}</span>;
   }
 
   if (format) {
@@ -80,7 +80,7 @@ export function RollingNumber({ value, formatter, format, className }: RollingNu
         transformTiming={TIMING.transform}
         spinTiming={TIMING.spin}
         opacityTiming={TIMING.opacity}
-        className={className}
+        className={`font-display ${className ?? ""}`}
       />
     );
   }
@@ -93,7 +93,7 @@ export function RollingNumber({ value, formatter, format, className }: RollingNu
 
   return (
     <NumberFlowGroup>
-      <span className={`inline-flex items-baseline ${className ?? ""}`}>
+      <span className={`font-display inline-flex items-baseline ${className ?? ""}`}>
         <NumberFlow
           value={wholeDollars}
           locales="en-US"
@@ -110,7 +110,7 @@ export function RollingNumber({ value, formatter, format, className }: RollingNu
           transformTiming={TIMING.transform}
           spinTiming={TIMING.spin}
           opacityTiming={TIMING.opacity}
-          className="text-[0.62em] font-semibold text-[var(--solary-ink-3)]"
+          className="text-[0.66em] font-medium text-[var(--solary-ink-3)]"
         />
       </span>
     </NumberFlowGroup>

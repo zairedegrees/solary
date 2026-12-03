@@ -110,8 +110,8 @@ function renderKpiDisplay(
         value: `-${formatUsdCompact(v.var95Usd24h)}`,
         sub:
           locale === "fr"
-            ? `${v.var95PctNw.toFixed(1)}% du total · 1j/20`
-            : `${v.var95PctNw.toFixed(1)}% of total · 1-in-20d`,
+            ? `${v.var95PctNw.toFixed(1)}% · 1j/20`
+            : `${v.var95PctNw.toFixed(1)}% · 1-in-20d`,
         tone: v.var95PctNw >= 15 ? "red" : v.var95PctNw >= 9 ? "amber" : "ink",
       };
     }
@@ -271,18 +271,18 @@ const TONE_VALUE_CLASS: Record<"green" | "red" | "amber" | "ink", string> = {
   ink: "text-[var(--solary-ink)]",
 };
 
-const TONE_BADGE_CLASS: Record<"green" | "red" | "amber" | "ink", string> = {
-  green: "bg-[var(--solary-green-soft)] text-[var(--solary-green)]",
-  red: "bg-[var(--solary-red-soft)] text-[var(--solary-red)]",
-  amber: "bg-[var(--solary-accent-soft)] text-[var(--solary-accent)]",
-  ink: "bg-[var(--solary-soft)] text-[var(--solary-ink-2)]",
+const TONE_ICON_CLASS: Record<"green" | "red" | "amber" | "ink", string> = {
+  green: "text-[var(--solary-green)]",
+  red: "text-[var(--solary-red)]",
+  amber: "text-[var(--solary-accent)]",
+  ink: "text-[var(--solary-ink-3)]",
 };
 
 /**
- * Neo-Bank Consumer FinTech Portfolio Home (Revolut × Mercury × Finary):
- * - Top Bento Row: Hero Balance & Solar Horizon Curve (8 cols) + Signature Dark Obsidian Risk Card (4 cols)
- * - Middle Row: Clean modular KPI Bento tiles with circular icon badges
- * - Bottom Row: Holdings with bespoke AssetAvatars + MiniSparklines (8 cols) + Allocation Donut & Live Intel (4 cols)
+ * Revolut × Mercury × Finary Consumer FinTech Home:
+ * - Top Row: Hero Balance (Satoshi Variable + muted cents) & Solar Horizon (8 cols) + Obsidian Metal Risk Card (4 cols)
+ * - Sleek Unified KPI Strip Card (single compact Bento bar so Holdings appear above the fold!)
+ * - Bottom Row: Holdings with inset rounded pill hovers, AssetAvatars & MiniSparklines (8 cols) + Allocation Donut & Live Intel (4 cols)
  */
 export function PortfolioHomeView({
   snapshot,
@@ -338,15 +338,18 @@ export function PortfolioHomeView({
 
   const topPlan = recommendations[0] ?? null;
   const closestLiq = analytics.closestLiquidation;
+  const liqBufferFillPct = closestLiq
+    ? Math.max(10, Math.min(100, (closestLiq.absDistancePct / 30) * 100))
+    : 100;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {/* ====================================================================
-          TOP BENTO ROW: HERO BALANCE + CURVE (LEFT) | OBSIDIAN RISK CARD (RIGHT)
+          TOP BENTO ROW: HERO BALANCE + CURVE (LEFT) | OBSIDIAN METAL CARD (RIGHT)
          ==================================================================== */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left: Hero Net Worth Card + Interactive Solar Horizon */}
-        <section className="solary-bento p-5 sm:p-7 lg:col-span-8">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Left (8 cols): Hero Wealth Card + Revolut-Grade Solar Horizon */}
+        <section className="solary-bento p-5 sm:p-6 lg:col-span-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
@@ -365,17 +368,17 @@ export function PortfolioHomeView({
                 )}
               </div>
 
-              <div className="mt-2">
+              <div className="mt-1.5">
                 <RollingNumber
                   value={displayedNetWorth}
                   formatter={formatUsdExact}
-                  className="text-[40px] font-bold leading-[1.05] tracking-[-0.035em] text-[var(--solary-ink)] tabular-nums sm:text-[52px]"
+                  className="text-[40px] font-bold leading-[1.04] tracking-[-0.04em] text-[var(--solary-ink)] tabular-nums sm:text-[50px]"
                 />
               </div>
 
-              <div className="mt-3 flex flex-wrap items-center gap-2.5">
+              <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
                 <span
-                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${
+                  className={`font-display inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
                     isPositive
                       ? "bg-[var(--solary-green-soft)] text-[var(--solary-green)]"
                       : "bg-[var(--solary-red-soft)] text-[var(--solary-red)]"
@@ -400,13 +403,13 @@ export function PortfolioHomeView({
               </div>
             </div>
 
-            {/* Tactile Revolut-Style Pill Action Bar */}
+            {/* Tactile Pill Action Bar */}
             <div className="flex flex-wrap items-center gap-2">
               {recommendations.length > 0 && (
                 <button
                   type="button"
                   onClick={() => onOpenProtect(recommendations, 0)}
-                  className="solary-press inline-flex items-center gap-1.5 rounded-full bg-[var(--solary-ink)] px-4 py-2 text-xs font-semibold text-[var(--solary-on-ink)] hover:opacity-90"
+                  className="solary-press font-display inline-flex items-center gap-1.5 rounded-full bg-[var(--solary-ink)] px-4 py-2 text-xs font-semibold text-[var(--solary-on-ink)] hover:opacity-90"
                 >
                   <Shield className="h-3.5 w-3.5" />
                   <span>{locale === "fr" ? "Protéger" : "Protect"}</span>
@@ -416,7 +419,7 @@ export function PortfolioHomeView({
                 <button
                   type="button"
                   onClick={onGoToSimulate}
-                  className="solary-press inline-flex items-center gap-1.5 rounded-full bg-[var(--solary-soft)] px-4 py-2 text-xs font-semibold text-[var(--solary-ink)] hover:opacity-85"
+                  className="solary-press font-display inline-flex items-center gap-1.5 rounded-full bg-[var(--solary-soft)] px-4 py-2 text-xs font-semibold text-[var(--solary-ink)] hover:opacity-85"
                 >
                   <Activity className="h-3.5 w-3.5 text-[var(--solary-accent)]" />
                   <span>{copy.nav.simulate}</span>
@@ -426,7 +429,7 @@ export function PortfolioHomeView({
                 type="button"
                 onClick={onGoToPlaybook}
                 aria-label={copy.nav.playbook}
-                className="solary-press inline-flex items-center gap-1.5 rounded-full bg-[var(--solary-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
+                className="solary-press font-display inline-flex items-center gap-1.5 rounded-full bg-[var(--solary-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">{copy.nav.playbook}</span>
@@ -434,7 +437,6 @@ export function PortfolioHomeView({
             </div>
           </div>
 
-          {/* Embedded Smooth Interactive Solar Horizon Curve */}
           <SolarHorizonInstrument
             snapshot={snapshot}
             analytics={analytics}
@@ -447,32 +449,33 @@ export function PortfolioHomeView({
           />
         </section>
 
-        {/* Right: Signature Dark Obsidian "Vault & Risk Guard" Card (Revolut Metal / Apple Card focal anchor) */}
-        <aside className="relative flex flex-col justify-between overflow-hidden rounded-[22px] border border-slate-800/80 bg-[#0B1120] p-6 text-white shadow-[0_14px_38px_-18px_rgba(15,23,42,0.55)] lg:col-span-4">
-          {/* Subtle atmospheric Cobalt ambient glow */}
+        {/* Right (4 cols): Revolut Metal Obsidian "Risk Guard" Card */}
+        <aside className="relative flex flex-col justify-between overflow-hidden rounded-[22px] bg-[linear-gradient(155deg,#131C31_0%,#0B1120_52%,#070B14_100%)] p-6 text-white ring-1 ring-white/10 shadow-[0_18px_42px_-20px_rgba(11,17,32,0.65)] lg:col-span-4">
           <div
-            className="pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full bg-[#2563EB]/25 blur-3xl"
+            className="pointer-events-none absolute -top-24 -right-24 h-60 w-60 rounded-full bg-[#3B82F6]/20 blur-3xl"
             aria-hidden="true"
           />
 
           <div className="relative z-10 space-y-5">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10">
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/10">
                   {topPlan ? (
                     <Shield className="h-4 w-4 text-[#60A5FA]" />
                   ) : (
                     <ShieldCheck className="h-4 w-4 text-[#34D399]" />
                   )}
                 </span>
-                <span className="text-xs font-semibold tracking-wide text-slate-300">
+                <span className="font-display text-xs font-semibold tracking-wide text-slate-200">
                   {locale === "fr" ? "Protection Solary" : "Solary Risk Guard"}
                 </span>
               </div>
 
               <span
                 className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                  topPlan ? "bg-red-500/20 text-red-300" : "bg-emerald-500/20 text-emerald-300"
+                  topPlan
+                    ? "bg-red-500/20 text-red-300 ring-1 ring-red-400/20"
+                    : "bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/20"
                 }`}
               >
                 {topPlan
@@ -485,48 +488,66 @@ export function PortfolioHomeView({
               </span>
             </div>
 
-            {/* Key Live Risk Telemetry inside Obsidian Card */}
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
-                <div className="text-[11px] font-medium text-slate-400">24h VaR (95%)</div>
-                <div className="mt-1 text-lg font-bold tracking-tight text-white tabular-nums">
-                  {analytics.varMetrics.var95Usd24h > 0.5
-                    ? `-${formatUsdCompact(analytics.varMetrics.var95Usd24h)}`
-                    : "$0"}
-                </div>
-                <div className="mt-0.5 text-[11px] text-slate-400 tabular-nums">
-                  {analytics.varMetrics.var95PctNw.toFixed(1)}% of total
-                </div>
-              </div>
-
-              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
-                <div className="text-[11px] font-medium text-slate-400">
-                  {locale === "fr" ? "Liq. proche" : "Closest Liq"}
-                </div>
-                <div
-                  className={`mt-1 text-lg font-bold tracking-tight tabular-nums ${
+            {/* Visual Safety Buffer Meter inside Metal Card */}
+            <div className="space-y-2.5 rounded-2xl bg-white/[0.045] p-4 ring-1 ring-white/10">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[11px] font-medium text-slate-400">
+                  {closestLiq
+                    ? locale === "fr"
+                      ? `Marge ${closestLiq.market}`
+                      : `${closestLiq.market} liq buffer`
+                    : locale === "fr"
+                      ? "Exposition 24h (VaR 95%)"
+                      : "24h Risk (VaR 95%)"}
+                </span>
+                <span
+                  className={`font-display text-lg font-bold tracking-tight tabular-nums ${
                     closestLiq && closestLiq.absDistancePct < 15
                       ? "text-red-400"
                       : "text-emerald-400"
                   }`}
                 >
-                  {closestLiq ? formatSignedPct(closestLiq.signedDistancePct, 1) : "Safe"}
-                </div>
-                <div className="mt-0.5 truncate text-[11px] text-slate-400">
                   {closestLiq
-                    ? `${closestLiq.market} · ${formatPrice(closestLiq.liquidationPrice)}`
-                    : "No leverage"}
-                </div>
+                    ? formatSignedPct(closestLiq.signedDistancePct, 1)
+                    : analytics.varMetrics.var95Usd24h > 0.5
+                      ? `-${formatUsdCompact(analytics.varMetrics.var95Usd24h)}`
+                      : "$0"}
+                </span>
+              </div>
+
+              <div className="relative h-2 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    closestLiq && closestLiq.absDistancePct < 15
+                      ? "bg-gradient-to-r from-red-500 to-rose-400"
+                      : "bg-gradient-to-r from-emerald-500 to-teal-400"
+                  }`}
+                  style={{ width: `${liqBufferFillPct}%` }}
+                />
+              </div>
+
+              <div className="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
+                <span>
+                  {closestLiq
+                    ? `Liq ${formatPrice(closestLiq.liquidationPrice)}`
+                    : "No leveraged perps"}
+                </span>
+                <span>
+                  24h VaR{" "}
+                  <strong className="font-semibold text-slate-200">
+                    -{formatUsdCompact(analytics.varMetrics.var95Usd24h)}
+                  </strong>
+                </span>
               </div>
             </div>
 
-            {/* Primary Human-Readable Action Insight */}
+            {/* Primary Human-Readable Action */}
             {topPlan ? (
               <div className="space-y-1.5">
-                <div className="text-[11px] font-medium text-[#93C5FD]">
-                  {locale === "fr" ? "Action recommandée" : "Recommended action"}
+                <div className="text-[11px] font-semibold text-[#93C5FD]">
+                  {locale === "fr" ? "Action prioritaire" : "Recommended action"}
                 </div>
-                <h2 className="text-[17px] font-bold leading-snug tracking-tight text-white">
+                <h2 className="font-display text-[17px] font-bold leading-snug tracking-[-0.02em] text-white">
                   {topPlan.title}
                 </h2>
                 <p className="text-xs leading-relaxed text-slate-400">
@@ -539,7 +560,7 @@ export function PortfolioHomeView({
               </div>
             ) : (
               <div className="space-y-1.5">
-                <h2 className="text-[17px] font-bold leading-snug tracking-tight text-white">
+                <h2 className="font-display text-[17px] font-bold leading-snug tracking-[-0.02em] text-white">
                   {copy.home.allGreen}
                 </h2>
                 <p className="text-xs leading-relaxed text-slate-400">
@@ -551,12 +572,13 @@ export function PortfolioHomeView({
             )}
           </div>
 
+          {/* Crisp Revolut Metal Pure-White CTA Pill */}
           <div className="relative z-10 mt-6">
             {topPlan ? (
               <button
                 type="button"
                 onClick={() => onOpenProtect(recommendations, 0)}
-                className="solary-press flex w-full items-center justify-center gap-2 rounded-full bg-[#2563EB] px-5 py-3 text-xs font-semibold text-white shadow-sm hover:bg-[#3B82F6]"
+                className="solary-press font-display flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-xs font-bold text-[#0B1120] shadow-sm hover:bg-slate-100"
               >
                 <span>{locale === "fr" ? "Protéger le portefeuille" : "Protect portfolio"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -565,7 +587,7 @@ export function PortfolioHomeView({
               <button
                 type="button"
                 onClick={() => (onGoToSimulate ? onGoToSimulate() : onGoToPlaybook())}
-                className="solary-press flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-xs font-semibold text-[#0F172A] hover:bg-slate-100"
+                className="solary-press font-display flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-xs font-bold text-[#0B1120] hover:bg-slate-100"
               >
                 <span>{locale === "fr" ? "Lancer un stress-test" : "Run stress-test"}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -576,44 +598,45 @@ export function PortfolioHomeView({
       </div>
 
       {/* ====================================================================
-          MIDDLE ROW: CLEAN MODULAR BENTO KPI TILES
+          UNIFIED KEY METRICS BAR (Compact Revolut/Mercury single Bento strip
+          so Holdings immediately surface above the fold!)
          ==================================================================== */}
       {enabledKpis.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between px-1">
-            <h2 className="text-sm font-semibold text-[var(--solary-ink)]">{copy.home.yourKpis}</h2>
-            <button
-              type="button"
-              onClick={onGoToPlaybook}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--solary-ink-2)] hover:text-[var(--solary-accent)]"
-            >
-              <span>{copy.home.customize}</span>
-              <ArrowRight className="h-3 w-3" />
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
-            {enabledKpis.map((kpiId) => {
+        <section className="solary-bento overflow-hidden">
+          <div className="grid grid-cols-2 divide-y divide-[var(--solary-divider)] sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+            {enabledKpis.map((kpiId, idx) => {
               const k = renderKpiDisplay(kpiId, analytics, locale);
               const Icon = getKpiIcon(kpiId);
+              const isLast = idx === enabledKpis.length - 1;
               return (
-                <div key={kpiId} className="solary-card min-w-0 p-4">
+                <div
+                  key={kpiId}
+                  className="group relative flex min-w-0 flex-col justify-between px-4 py-3.5 sm:px-5"
+                >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-medium text-[var(--solary-ink-2)]">
+                    <span className="truncate text-[11px] font-medium text-[var(--solary-ink-2)]">
                       {k.label}
                     </span>
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${TONE_BADGE_CLASS[k.tone]}`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                    </span>
+                    {isLast ? (
+                      <button
+                        type="button"
+                        onClick={onGoToPlaybook}
+                        aria-label={copy.home.customize}
+                        title={copy.home.customize}
+                        className="rounded-full p-1 text-[var(--solary-ink-3)] transition-colors hover:bg-[var(--solary-soft)] hover:text-[var(--solary-accent)]"
+                      >
+                        <SlidersHorizontal className="h-3.5 w-3.5" />
+                      </button>
+                    ) : (
+                      <Icon className={`h-3.5 w-3.5 shrink-0 ${TONE_ICON_CLASS[k.tone]}`} />
+                    )}
                   </div>
                   <div
-                    className={`mt-2.5 text-[22px] font-bold tracking-[-0.03em] tabular-nums ${TONE_VALUE_CLASS[k.tone]}`}
+                    className={`font-display mt-1 text-[20px] font-bold tracking-[-0.03em] tabular-nums ${TONE_VALUE_CLASS[k.tone]}`}
                   >
                     {k.value}
                   </div>
-                  <div className="mt-1 truncate text-[11px] text-[var(--solary-ink-3)] tabular-nums">
+                  <div className="mt-0.5 truncate text-[11px] text-[var(--solary-ink-3)] tabular-nums">
                     {k.sub}
                   </div>
                 </div>
@@ -624,13 +647,13 @@ export function PortfolioHomeView({
       )}
 
       {/* ====================================================================
-          BOTTOM BENTO SPLIT: HOLDINGS WITH AVATARS (LEFT) | ALLOCATION + INTEL (RIGHT)
+          BOTTOM BENTO SPLIT: HOLDINGS WITH INSET HOVER (LEFT) | ALLOCATION + INTEL (RIGHT)
          ==================================================================== */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Left (8 cols): Holdings List with AssetAvatars & MiniSparklines */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* Left (8 cols): Holdings List with AssetAvatars, MiniSparklines & Inset Rounded Hover */}
         <section className="solary-bento overflow-hidden lg:col-span-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--solary-divider)] px-5 py-4 sm:px-6">
-            <h2 className="text-[15px] font-bold tracking-tight text-[var(--solary-ink)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--solary-divider)] px-5 py-3.5 sm:px-6">
+            <h2 className="font-display text-[15px] font-bold tracking-[-0.02em] text-[var(--solary-ink)]">
               {copy.home.holdings}
             </h2>
 
@@ -649,7 +672,7 @@ export function PortfolioHomeView({
                     key={tab.id}
                     type="button"
                     onClick={() => setFilter(tab.id)}
-                    className={`relative rounded-full px-3 py-1 text-xs transition-colors ${
+                    className={`font-display relative rounded-full px-3 py-1 text-xs transition-colors ${
                       active
                         ? "font-semibold text-[var(--solary-ink)]"
                         : "font-medium text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
@@ -669,7 +692,7 @@ export function PortfolioHomeView({
             </div>
           </div>
 
-          <div className="divide-y divide-[var(--solary-divider)]">
+          <div className="py-1.5">
             {/* Perps */}
             {(filter === "all" || filter === "perps") &&
               analytics.perps.map((p) => {
@@ -681,13 +704,13 @@ export function PortfolioHomeView({
                     key={p.id}
                     type="button"
                     onClick={() => onOpenPerpDetail(p)}
-                    className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[var(--solary-ground)]/70 sm:px-6"
+                    className="mx-2 flex w-[calc(100%-1rem)] items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-[var(--solary-ground)] sm:px-4"
                   >
                     <div className="flex min-w-0 items-center gap-3.5">
                       <AssetAvatar symbol={p.asset} kind="perp" venue={p.venue} />
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-semibold text-[var(--solary-ink)]">
+                          <span className="font-display text-sm font-bold tracking-[-0.01em] text-[var(--solary-ink)]">
                             {p.market}
                           </span>
                           <span
@@ -720,7 +743,7 @@ export function PortfolioHomeView({
                     <div className="flex shrink-0 items-center gap-4">
                       <MiniSparkline seed={p.id} trend={pnlUp ? "up" : "down"} />
                       <div className="text-right tabular-nums">
-                        <div className="text-sm font-semibold text-[var(--solary-ink)]">
+                        <div className="font-display text-sm font-bold text-[var(--solary-ink)]">
                           {formatUsdCompact(p.equityUsd)}
                         </div>
                         <div
@@ -749,7 +772,7 @@ export function PortfolioHomeView({
                     key={pr.id}
                     type="button"
                     onClick={() => onOpenPredictionDetail(pr)}
-                    className={`flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[var(--solary-ground)]/70 sm:px-6 ${
+                    className={`mx-2 flex w-[calc(100%-1rem)] items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-[var(--solary-ground)] sm:px-4 ${
                       isExpired ? "opacity-60" : ""
                     }`}
                   >
@@ -761,7 +784,7 @@ export function PortfolioHomeView({
                         muted={isExpired}
                       />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-semibold text-[var(--solary-ink)]">
+                        <div className="font-display truncate text-sm font-bold tracking-[-0.01em] text-[var(--solary-ink)]">
                           {pr.question}
                         </div>
                         <div className="mt-0.5 flex items-center gap-2 text-xs text-[var(--solary-ink-3)] tabular-nums">
@@ -790,7 +813,7 @@ export function PortfolioHomeView({
                     <div className="flex shrink-0 items-center gap-4">
                       {!isExpired && <MiniSparkline seed={pr.id} trend={pnlUp ? "up" : "down"} />}
                       <div className="text-right tabular-nums">
-                        <div className="text-sm font-semibold text-[var(--solary-ink)]">
+                        <div className="font-display text-sm font-bold text-[var(--solary-ink)]">
                           {formatUsdCompact(pr.markValueUsd)}
                         </div>
                         <div
@@ -812,12 +835,12 @@ export function PortfolioHomeView({
               snapshot.spotAssets.map((s) => (
                 <div
                   key={`${s.walletAddress}-${s.mint}`}
-                  className="flex items-center justify-between gap-3 px-5 py-3.5 sm:px-6"
+                  className="mx-2 flex items-center justify-between gap-3 rounded-2xl px-3 py-3 sm:px-4"
                 >
                   <div className="flex min-w-0 items-center gap-3.5">
                     <AssetAvatar symbol={s.symbol} kind="spot" />
                     <div className="min-w-0">
-                      <div className="text-sm font-semibold text-[var(--solary-ink)]">
+                      <div className="font-display text-sm font-bold tracking-[-0.01em] text-[var(--solary-ink)]">
                         {s.symbol}
                       </div>
                       <div className="text-xs text-[var(--solary-ink-3)] tabular-nums">
@@ -832,7 +855,7 @@ export function PortfolioHomeView({
                       trend={s.isStablecoin ? "flat" : "up"}
                     />
                     <div className="text-right tabular-nums">
-                      <div className="text-sm font-semibold text-[var(--solary-ink)]">
+                      <div className="font-display text-sm font-bold text-[var(--solary-ink)]">
                         {formatUsdCompact(s.valueUsd)}
                       </div>
                       <div className="text-xs text-[var(--solary-ink-3)]">
@@ -855,14 +878,13 @@ export function PortfolioHomeView({
         </section>
 
         {/* Right (4 cols): Allocation Donut Card + Live Market Intel Card */}
-        <div className="space-y-5 lg:col-span-4">
-          {/* Allocation Ring Bento Card */}
+        <div className="space-y-4 lg:col-span-4">
           <section className="solary-bento p-5">
             <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-[15px] font-bold tracking-tight text-[var(--solary-ink)]">
+              <h2 className="font-display text-[15px] font-bold tracking-[-0.02em] text-[var(--solary-ink)]">
                 {locale === "fr" ? "Répartition" : "Allocation"}
               </h2>
-              <span className="text-xs font-medium text-[var(--solary-ink-3)] tabular-nums">
+              <span className="font-display text-xs font-semibold text-[var(--solary-ink-3)] tabular-nums">
                 {formatUsdCompact(analytics.trueNetWorthUsd)}
               </span>
             </div>
@@ -874,12 +896,11 @@ export function PortfolioHomeView({
             />
           </section>
 
-          {/* Live Market Intel Bento Card */}
           <section className="solary-bento overflow-hidden">
-            <div className="flex items-center justify-between gap-2 border-b border-[var(--solary-divider)] px-5 py-4">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--solary-divider)] px-5 py-3.5">
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-[var(--solary-accent)]" />
-                <h2 className="text-[15px] font-bold tracking-tight text-[var(--solary-ink)]">
+                <h2 className="font-display text-[15px] font-bold tracking-[-0.02em] text-[var(--solary-ink)]">
                   {copy.home.intelPreviewTitle}
                 </h2>
               </div>
@@ -906,13 +927,13 @@ export function PortfolioHomeView({
                 {copy.home.intelPreviewEmpty}
               </p>
             ) : (
-              <div className="divide-y divide-[var(--solary-divider)]">
+              <div className="py-1.5">
                 {intelPreview.map((item) => (
                   <button
                     key={item.id}
                     type="button"
                     onClick={() => onGoToIntel?.()}
-                    className="flex w-full items-start justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[var(--solary-ground)]/70"
+                    className="mx-2 flex w-[calc(100%-1rem)] items-start justify-between gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-[var(--solary-ground)]"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="line-clamp-2 text-[13px] font-medium leading-snug text-[var(--solary-ink)]">

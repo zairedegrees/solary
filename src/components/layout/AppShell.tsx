@@ -95,7 +95,7 @@ export function AppShell({
             className="solary-press flex items-center gap-2.5 text-left"
           >
             <SolaryBrandMark />
-            <span className="text-[16px] font-bold tracking-[-0.02em]">Solary</span>
+            <span className="font-display text-[17px] font-bold tracking-[-0.03em]">Solary</span>
           </button>
 
           {/* Centered Floating Pill Navigation (Desktop) */}

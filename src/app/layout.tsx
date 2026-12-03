@@ -1,11 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { DM_Sans, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 
 import { SolaryProviders } from "@/components/providers/SolaryProviders";
 
 import "./globals.css";
 
-const inter = Inter({
+// POURQUOI: Satoshi (Fontshare, licence libre ITF) reproduit les proportions néo-grotesques
+// géométriques d'Aeonik Pro (utilisé par Revolut) tout en étant auto-hébergé sans latence CDN.
+const satoshi = localFont({
+  src: "./fonts/Satoshi-Variable.woff2",
+  weight: "300 900",
+  style: "normal",
+  variable: "--font-solary-display",
+  display: "swap",
+});
+
+const dmSans = DM_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-solary-sans",
@@ -48,7 +59,8 @@ export const viewport: Viewport = {
 
 /**
  * Root application layout for Solary Consumer FinTech PWA.
- * Self-hosts Inter (UI/balances) and JetBrains Mono (precision numerals) via next/font.
+ * Pairs self-hosted Satoshi Variable (Revolut/Aeonik-grade display & balances)
+ * with DM Sans (clean dense financial UI copy) and JetBrains Mono (Solana addresses).
  */
 export default function RootLayout({
   children,
@@ -58,7 +70,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${satoshi.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-[var(--solary-ground)] text-[var(--solary-ink)]">
