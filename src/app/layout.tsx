@@ -1,28 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 
 import { SolaryProviders } from "@/components/providers/SolaryProviders";
 
 import "./globals.css";
 
-const plusJakartaSans = Plus_Jakarta_Sans({
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-solary-sans",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const ibmPlexMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-solary-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Solary — Solana Perps & Prediction Wealth Intelligence",
+  title: "Solary — Solana Perps & Prediction Wealth Instrument",
   description:
-    "Audit hidden perp fees, visualize unified cross-protocol risk, and protect your Solana portfolio in one tap.",
+    "Swiss-precision risk instrument for Solana Spot, Perps & Prediction Markets. Audit hidden carry, scrub live liquidation horizons, and hedge non-custodially.",
   manifest: "/manifest.json",
   icons: {
     icon: "/icon.svg",
@@ -41,14 +41,14 @@ export const viewport: Viewport = {
   maximumScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FAF9F6" },
-    { media: "(prefers-color-scheme: dark)", color: "#0B0C0F" },
+    { media: "(prefers-color-scheme: light)", color: "#F4F2EC" },
+    { media: "(prefers-color-scheme: dark)", color: "#0A0A0B" },
   ],
 };
 
 /**
- * Root application layout for Solary (mobile-first PWA + responsive desktop).
- * Self-hosts Plus Jakarta Sans (UI) and JetBrains Mono (financial numbers & prices) via next/font.
+ * Root application layout for Solary Swiss Instrument PWA.
+ * Self-hosts Space Grotesk (display/UI) and IBM Plex Mono (precision telemetry) via next/font.
  */
 export default function RootLayout({
   children,
@@ -58,7 +58,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plusJakartaSans.variable} ${jetbrainsMono.variable}`}
+      className={`${spaceGrotesk.variable} ${ibmPlexMono.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-[var(--solary-ground)] text-[var(--solary-ink)]">

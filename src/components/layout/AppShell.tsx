@@ -33,29 +33,32 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
-function SolaryBrandIcon({ size = 18 }: { size?: number }) {
+/**
+ * Geometric Dieter Rams / Leica solar reticle mark.
+ */
+function SolaryReticleMark() {
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2.2"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <circle cx="12" cy="12" r="4" fill="currentColor" fillOpacity="0.2" />
-      <path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.5" fill="var(--solary-accent)" />
+      <circle
+        cx="12"
+        cy="12"
+        r="9.5"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeOpacity="0.45"
+      />
+      <path d="M12 0.5V4M12 20V23.5M0.5 12H4M20 12H23.5" stroke="currentColor" strokeWidth="1.4" />
     </svg>
   );
 }
 
 /**
- * Tactile Consumer FinTech Shell (Robinhood × Revolut × Phantom):
- * - Architectural desktop left rail with amber active accent and live OrbitFlare telemetry badge
- * - Ultra-clean sticky header with quick EN/FR, Light/Dark, and Wallet Switcher controls
- * - Native-feeling 4-tab mobile bottom bar with active pill highlight & iOS safe area padding
+ * Zero-Sidebar Swiss Instrument Shell (Teenage Engineering × Braun × Leica):
+ * - Eliminates generic SaaS sidebar templates in favor of a full-width 1px architectural top rail
+ *   divided into crisp mechanical cells (Brand | 01–04 Index Nav | EN/FR · Theme · Wallet)
+ * - Full-bleed max-w-[1360px] chassis container framed by vertical 1px hairlines on wide screens
+ * - Tactile bottom instrument strip on mobile with 2px International Solar Orange active rail
  */
 export function AppShell({
   activeTab,
@@ -79,227 +82,226 @@ export function AppShell({
 
   const navItems: ReadonlyArray<{
     id: AppTabId;
+    index: string;
     label: string;
     Icon: typeof Home;
+    badge?: number;
+    badgeTone?: "alert" | "accent";
   }> = [
-    { id: "portfolio", label: copy.nav.portfolio, Icon: Home },
-    { id: "simulate", label: copy.nav.simulate, Icon: Activity },
-    { id: "intel", label: copy.nav.intel, Icon: Radio },
-    { id: "playbook", label: copy.nav.playbook, Icon: SlidersHorizontal },
+    { id: "portfolio", index: "01", label: copy.nav.portfolio, Icon: Home },
+    { id: "simulate", index: "02", label: copy.nav.simulate, Icon: Activity },
+    {
+      id: "intel",
+      index: "03",
+      label: copy.nav.intel,
+      Icon: Radio,
+      badge: intelMatchCount > 0 ? intelMatchCount : undefined,
+      badgeTone: "accent",
+    },
+    {
+      id: "playbook",
+      index: "04",
+      label: copy.nav.playbook,
+      Icon: SlidersHorizontal,
+      badge: alertCount > 0 ? alertCount : undefined,
+      badgeTone: "alert",
+    },
   ];
 
-  const desktopTitle =
-    activeTab === "portfolio"
-      ? copy.nav.portfolioTitle
-      : activeTab === "simulate"
-        ? copy.nav.simulateTitle
-        : activeTab === "intel"
-          ? copy.nav.intelTitle
-          : copy.nav.playbookTitle;
-
   return (
-    <div className="min-h-screen bg-[var(--solary-ground)] text-[var(--solary-ink)] lg:flex">
-      {/* Desktop Left Rail */}
-      <aside className="hidden lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:shrink-0 lg:flex-col lg:justify-between lg:border-r lg:border-[var(--solary-border)] lg:bg-[var(--solary-surface)] lg:p-5">
-        <div className="space-y-8">
-          <div className="flex items-center gap-3 px-1">
-            <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--solary-brand-bg)] text-[#F59E0B] shadow-xs">
-              <SolaryBrandIcon size={19} />
-            </div>
-            <div>
-              <span className="text-[18px] font-extrabold tracking-tight">Solary</span>
-              <span className="block text-[11px] font-medium text-[var(--solary-ink-3)]">
-                {copy.nav.tagline}
+    <div className="flex min-h-screen flex-col bg-[var(--solary-ground)] text-[var(--solary-ink)]">
+      {/* Top Swiss Instrument Bar — Full-width 1px architectural header, ZERO SaaS sidebar */}
+      <header className="sticky top-0 z-30 border-b border-[var(--solary-border)] bg-[var(--solary-surface)]/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-14 max-w-[1360px] items-stretch justify-between lg:border-x lg:border-[var(--solary-border)]">
+          {/* Left: Brand Cell */}
+          <button
+            type="button"
+            onClick={() => onSelectTab("portfolio")}
+            className="flex items-center gap-2.5 border-r border-[var(--solary-border)] px-4 text-left transition-colors hover:bg-[var(--solary-soft)]/50 lg:px-5"
+          >
+            <SolaryReticleMark />
+            <div className="flex items-baseline gap-2">
+              <span className="text-[15px] font-bold tracking-[0.14em] uppercase">SOLARY</span>
+              <span className="font-mono-num hidden text-[10px] font-medium text-[var(--solary-ink-3)] xl:inline">
+                {isLiveMainnet ? "MAINNET // FRA1" : "SAMPLE // SIM"}
               </span>
             </div>
-          </div>
+          </button>
 
-          <nav className="space-y-1.5" aria-label="Primary navigation">
-            {navItems.map(({ id, label, Icon }) => {
+          {/* Center: Numbered Horizontal Navigation (Desktop) */}
+          <nav className="hidden flex-1 items-stretch lg:flex" aria-label="Primary navigation">
+            {navItems.map(({ id, index, label, badge, badgeTone }) => {
               const active = activeTab === id;
               return (
                 <button
                   key={id}
                   type="button"
                   onClick={() => onSelectTab(id)}
-                  className={`solary-press group relative flex w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-sm transition-colors ${
+                  className={`solary-press relative flex items-center gap-2 border-r border-[var(--solary-border)] px-5 text-xs font-semibold tracking-[0.06em] uppercase transition-colors ${
                     active
-                      ? "bg-[var(--solary-soft)] font-semibold text-[var(--solary-ink)]"
-                      : "font-medium text-[var(--solary-ink-2)] hover:bg-[var(--solary-ground)] hover:text-[var(--solary-ink)]"
+                      ? "bg-[var(--solary-surface-elevated)] text-[var(--solary-ink)]"
+                      : "text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)]/50 hover:text-[var(--solary-ink)]"
                   }`}
                 >
-                  {active && (
-                    <span className="absolute top-2.5 bottom-2.5 left-0 w-[3px] rounded-r-full bg-[var(--solary-amber-vivid)]" />
-                  )}
-                  <span className="flex items-center gap-2.5">
-                    <Icon
-                      className={`h-4 w-4 ${active ? "text-[var(--solary-ink)]" : "text-[var(--solary-ink-3)] group-hover:text-[var(--solary-ink-2)]"}`}
-                      strokeWidth={active ? 2.3 : 1.9}
-                    />
-                    <span>{label}</span>
+                  <span
+                    className={`font-mono-num text-[10px] ${
+                      active
+                        ? "text-[var(--solary-accent)] font-bold"
+                        : "text-[var(--solary-ink-3)]"
+                    }`}
+                  >
+                    {index}
                   </span>
-                  {id === "playbook" && alertCount > 0 && (
-                    <span className="font-mono-num rounded-full bg-[var(--solary-red-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--solary-red)]">
-                      {alertCount}
+                  <span>{label}</span>
+                  {badge !== undefined && (
+                    <span
+                      className={`font-mono-num px-1.5 py-0.2 text-[10px] font-bold ${
+                        badgeTone === "alert"
+                          ? "bg-[var(--solary-red)] text-white"
+                          : "bg-[var(--solary-accent)] text-[var(--solary-on-accent)]"
+                      }`}
+                    >
+                      {badge}
                     </span>
                   )}
-                  {id === "intel" && intelMatchCount > 0 && (
-                    <span className="font-mono-num rounded-full bg-[var(--solary-amber-soft)] px-2 py-0.5 text-[11px] font-bold text-[var(--solary-amber)]">
-                      {intelMatchCount}
-                    </span>
+                  {active && (
+                    <span className="absolute inset-x-0 bottom-0 h-[2px] bg-[var(--solary-accent)]" />
                   )}
                 </button>
               );
             })}
           </nav>
-        </div>
 
-        <div className="space-y-3">
-          <div className="rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)] p-3.5 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-[var(--solary-ink)]">OrbitFlare RPC</span>
-              <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--solary-green)]">
-                <span className="solary-live-dot h-2 w-2 rounded-full bg-[var(--solary-green-vivid)]" />
-                Mainnet
+          {/* Right: Mechanical Control Cells (EN/FR · Theme · Refresh · Wallet) */}
+          <div className="flex items-stretch">
+            <button
+              type="button"
+              onClick={onToggleLocale}
+              aria-label={copy.nav.toggleLocaleAria}
+              title={copy.nav.toggleLocaleAria}
+              className="solary-press font-mono-num flex items-center justify-center border-l border-[var(--solary-border)] px-3 text-[11px] font-semibold text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)]"
+            >
+              {locale.toUpperCase()}
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleTheme}
+              aria-label={copy.nav.toggleThemeAria}
+              title={copy.nav.toggleThemeAria}
+              className="solary-press flex w-10 items-center justify-center border-l border-[var(--solary-border)] text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)]"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-3.5 w-3.5 text-[var(--solary-accent)]" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={isFetching}
+              aria-label={copy.nav.refreshAria}
+              className="solary-press hidden w-10 items-center justify-center border-l border-[var(--solary-border)] text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)] disabled:opacity-40 sm:flex"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={onOpenWalletSheet}
+              className="solary-press flex items-center gap-2 border-l border-[var(--solary-border)] bg-[var(--solary-surface-elevated)] px-3 text-xs font-semibold text-[var(--solary-ink)] hover:bg-[var(--solary-soft)] sm:px-4"
+            >
+              <span
+                className={`solary-live-dot h-2 w-2 shrink-0 rounded-full ${
+                  isLiveMainnet ? "bg-[var(--solary-green-vivid)]" : "bg-[var(--solary-accent)]"
+                }`}
+              />
+              <span className="font-mono-num max-w-[92px] truncate text-[11px] uppercase sm:max-w-[136px]">
+                {walletLabel}
               </span>
-            </div>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--solary-ink-3)]">
-              {copy.nav.rpcFooter}
-            </p>
+              {walletCount > 1 && (
+                <span className="font-mono-num hidden text-[10px] text-[var(--solary-ink-3)] sm:inline">
+                  [{walletCount}]
+                </span>
+              )}
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--solary-ink-3)]" />
+            </button>
           </div>
         </div>
-      </aside>
+      </header>
 
-      {/* Main Column */}
-      <div className="flex min-h-screen flex-1 flex-col">
-        {/* Top Bar */}
-        <header className="sticky top-0 z-20 border-b border-[var(--solary-border)] bg-[var(--solary-surface)]/90 backdrop-blur-md">
-          <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-2 px-4 lg:h-16 lg:px-8">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--solary-brand-bg)] text-[#F59E0B] lg:hidden">
-                <SolaryBrandIcon size={16} />
-              </div>
-              <span className="text-[17px] font-extrabold tracking-tight lg:hidden">Solary</span>
-              <span className="hidden text-[15px] font-bold tracking-tight text-[var(--solary-ink)] lg:inline">
-                {desktopTitle}
-              </span>
-              {!isLiveMainnet ? (
-                <span className="hidden rounded-full bg-[var(--solary-amber-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--solary-amber)] sm:inline">
-                  {copy.nav.sampleBadge}
-                </span>
-              ) : isDemo ? (
-                <span className="hidden items-center gap-1.5 rounded-full bg-[var(--solary-green-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--solary-green)] sm:inline-flex">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--solary-green-vivid)]" />
-                  {copy.nav.liveDemoBadge}
-                </span>
-              ) : null}
-            </div>
+      {/* Main Architectural 1px Chassis Container */}
+      <main className="mx-auto w-full max-w-[1360px] flex-1 pb-20 lg:border-x lg:border-[var(--solary-border)] lg:pb-0">
+        <div key={activeTab} className="solary-fade-in">
+          {children}
+        </div>
+      </main>
 
-            <div className="flex shrink-0 items-center gap-1.5">
-              <button
-                type="button"
-                onClick={onToggleLocale}
-                aria-label={copy.nav.toggleLocaleAria}
-                title={copy.nav.toggleLocaleAria}
-                className="solary-press font-mono-num flex h-8 items-center justify-center rounded-full border border-[var(--solary-border)] bg-[var(--solary-surface)] px-2.5 text-[11px] font-bold text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)]"
-              >
-                {locale.toUpperCase()}
-              </button>
+      {/* Technical Status Footer Strip (Desktop) */}
+      <footer className="hidden border-t border-[var(--solary-border)] bg-[var(--solary-surface)] lg:block">
+        <div className="font-mono-num mx-auto flex h-9 max-w-[1360px] items-center justify-between px-5 text-[10px] uppercase tracking-[0.12em] text-[var(--solary-ink-3)] lg:border-x lg:border-[var(--solary-border)]">
+          <div className="flex items-center gap-4">
+            <span className="inline-flex items-center gap-1.5 text-[var(--solary-ink-2)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--solary-green-vivid)]" />
+              ORBITFLARE RPC · FRA1
+            </span>
+            <span>JUPITER PERPS · PHOENIX RISE · JUPITER PREDICTION · WORLD.XYZ</span>
+          </div>
+          <span>
+            {!isLiveMainnet
+              ? "MODE: SHOWCASE STRESS DATASET"
+              : isDemo
+                ? "MODE: LIVE MAINNET WATCH-ONLY"
+                : "MODE: NON-CUSTODIAL WALLET"}
+          </span>
+        </div>
+      </footer>
 
-              <button
-                type="button"
-                onClick={onToggleTheme}
-                aria-label={copy.nav.toggleThemeAria}
-                title={copy.nav.toggleThemeAria}
-                className="solary-press flex h-8 w-8 items-center justify-center rounded-full border border-[var(--solary-border)] bg-[var(--solary-surface)] text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)]"
-              >
-                {theme === "dark" ? (
-                  <Sun className="h-3.5 w-3.5 text-[#F59E0B]" />
-                ) : (
-                  <Moon className="h-3.5 w-3.5" />
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={onRefresh}
-                disabled={isFetching}
-                aria-label={copy.nav.refreshAria}
-                className="solary-press hidden h-8 w-8 items-center justify-center rounded-full border border-[var(--solary-border)] bg-[var(--solary-surface)] text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)] disabled:opacity-50 sm:flex"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
-              </button>
-
-              <button
-                type="button"
-                onClick={onOpenWalletSheet}
-                className="solary-press flex items-center gap-1.5 rounded-full border border-[var(--solary-border)] bg-[var(--solary-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--solary-ink)] shadow-2xs hover:bg-[var(--solary-soft)] sm:px-3"
-              >
-                <span
-                  className={`h-2 w-2 shrink-0 rounded-full ${
-                    isLiveMainnet
-                      ? "bg-[var(--solary-green-vivid)]"
-                      : "bg-[var(--solary-amber-vivid)]"
-                  }`}
-                />
-                <span className="max-w-[92px] truncate tabular-nums sm:max-w-[132px]">
-                  {walletLabel}
-                </span>
-                {walletCount > 1 && (
-                  <span className="font-mono-num hidden text-[11px] font-medium text-[var(--solary-ink-3)] sm:inline">
-                    · {walletCount}
+      {/* Mobile Instrument Bottom Strip (4 crisp numbered cells with 2px Solar Orange top bar) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--solary-border)] bg-[var(--solary-surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
+      >
+        {navItems.map(({ id, index, label, Icon, badge, badgeTone }) => {
+          const active = activeTab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onSelectTab(id)}
+              className={`solary-press relative flex flex-col items-center justify-center gap-1 border-r border-[var(--solary-divider)] py-2.5 last:border-r-0 ${
+                active
+                  ? "bg-[var(--solary-surface-elevated)] text-[var(--solary-ink)]"
+                  : "text-[var(--solary-ink-3)]"
+              }`}
+            >
+              {active && (
+                <span className="absolute inset-x-0 top-0 h-[2px] bg-[var(--solary-accent)]" />
+              )}
+              <span className="relative flex items-center gap-1">
+                <Icon className="h-4 w-4" strokeWidth={active ? 2.2 : 1.75} />
+                {badge !== undefined && (
+                  <span
+                    className={`font-mono-num px-1 text-[9px] font-bold leading-4 ${
+                      badgeTone === "alert"
+                        ? "bg-[var(--solary-red)] text-white"
+                        : "bg-[var(--solary-accent)] text-[var(--solary-on-accent)]"
+                    }`}
+                  >
+                    {badge}
                   </span>
                 )}
-                <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--solary-ink-3)]" />
-              </button>
-            </div>
-          </div>
-        </header>
-
-        {/* Scrollable Content */}
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-5 pb-28 lg:px-8 lg:pt-7 lg:pb-12">
-          <div key={activeTab} className="solary-fade-in">
-            {children}
-          </div>
-        </main>
-
-        {/* Tactile Mobile Bottom Tab Bar (Phantom / Revolut pill style) */}
-        <nav
-          aria-label="Mobile navigation"
-          className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-[var(--solary-border)] bg-[var(--solary-surface)]/92 px-3 pt-2 pb-[max(0.85rem,env(safe-area-inset-bottom))] backdrop-blur-md lg:hidden"
-        >
-          {navItems.map(({ id, label, Icon }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => onSelectTab(id)}
-                className={`solary-press flex flex-col items-center gap-1 py-0.5 transition-colors ${
-                  active ? "text-[var(--solary-ink)]" : "text-[var(--solary-ink-3)]"
-                }`}
-              >
-                <span
-                  className={`relative flex h-8 w-12 items-center justify-center rounded-full transition-colors ${
-                    active ? "bg-[var(--solary-soft)]" : "bg-transparent"
-                  }`}
-                >
-                  <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.3 : 1.85} />
-                  {id === "playbook" && alertCount > 0 && (
-                    <span className="absolute top-1 right-2.5 h-2 w-2 rounded-full bg-[var(--solary-red-vivid)] ring-2 ring-[var(--solary-surface)]" />
-                  )}
-                  {id === "intel" && intelMatchCount > 0 && (
-                    <span className="absolute top-1 right-2.5 h-2 w-2 rounded-full bg-[var(--solary-amber-vivid)] ring-2 ring-[var(--solary-surface)]" />
-                  )}
-                </span>
-                <span className={`text-[11px] ${active ? "font-bold" : "font-medium"}`}>
-                  {label}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
-      </div>
+              </span>
+              <span className="font-mono-num text-[9px] font-semibold tracking-[0.08em] uppercase">
+                <span className="mr-0.5 opacity-60">{index}</span>
+                {label}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }
