@@ -43,6 +43,7 @@ vi.mock("@ellipsis-labs/rise", async (importOriginal) => {
           }),
         }),
       },
+      exchange: { market: () => ({ baseLotsDecimals: 2 }) },
       orderPackets: {
         buildMarketOrderPacket: async (params: Record<string, unknown>) => {
           h.packetCalls.push(params);
@@ -245,7 +246,7 @@ describe("Phoenix hedge builder (server)", () => {
 
     const tx = VersionedTransaction.deserialize(Buffer.from(built.transactionBase64, "base64"));
     const keys = tx.message.staticAccountKeys;
-    const [budgetIx, orderIx] = tx.message.compiledInstructions;
+    const [budgetIx, , orderIx] = tx.message.compiledInstructions;
     expect(keys[budgetIx!.programIdIndex]?.toBase58()).toBe(
       "ComputeBudget111111111111111111111111111111"
     );

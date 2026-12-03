@@ -26,6 +26,7 @@ import {
 import { SolaryDrawer } from "@/components/ui/SolaryDrawer";
 import { predictionDepositUsd } from "@/hooks/useHedgeExecution";
 import { formatSignedPct, formatUsdCompact, formatUsdExact } from "@/lib/format";
+import { getCopy } from "@/lib/i18n";
 import {
   buildBeforeAfterCurve,
   buildBinaryPayoffComparison,
@@ -34,6 +35,7 @@ import {
   type PortfolioAnalytics,
 } from "@/lib/quant";
 import type { BuiltHedgeTransaction } from "@/services/solana/hedgeBuilder";
+import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { PortfolioSnapshot } from "@/types/portfolio";
 
 export interface ExecutionReceipt {
@@ -66,17 +68,27 @@ function planFigures(plan: DetailedHedgePlan, quote?: BuiltHedgeTransaction["quo
     };
   }
   const costUsd = predictionDepositUsd(plan);
-  return quote
-    ? {
-        costUsd,
-        offsetUsd: quote.expectedPayoutOrNotionalUsd - costUsd,
-        payoffRatio: quote.expectedPayoutOrNotionalUsd / costUsd,
-      }
-    : {
-        costUsd,
-        offsetUsd: plan.projectedProtectionUsd,
-        payoffRatio: plan.insuranceEfficiencyRatio,
-      };
+  if (plan.insuranceEfficiencyRatio === undefined) {
+    return { costUsd, offsetUsd: undefined, payoffRatio: undefined };
+  }
+  const payoffRatio = quote
+    ? quote.expectedPayoutOrNotionalUsd / costUsd
+    : plan.insuranceEfficiencyRatio;
+  return { costUsd, offsetUsd: costUsd * (payoffRatio - 1), payoffRatio };
+}
+
+function planHeadline(plan: DetailedHedgePlan): { title: string; summary: string } {
+  const depositUsd = predictionDepositUsd(plan);
+  if (plan.kind !== "event_insurance" || !plan.matchedMarket || depositUsd <= plan.upfrontCostUsd) {
+    return { title: plan.title, summary: plan.plainSummary };
+  }
+  const { outcome, pricePerShare, question } = plan.matchedMarket;
+  const deposit = formatUsdExact(depositUsd);
+  const shares = Math.floor(depositUsd / pricePerShare);
+  return {
+    title: `Buy ~${shares} ${outcome} shares (${deposit})`,
+    summary: `Jupiter's minimum order: ${deposit} buys about ${shares} ${outcome} shares at $${pricePerShare.toFixed(2)} on "${question}". Each share pays $1 if ${outcome} resolves; max loss is ${deposit}.`,
+  };
 }
 
 /**
@@ -234,6 +246,8 @@ export function ProtectSheet({
   const [receipt, setReceipt] = useState<ExecutionReceipt | null>(null);
   const [copiedReceipt, setCopiedReceipt] = useState(false);
   const [built, setBuilt] = useState<BuiltHedgeTransaction | null>(null);
+  const inFlightRef = useRef(false);
+  const copy = getCopy(useWorkspaceStore((s) => s.locale)).protect;
 
   useEffect(() => {
     setSelectedIdx(initialIndex);
@@ -273,8 +287,11 @@ export function ProtectSheet({
   if (!plan) return null;
 
   const figures = planFigures(plan, built?.quoteSummary);
+  const headline = planHeadline(plan);
 
   const runConfirmation = async (demoPreview: boolean) => {
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
     setExecError(null);
     setBuilt(null);
     setSubmitting(true);
@@ -298,6 +315,7 @@ export function ProtectSheet({
     } catch (err: unknown) {
       setExecError(err instanceof Error ? err.message : "Transaction failed or cancelled.");
     } finally {
+      inFlightRef.current = false;
       setSubmitting(false);
     }
   };
@@ -419,7 +437,7 @@ export function ProtectSheet({
   })();
 
   const shareSummaryText = receipt
-    ? `Just audited & hedged my Solana Perps & Prediction Markets risk with @Solary — ${receipt.plan.title} via ${venueLabel} (offset +${formatUsdCompact(figures.offsetUsd)}). Non-custodial on Solana + OrbitFlare.`
+    ? `Just audited & hedged my Solana Perps & Prediction Markets risk with @Solary — ${planHeadline(receipt.plan).title} via ${venueLabel}${figures.offsetUsd === undefined ? "" : ` (offset +${formatUsdCompact(figures.offsetUsd)})`}. Non-custodial on Solana + OrbitFlare.`
     : "";
 
   const shareTweetUrl = receipt
@@ -476,7 +494,7 @@ export function ProtectSheet({
                   Non-custodial portfolio protection
                 </div>
                 <h2 className="mt-1 text-xl font-bold leading-snug tracking-tight text-white">
-                  {receipt.plan.title}
+                  {planHeadline(receipt.plan).title}
                 </h2>
                 <p className="mt-1 text-xs text-slate-400">
                   {venueLabel} · OrbitFlare Frankfurt RPC
@@ -491,9 +509,13 @@ export function ProtectSheet({
                   </div>
                   <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
                     <div className="text-[11px] text-slate-400">Downside offset</div>
-                    <div className="mt-1 text-xl font-bold text-emerald-400">
-                      +{formatUsdCompact(figures.offsetUsd)}
-                    </div>
+                    {figures.offsetUsd === undefined ? (
+                      <div className="mt-1 text-xs text-slate-300">{copy.noPayoutInRange}</div>
+                    ) : (
+                      <div className="mt-1 text-xl font-bold text-emerald-400">
+                        +{formatUsdCompact(figures.offsetUsd)}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -573,7 +595,9 @@ export function ProtectSheet({
                       : "Cushions drawdown · Does not prevent perp liq"}
                   </span>
                 </div>
-                <h2 className="mt-2 text-lg font-bold leading-snug tracking-tight">{plan.title}</h2>
+                <h2 className="mt-2 text-lg font-bold leading-snug tracking-tight">
+                  {headline.title}
+                </h2>
               </div>
               <button
                 type="button"
@@ -617,9 +641,7 @@ export function ProtectSheet({
             )}
 
             {/* Plain-English explanation */}
-            <p className="text-xs leading-relaxed text-[var(--solary-ink-2)]">
-              {plan.plainSummary}
-            </p>
+            <p className="text-xs leading-relaxed text-[var(--solary-ink-2)]">{headline.summary}</p>
 
             {/* Interactive Recharts Before/After Curve OR 2-Column Binary Payoff Table */}
             {curveChart}
@@ -665,34 +687,40 @@ export function ProtectSheet({
                   </div>
                 )}
               </div>
-              <div>
-                <div className="text-[var(--solary-ink-3)]">
-                  {plan.collateralRequiredUsd > 0 ? "Margin Locked" : "Max Payout / Offset"}
-                </div>
-                <div className="mt-0.5 text-sm font-bold text-[var(--solary-green)]">
-                  {plan.collateralRequiredUsd > 0
-                    ? formatUsdCompact(plan.collateralRequiredUsd)
-                    : `+${formatUsdCompact(figures.offsetUsd)}`}
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="text-[var(--solary-ink-3)]">
-                  {plan.linearOrder
-                    ? "Delta After"
-                    : plan.insuranceEfficiencyRatio
-                      ? "Payoff Ratio"
-                      : "Target"}
-                </div>
-                <div className="mt-0.5 text-sm font-bold">
-                  {plan.linearOrder
-                    ? formatUsdCompact(plan.linearOrder.deltaAfterUsd, true)
-                    : figures.payoffRatio
-                      ? `${figures.payoffRatio.toFixed(1)}×`
-                      : plan.topUpDetails
-                        ? `${plan.topUpDetails.targetDistPct}% buf.`
-                        : "Active"}
-                </div>
-              </div>
+              {figures.offsetUsd === undefined ? (
+                <div className="col-span-2 text-[var(--solary-ink-2)]">{copy.noPayoutInRange}</div>
+              ) : (
+                <>
+                  <div>
+                    <div className="text-[var(--solary-ink-3)]">
+                      {plan.collateralRequiredUsd > 0 ? "Margin Locked" : "Max Payout / Offset"}
+                    </div>
+                    <div className="mt-0.5 text-sm font-bold text-[var(--solary-green)]">
+                      {plan.collateralRequiredUsd > 0
+                        ? formatUsdCompact(plan.collateralRequiredUsd)
+                        : `+${formatUsdCompact(figures.offsetUsd)}`}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="text-[var(--solary-ink-3)]">
+                      {plan.linearOrder
+                        ? "Delta After"
+                        : plan.insuranceEfficiencyRatio
+                          ? "Payoff Ratio"
+                          : "Target"}
+                    </div>
+                    <div className="mt-0.5 text-sm font-bold">
+                      {plan.linearOrder
+                        ? formatUsdCompact(plan.linearOrder.deltaAfterUsd, true)
+                        : figures.payoffRatio
+                          ? `${figures.payoffRatio.toFixed(1)}×`
+                          : plan.topUpDetails
+                            ? `${plan.topUpDetails.targetDistPct}% buf.`
+                            : "Active"}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Pre-Signature Transparency Block */}
@@ -724,8 +752,14 @@ export function ProtectSheet({
                     </div>
                   )}
                   <div className="flex justify-between">
-                    <span>Estimated network gas</span>
-                    <span className="font-semibold tabular-nums">~0.00001 SOL</span>
+                    <span>SOL debited (fee + rent)</span>
+                    <span className="font-semibold tabular-nums">
+                      {!built
+                        ? "From simulation before signing"
+                        : typeof built.simulation.solDebit === "number"
+                          ? `${built.simulation.solDebit.toFixed(6)} SOL`
+                          : "Not reported by simulation"}
+                    </span>
                   </div>
                 </>
               )}

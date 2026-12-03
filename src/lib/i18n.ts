@@ -151,6 +151,7 @@ export interface SolaryCopy {
     upfrontCost: string;
     collateralLocked: string;
     stressOffset: string;
+    noPayoutInRange: string;
     watchOnlyTitle: string;
     watchOnlyDesc: string;
     previewReceiptBtn: string;
@@ -402,6 +403,7 @@ const EN_COPY: SolaryCopy = {
     upfrontCost: "Upfront cost",
     collateralLocked: "Margin locked",
     stressOffset: "Stress offset",
+    noPayoutInRange: "No payout is modelled in the displayed range, so no offset is shown.",
     watchOnlyTitle: "Watch-Only Mode",
     watchOnlyDesc:
       "Connect Solflare or Phantom to sign and broadcast on Mainnet, or preview the Solary Protected Receipt Card below.",
@@ -657,6 +659,8 @@ const FR_COPY: SolaryCopy = {
     upfrontCost: "Coût initial",
     collateralLocked: "Marge bloquée",
     stressOffset: "Protection choc",
+    noPayoutInRange:
+      "Aucun paiement n'est modélisé dans la plage affichée : aucune compensation n'est donc indiquée.",
     watchOnlyTitle: "Mode Lecture Seule (Watch-Only)",
     watchOnlyDesc:
       "Connectez Solflare ou Phantom pour signer sur Mainnet, ou testez l'aperçu de la Receipt Card Solary ci-dessous.",

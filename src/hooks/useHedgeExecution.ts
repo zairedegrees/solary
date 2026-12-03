@@ -22,6 +22,15 @@ function base64ToBytes(b64: string): Uint8Array {
   return bytes;
 }
 
+async function readJson<T>(res: Response, fallback: string): Promise<T & { error?: string }> {
+  const text = await res.text();
+  try {
+    return JSON.parse(text) as T & { error?: string };
+  } catch {
+    return { error: `${fallback} (HTTP ${res.status}).` } as T & { error?: string };
+  }
+}
+
 function bytesToBase64(bytes: Uint8Array): string {
   let bin = "";
   for (let i = 0; i < bytes.length; i++) {
@@ -88,7 +97,10 @@ export function useHedgeExecution() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify(buildPayload),
       });
-      const built = (await buildRes.json()) as BuiltHedgeTransaction & { error?: string };
+      const built = await readJson<BuiltHedgeTransaction>(
+        buildRes,
+        "The hedge builder returned an unreadable error"
+      );
       if (!buildRes.ok || !built.transactionBase64) {
         throw new Error(built.error || `Failed to build transaction (${buildRes.status}).`);
       }
@@ -110,12 +122,17 @@ export function useHedgeExecution() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ signedTransactionBase64 }),
       });
-      const submitted = (await submitRes.json()) as {
-        signature?: string;
-        error?: string;
-      };
+      const submitted = await readJson<{ signature?: string; confirmed?: boolean }>(
+        submitRes,
+        "Broadcast status unknown: check your wallet activity before signing again"
+      );
       if (!submitRes.ok || !submitted.signature) {
         throw new Error(submitted.error || `Broadcast failed (${submitRes.status}).`);
+      }
+      if (submitted.confirmed === false) {
+        throw new Error(
+          `Sent but not confirmed yet: ${submitted.signature}. Check it on Solscan before signing again.`
+        );
       }
 
       // 4. Refresh live portfolio immediately

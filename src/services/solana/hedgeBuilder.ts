@@ -1,6 +1,12 @@
-import { DEFAULT_MARKET_ORDER_SLIPPAGE, Side, createPhoenixClient } from "@ellipsis-labs/rise";
+import {
+  DEFAULT_MARKET_ORDER_SLIPPAGE,
+  Side,
+  baseLotsToBaseUnits,
+  createPhoenixClient,
+} from "@ellipsis-labs/rise";
 import {
   ComputeBudgetProgram,
+  LAMPORTS_PER_SOL,
   PublicKey,
   TransactionInstruction,
   TransactionMessage,
@@ -14,11 +20,14 @@ import { getOrbitFlareConnection, validateSolanaAddresses } from "@/services/sol
 const JUPITER_PREDICTION_ORDERS_URL = "https://api.jup.ag/prediction/v1/orders";
 const MIN_PREDICTION_DEPOSIT_MICRO_USD = 5_000_000; // $5.00 Jupiter minimum
 const PHOENIX_MARKET_ORDER_CU_LIMIT = 600_000; // one market order measured at ~325k-377k CU
+const PHOENIX_PRIORITY_FEE_MICRO_LAMPORTS = 100_000; // 0.00006 SOL at the CU limit
+const SUBMIT_CONFIRM_TIMEOUT_MS = 30_000; // inside /api/hedge/submit maxDuration
 
 export interface PreFlightSimulation {
   ok: boolean;
   unitsConsumed: number | null;
   error: string | null;
+  solDebit?: number | null;
 }
 
 export interface BuiltHedgeTransaction {
@@ -78,17 +87,28 @@ export async function simulateBase64Transaction(
     const conn = getOrbitFlareConnection();
     const rawBytes = Buffer.from(transactionBase64, "base64");
     const tx = VersionedTransaction.deserialize(rawBytes);
+    const payer = tx.message.staticAccountKeys[0]!;
 
     const sim = await conn.simulateTransaction(tx, {
       sigVerify: false,
       replaceRecentBlockhash: true,
       commitment: "processed",
+      accounts: { encoding: "base64", addresses: [payer.toBase58()] },
     });
+    const postLamports = sim.value.accounts?.[0]?.lamports;
+    const preLamports =
+      postLamports === undefined
+        ? null
+        : await conn.getBalance(payer, "processed").catch(() => null);
 
     return {
       ok: sim.value.err === null,
       unitsConsumed: sim.value.unitsConsumed ?? null,
       error: sim.value.err ? JSON.stringify(sim.value.err) : null,
+      solDebit:
+        preLamports === null || postLamports === undefined
+          ? null
+          : (preLamports - postLamports) / LAMPORTS_PER_SOL,
     };
   } catch (error: unknown) {
     return {
@@ -149,7 +169,7 @@ export async function buildEventInsuranceTransaction(params: {
       signal: AbortSignal.timeout(10_000),
     });
 
-    const payload = (await response.json()) as JupiterOrderResponse;
+    const payload = (await response.json().catch(() => ({}))) as JupiterOrderResponse;
     if (response.ok && payload.transaction) {
       const simulation = await simulateBase64Transaction(payload.transaction);
       return {
@@ -239,6 +259,9 @@ export async function buildPhoenixDeltaHedgeTransaction(params: {
       recentBlockhash: blockhash,
       instructions: [
         ComputeBudgetProgram.setComputeUnitLimit({ units: PHOENIX_MARKET_ORDER_CU_LIMIT }),
+        ComputeBudgetProgram.setComputeUnitPrice({
+          microLamports: PHOENIX_PRIORITY_FEE_MICRO_LAMPORTS,
+        }),
         web3Ix,
       ],
     }).compileToV0Message();
@@ -246,15 +269,19 @@ export async function buildPhoenixDeltaHedgeTransaction(params: {
     const tx = new VersionedTransaction(messageV0);
     const transactionBase64 = Buffer.from(tx.serialize()).toString("base64");
     const simulation = await simulateBase64Transaction(transactionBase64);
+    const signedUnits = baseLotsToBaseUnits(
+      orderPacket.numBaseLots,
+      phoenix.exchange.market(params.symbol)!.baseLotsDecimals
+    );
 
     return {
       transactionBase64,
       venue: "phoenix",
       simulation,
       quoteSummary: {
-        estimatedFeeUsd: params.sizeUsd * 0.00035,
-        expectedSharesOrUnits: baseUnits,
-        expectedPayoutOrNotionalUsd: params.sizeUsd,
+        estimatedFeeUsd: signedUnits * mid * 0.00035,
+        expectedSharesOrUnits: signedUnits,
+        expectedPayoutOrNotionalUsd: signedUnits * mid,
       },
     };
   } finally {
@@ -267,7 +294,7 @@ export async function buildPhoenixDeltaHedgeTransaction(params: {
  * (keeping the OrbitFlare API key strictly server-side) and confirms inclusion.
  *
  * @param signedTransactionBase64 - Base64-encoded signed VersionedTransaction from Solflare/Phantom.
- * @returns Confirmed signature and Solscan explorer link.
+ * @returns Signature, Solscan explorer link, and whether it confirmed within the time budget.
  */
 export async function broadcastSignedTransaction(signedTransactionBase64: string): Promise<{
   signature: string;
@@ -286,23 +313,27 @@ export async function broadcastSignedTransaction(signedTransactionBase64: string
     maxRetries: 3,
   });
 
-  const latest = await conn.getLatestBlockhash("confirmed");
-  const confirmation = await conn.confirmTransaction(
-    {
-      signature,
-      blockhash: latest.blockhash,
-      lastValidBlockHeight: latest.lastValidBlockHeight,
-    },
-    "confirmed"
-  );
+  const solscanUrl = `https://solscan.io/tx/${signature}`;
 
+  const latest = await conn.getLatestBlockhash("confirmed");
+  const confirmation = await conn
+    .confirmTransaction(
+      {
+        signature,
+        blockhash: latest.blockhash,
+        lastValidBlockHeight: latest.lastValidBlockHeight,
+        abortSignal: AbortSignal.timeout(SUBMIT_CONFIRM_TIMEOUT_MS),
+      },
+      "confirmed"
+    )
+    .catch(() => null);
+
+  if (!confirmation) {
+    return { signature, solscanUrl, confirmed: false };
+  }
   if (confirmation.value.err) {
     throw new Error(`Transaction failed on-chain: ${JSON.stringify(confirmation.value.err)}`);
   }
 
-  return {
-    signature,
-    solscanUrl: `https://solscan.io/tx/${signature}`,
-    confirmed: true,
-  };
+  return { signature, solscanUrl, confirmed: true };
 }
