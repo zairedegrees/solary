@@ -425,6 +425,7 @@ export function PortfolioHomeView({
               <button
                 type="button"
                 onClick={onGoToPlaybook}
+                aria-label={copy.nav.playbook}
                 className="solary-press inline-flex items-center gap-1.5 rounded-full bg-[var(--solary-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -838,6 +839,7 @@ export function PortfolioHomeView({
                         {formatPrice(s.priceUsd)}
                       </div>
                     </div>
+                    <span className="h-4 w-4 shrink-0" aria-hidden="true" />
                   </div>
                 </div>
               ))}
