@@ -45,7 +45,7 @@ export function SolaryDrawer({
           aria-modal="true"
           aria-label={title}
           onClick={(e) => e.stopPropagation()}
-          className={`max-h-[90vh] w-full overflow-y-auto rounded-t-[26px] border border-[var(--solary-border)] bg-[var(--solary-surface)] text-[var(--solary-ink)] shadow-2xl lg:rounded-[24px] ${maxWidthClass}`}
+          className={`max-h-[85dvh] w-full overflow-y-auto rounded-t-[26px] border border-[var(--solary-border)] bg-[var(--solary-surface)] pb-[env(safe-area-inset-bottom)] text-[var(--solary-ink)] shadow-2xl lg:max-h-[88vh] lg:rounded-[24px] lg:pb-0 ${maxWidthClass}`}
         >
           {children}
         </div>
@@ -71,7 +71,7 @@ export function SolaryDrawer({
           className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center outline-none lg:items-center lg:p-4"
         >
           <div
-            className={`pointer-events-auto max-h-[90vh] w-full overflow-y-auto rounded-t-[26px] border border-[var(--solary-border)] bg-[var(--solary-surface)] text-[var(--solary-ink)] shadow-2xl lg:rounded-[24px] ${maxWidthClass}`}
+            className={`pointer-events-auto max-h-[85dvh] w-full overflow-y-auto rounded-t-[26px] border border-[var(--solary-border)] bg-[var(--solary-surface)] pb-[env(safe-area-inset-bottom)] text-[var(--solary-ink)] shadow-2xl lg:max-h-[88vh] lg:rounded-[24px] lg:pb-0 ${maxWidthClass}`}
           >
             <Drawer.Title className="sr-only">{title}</Drawer.Title>
             <Drawer.Description className="sr-only">{description}</Drawer.Description>

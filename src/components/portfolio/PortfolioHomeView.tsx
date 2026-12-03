@@ -4,6 +4,7 @@ import {
   Activity,
   AlertTriangle,
   ArrowRight,
+  ChevronDown,
   ChevronRight,
   Clock,
   Flame,
@@ -19,7 +20,6 @@ import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 
 import { AllocationDonut } from "@/components/charts/AllocationDonut";
-import { MiniSparkline } from "@/components/charts/MiniSparkline";
 import { RollingNumber } from "@/components/charts/RollingNumber";
 import {
   SolarHorizonInstrument,
@@ -60,6 +60,17 @@ interface PortfolioHomeViewProps {
 }
 
 type PositionFilter = "all" | "perps" | "predictions" | "spot";
+
+interface AggregatedSpotRow {
+  key: string;
+  symbol: string;
+  isStablecoin: boolean;
+  amount: number;
+  valueUsd: number;
+  priceUsd: number;
+  walletCount: number;
+  weightPct: number;
+}
 
 function getKpiIcon(id: KpiId) {
   switch (id) {
@@ -280,9 +291,10 @@ const TONE_ICON_CLASS: Record<"green" | "red" | "amber" | "ink", string> = {
 
 /**
  * Revolut × Mercury × Finary Consumer FinTech Home:
- * - Top Row: Hero Balance (Satoshi Variable + muted cents) & Solar Horizon (8 cols) + Obsidian Metal Risk Card (4 cols)
- * - Sleek Unified KPI Strip Card (single compact Bento bar so Holdings appear above the fold!)
- * - Bottom Row: Holdings with inset rounded pill hovers, AssetAvatars & MiniSparklines (8 cols) + Allocation Donut & Live Intel (4 cols)
+ * - Authentic official token & protocol avatars (`/public/tokens/*`)
+ * - Zero fake sparklines: displays real Entry->Mark, real implied odds bars, and real portfolio weights
+ * - Aggregates duplicate Spot tokens across wallets and collapses expired $0 bets cleanly
+ * - Sticky right column (Allocation Donut + Live Intel) eliminates bottom-scroll dead whitespace
  */
 export function PortfolioHomeView({
   snapshot,
@@ -301,6 +313,7 @@ export function PortfolioHomeView({
 }: PortfolioHomeViewProps) {
   const copy = getCopy(locale);
   const [filter, setFilter] = useState<PositionFilter>("all");
+  const [showExpired, setShowExpired] = useState(false);
   const [horizonReadout, setHorizonReadout] = useState<HorizonReadout | null>(null);
 
   const totalOpenPnlUsd = useMemo(() => {
@@ -317,6 +330,56 @@ export function PortfolioHomeView({
   const displayedDeltaUsd = horizonReadout ? horizonReadout.deltaUsd : totalOpenPnlUsd;
   const displayedDeltaPct = horizonReadout ? horizonReadout.deltaPct : openPnlPct;
   const isPositive = displayedDeltaUsd >= 0;
+
+  const openPredictions = useMemo(
+    () => analytics.predictions.filter((pr) => pr.status === "open"),
+    [analytics.predictions]
+  );
+
+  const expiredPredictions = useMemo(
+    () => analytics.predictions.filter((pr) => pr.status !== "open"),
+    [analytics.predictions]
+  );
+
+  const expiredTotalLossUsd = useMemo(
+    () => expiredPredictions.reduce((sum, pr) => sum + pr.truePnlUsd, 0),
+    [expiredPredictions]
+  );
+
+  // POURQUOI: Agréger les tokens Spot identiques sur plusieurs wallets (ex: 2 wallets avec SOL)
+  // évite les doublons visuels et affiche le poids réel dans le portefeuille.
+  const aggregatedSpot = useMemo<AggregatedSpotRow[]>(() => {
+    const map = new Map<string, AggregatedSpotRow & { wallets: Set<string> }>();
+    const totalNw = Math.max(1, analytics.trueNetWorthUsd);
+
+    for (const s of snapshot.spotAssets) {
+      const key = s.mint || s.symbol.toUpperCase();
+      const existing = map.get(key);
+      if (existing) {
+        existing.amount += s.amount;
+        existing.valueUsd += s.valueUsd;
+        existing.wallets.add(s.walletAddress);
+        existing.walletCount = existing.wallets.size;
+        existing.weightPct = (existing.valueUsd / totalNw) * 100;
+      } else {
+        map.set(key, {
+          key,
+          symbol: s.symbol,
+          isStablecoin: s.isStablecoin,
+          amount: s.amount,
+          valueUsd: s.valueUsd,
+          priceUsd: s.priceUsd,
+          walletCount: 1,
+          weightPct: (s.valueUsd / totalNw) * 100,
+          wallets: new Set([s.walletAddress]),
+        });
+      }
+    }
+
+    return [...map.values()]
+      .map(({ wallets: _w, ...row }) => row)
+      .sort((a, b) => b.valueUsd - a.valueUsd);
+  }, [snapshot.spotAssets, analytics.trueNetWorthUsd]);
 
   const intelPreview = useMemo(() => {
     if (intelItems.length === 0) return [];
@@ -348,7 +411,7 @@ export function PortfolioHomeView({
           TOP BENTO ROW: HERO BALANCE + CURVE (LEFT) | OBSIDIAN METAL CARD (RIGHT)
          ==================================================================== */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Left (8 cols): Hero Wealth Card + Revolut-Grade Solar Horizon */}
+        {/* Left (8 cols): Hero Wealth Card + Solar Horizon */}
         <section className="solary-bento p-5 sm:p-6 lg:col-span-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
@@ -541,7 +604,6 @@ export function PortfolioHomeView({
               </div>
             </div>
 
-            {/* Primary Human-Readable Action */}
             {topPlan ? (
               <div className="space-y-1.5">
                 <div className="text-[11px] font-semibold text-[#93C5FD]">
@@ -572,7 +634,6 @@ export function PortfolioHomeView({
             )}
           </div>
 
-          {/* Crisp Revolut Metal Pure-White CTA Pill */}
           <div className="relative z-10 mt-6">
             {topPlan ? (
               <button
@@ -598,8 +659,7 @@ export function PortfolioHomeView({
       </div>
 
       {/* ====================================================================
-          UNIFIED KEY METRICS BAR (Compact Revolut/Mercury single Bento strip
-          so Holdings immediately surface above the fold!)
+          UNIFIED KEY METRICS BAR
          ==================================================================== */}
       {enabledKpis.length > 0 && (
         <section className="solary-bento overflow-hidden">
@@ -647,10 +707,10 @@ export function PortfolioHomeView({
       )}
 
       {/* ====================================================================
-          BOTTOM BENTO SPLIT: HOLDINGS WITH INSET HOVER (LEFT) | ALLOCATION + INTEL (RIGHT)
+          BOTTOM BENTO SPLIT: CLEAN ACTIVE HOLDINGS (LEFT) | STICKY ALLOCATION + INTEL (RIGHT)
          ==================================================================== */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        {/* Left (8 cols): Holdings List with AssetAvatars, MiniSparklines & Inset Rounded Hover */}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+        {/* Left (8 cols): Active Holdings with Official Token Logos & Real Micro-Data */}
         <section className="solary-bento overflow-hidden lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--solary-divider)] px-5 py-3.5 sm:px-6">
             <h2 className="font-display text-[15px] font-bold tracking-[-0.02em] text-[var(--solary-ink)]">
@@ -693,7 +753,7 @@ export function PortfolioHomeView({
           </div>
 
           <div className="py-1.5">
-            {/* Perps */}
+            {/* Active Perps */}
             {(filter === "all" || filter === "perps") &&
               analytics.perps.map((p) => {
                 const isLong = p.side === "LONG";
@@ -740,9 +800,15 @@ export function PortfolioHomeView({
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-4">
-                      <MiniSparkline seed={p.id} trend={pnlUp ? "up" : "down"} />
-                      <div className="text-right tabular-nums">
+                    <div className="flex shrink-0 items-center gap-5">
+                      {/* Real Entry -> Mark reference on Desktop (zero fake sparkline) */}
+                      <div className="hidden text-right text-xs text-[var(--solary-ink-3)] tabular-nums sm:block">
+                        <div>{formatPrice(p.markPrice)}</div>
+                        <div className="text-[11px]">
+                          {locale === "fr" ? "Entrée" : "Entry"} {formatPrice(p.entryPrice)}
+                        </div>
+                      </div>
+                      <div className="min-w-[84px] text-right tabular-nums">
                         <div className="font-display text-sm font-bold text-[var(--solary-ink)]">
                           {formatUsdCompact(p.equityUsd)}
                         </div>
@@ -760,10 +826,9 @@ export function PortfolioHomeView({
                 );
               })}
 
-            {/* Predictions */}
+            {/* Active Open Predictions */}
             {(filter === "all" || filter === "predictions") &&
-              analytics.predictions.map((pr) => {
-                const isExpired = pr.status !== "open";
+              openPredictions.map((pr) => {
                 const isYes = pr.outcome === "YES";
                 const pnlUp = pr.truePnlUsd >= 0;
                 const probPct = Math.round(Math.max(0, Math.min(1, pr.markPrice)) * 100);
@@ -772,47 +837,52 @@ export function PortfolioHomeView({
                     key={pr.id}
                     type="button"
                     onClick={() => onOpenPredictionDetail(pr)}
-                    className={`mx-2 flex w-[calc(100%-1rem)] items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-[var(--solary-ground)] sm:px-4 ${
-                      isExpired ? "opacity-60" : ""
-                    }`}
+                    className="mx-2 flex w-[calc(100%-1rem)] items-center justify-between gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-[var(--solary-ground)] sm:px-4"
                   >
                     <div className="flex min-w-0 flex-1 items-center gap-3.5">
                       <AssetAvatar
                         symbol="PRED"
                         kind="prediction"
+                        question={pr.question}
                         venue={pr.venue}
-                        muted={isExpired}
                       />
                       <div className="min-w-0 flex-1">
                         <div className="font-display truncate text-sm font-bold tracking-[-0.01em] text-[var(--solary-ink)]">
                           {pr.question}
                         </div>
                         <div className="mt-0.5 flex items-center gap-2 text-xs text-[var(--solary-ink-3)] tabular-nums">
-                          {isExpired ? (
-                            <span className="rounded-full bg-[var(--solary-red-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--solary-red)]">
-                              {copy.home.expired} · $0
-                            </span>
-                          ) : (
-                            <>
-                              <span
-                                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                                  isYes
-                                    ? "bg-[var(--solary-green-soft)] text-[var(--solary-green)]"
-                                    : "bg-[var(--solary-red-soft)] text-[var(--solary-red)]"
-                                }`}
-                              >
-                                {pr.outcome} {probPct}%
-                              </span>
-                              <span>{formatShortDate(pr.resolutionDateIso)}</span>
-                            </>
-                          )}
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                              isYes
+                                ? "bg-[var(--solary-green-soft)] text-[var(--solary-green)]"
+                                : "bg-[var(--solary-red-soft)] text-[var(--solary-red)]"
+                            }`}
+                          >
+                            {pr.outcome} {probPct}%
+                          </span>
+                          <span>{formatShortDate(pr.resolutionDateIso)}</span>
                         </div>
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-4">
-                      {!isExpired && <MiniSparkline seed={pr.id} trend={pnlUp ? "up" : "down"} />}
-                      <div className="text-right tabular-nums">
+                    <div className="flex shrink-0 items-center gap-5">
+                      {/* Real On-Chain Implied Odds Bar on Desktop */}
+                      <div className="hidden w-16 flex-col items-end gap-1 sm:flex">
+                        <span className="text-[11px] font-medium text-[var(--solary-ink-3)] tabular-nums">
+                          {probPct}% odds
+                        </span>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--solary-soft)]">
+                          <div
+                            className={`h-full rounded-full ${
+                              isYes
+                                ? "bg-[var(--solary-green-vivid)]"
+                                : "bg-[var(--solary-red-vivid)]"
+                            }`}
+                            style={{ width: `${Math.max(8, probPct)}%` }}
+                          />
+                        </div>
+                      </div>
+                      <div className="min-w-[84px] text-right tabular-nums">
                         <div className="font-display text-sm font-bold text-[var(--solary-ink)]">
                           {formatUsdCompact(pr.markValueUsd)}
                         </div>
@@ -830,18 +900,25 @@ export function PortfolioHomeView({
                 );
               })}
 
-            {/* Spot & Cash */}
+            {/* Aggregated Spot & Cash (Zero duplicate wallets, real portfolio weight %) */}
             {(filter === "all" || filter === "spot") &&
-              snapshot.spotAssets.map((s) => (
+              aggregatedSpot.map((s) => (
                 <div
-                  key={`${s.walletAddress}-${s.mint}`}
+                  key={s.key}
                   className="mx-2 flex items-center justify-between gap-3 rounded-2xl px-3 py-3 sm:px-4"
                 >
                   <div className="flex min-w-0 items-center gap-3.5">
                     <AssetAvatar symbol={s.symbol} kind="spot" />
                     <div className="min-w-0">
-                      <div className="font-display text-sm font-bold tracking-[-0.01em] text-[var(--solary-ink)]">
-                        {s.symbol}
+                      <div className="flex items-center gap-2">
+                        <span className="font-display text-sm font-bold tracking-[-0.01em] text-[var(--solary-ink)]">
+                          {s.symbol}
+                        </span>
+                        {s.walletCount > 1 && (
+                          <span className="rounded-full bg-[var(--solary-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--solary-ink-3)]">
+                            {s.walletCount} wallets
+                          </span>
+                        )}
                       </div>
                       <div className="text-xs text-[var(--solary-ink-3)] tabular-nums">
                         {s.isStablecoin ? copy.home.freeCash : copy.home.spotToken} ·{" "}
@@ -849,12 +926,12 @@ export function PortfolioHomeView({
                       </div>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-4">
-                    <MiniSparkline
-                      seed={`${s.symbol}-${s.mint}`}
-                      trend={s.isStablecoin ? "flat" : "up"}
-                    />
-                    <div className="text-right tabular-nums">
+                  <div className="flex shrink-0 items-center gap-5">
+                    {/* Real Portfolio Allocation Share on Desktop (zero fake sparkline on stablecoins!) */}
+                    <span className="hidden rounded-full bg-[var(--solary-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--solary-ink-2)] tabular-nums sm:inline">
+                      {s.weightPct >= 0.1 ? `${s.weightPct.toFixed(1)}%` : "<0.1%"}
+                    </span>
+                    <div className="min-w-[84px] text-right tabular-nums">
                       <div className="font-display text-sm font-bold text-[var(--solary-ink)]">
                         {formatUsdCompact(s.valueUsd)}
                       </div>
@@ -867,9 +944,85 @@ export function PortfolioHomeView({
                 </div>
               ))}
 
+            {/* Collapsible Expired $0.00 Tickets Drawer Row (eliminates vertical wall of dead bets!) */}
+            {(filter === "all" || filter === "predictions") && expiredPredictions.length > 0 && (
+              <div className="mt-1 border-t border-[var(--solary-divider)] pt-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowExpired((prev) => !prev)}
+                  className="mx-2 flex w-[calc(100%-1rem)] items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-left text-xs text-[var(--solary-ink-2)] transition-colors hover:bg-[var(--solary-ground)] sm:px-4"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-[var(--solary-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--solary-ink-2)] tabular-nums">
+                      {expiredPredictions.length}
+                    </span>
+                    <span className="font-medium">
+                      {locale === "fr"
+                        ? `position${expiredPredictions.length > 1 ? "s" : ""} expirée${expiredPredictions.length > 1 ? "s" : ""} (incluses dans le PnL)`
+                        : `expired position${expiredPredictions.length > 1 ? "s" : ""} (included in True PnL)`}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 tabular-nums">
+                    <span className="font-semibold text-[var(--solary-red)]">
+                      {formatUsdCompact(expiredTotalLossUsd, true)}
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 text-[var(--solary-ink-3)] transition-transform ${
+                        showExpired ? "rotate-180" : ""
+                      }`}
+                    />
+                  </div>
+                </button>
+
+                {showExpired && (
+                  <div className="mt-1 space-y-0.5 pb-1">
+                    {expiredPredictions.map((pr) => (
+                      <button
+                        key={pr.id}
+                        type="button"
+                        onClick={() => onOpenPredictionDetail(pr)}
+                        className="mx-2 flex w-[calc(100%-1rem)] items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-left opacity-70 transition-colors hover:bg-[var(--solary-ground)] hover:opacity-100 sm:px-4"
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <AssetAvatar
+                            symbol="PRED"
+                            kind="prediction"
+                            question={pr.question}
+                            venue={pr.venue}
+                            muted
+                            size="sm"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-xs font-semibold text-[var(--solary-ink)]">
+                              {pr.question}
+                            </div>
+                            <span className="mt-0.5 inline-block rounded-full bg-[var(--solary-red-soft)] px-2 py-0.2 text-[10px] font-semibold text-[var(--solary-red)]">
+                              {copy.home.expired} · $0
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-3 tabular-nums">
+                          <div className="text-right">
+                            <div className="text-xs font-semibold text-[var(--solary-ink-2)]">
+                              $0.00
+                            </div>
+                            <div className="text-[11px] font-medium text-[var(--solary-red)]">
+                              {formatUsdCompact(pr.truePnlUsd, true)}
+                            </div>
+                          </div>
+                          <ChevronRight className="h-3.5 w-3.5 text-[var(--solary-ink-3)]" />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             {analytics.perps.length === 0 &&
               analytics.predictions.length === 0 &&
-              snapshot.spotAssets.length === 0 && (
+              aggregatedSpot.length === 0 && (
                 <div className="px-6 py-12 text-center text-xs text-[var(--solary-ink-3)]">
                   {copy.home.noPositions}
                 </div>
@@ -877,8 +1030,8 @@ export function PortfolioHomeView({
           </div>
         </section>
 
-        {/* Right (4 cols): Allocation Donut Card + Live Market Intel Card */}
-        <div className="space-y-4 lg:col-span-4">
+        {/* Right (4 cols): Sticky Allocation Donut Card + Live Market Intel Card */}
+        <div className="space-y-4 lg:sticky lg:top-20 lg:col-span-4">
           <section className="solary-bento p-5">
             <div className="mb-4 flex items-center justify-between">
               <h2 className="font-display text-[15px] font-bold tracking-[-0.02em] text-[var(--solary-ink)]">

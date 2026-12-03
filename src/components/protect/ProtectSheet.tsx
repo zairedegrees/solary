@@ -557,7 +557,7 @@ export function ProtectSheet({
 
             {/* Switch between contextual remedies if multiple */}
             {plans.length > 1 && (
-              <div className="flex gap-1.5 overflow-x-auto pb-1">
+              <div className="flex flex-wrap gap-1.5">
                 {plans.map((item, i) => (
                   <button
                     key={item.id}

@@ -444,7 +444,13 @@ export function SimulateView({
               {openPredictions.map((pr) => (
                 <div key={pr.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
                   <div className="flex min-w-0 items-center gap-3">
-                    <AssetAvatar symbol="PRED" kind="prediction" venue={pr.venue} size="sm" />
+                    <AssetAvatar
+                      symbol="PRED"
+                      kind="prediction"
+                      question={pr.question}
+                      venue={pr.venue}
+                      size="sm"
+                    />
                     <div className="min-w-0">
                       <div className="truncate font-semibold text-[var(--solary-ink)]">
                         {pr.question}

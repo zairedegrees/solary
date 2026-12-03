@@ -291,6 +291,7 @@ export function PositionDetailSheet({
                         <AssetAvatar
                           symbol="PRED"
                           kind="prediction"
+                          question={pr.question}
                           venue={pr.venue}
                           muted={!isOpen}
                         />
