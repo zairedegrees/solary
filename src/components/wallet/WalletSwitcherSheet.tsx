@@ -40,11 +40,14 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
   const [pendingWallet, setPendingWallet] = useState<WalletName | null>(null);
 
   // POURQUOI: select() ne met à jour le wallet qu'au rendu suivant ; connect() doit attendre ce rendu.
+  // connect() rend aussi la main sans rien faire si une connexion est déjà en cours : seul
+  // adapter.connected prouve que le wallet est connecté.
   useEffect(() => {
     if (!pendingWallet || wallet?.adapter.name !== pendingWallet) return;
     setPendingWallet(null);
     connect()
       .then(() => {
+        if (!wallet.adapter.connected) return;
         useConnectedWallet();
         onClose();
       })

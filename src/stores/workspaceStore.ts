@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import type { AppLocale, AppTheme } from "@/lib/i18n";
+import { getCopy, type AppLocale, type AppTheme } from "@/lib/i18n";
 import { createPresetWorkspace, DEFAULT_HEDGE_RULES } from "@/lib/quant";
 import type { HedgeRuleId, KpiId, SmartPresetId, WorkspaceConfig } from "@/types/portfolio";
 
@@ -191,6 +191,8 @@ export const useWorkspaceStore = create<WorkspaceState>()(
     {
       name: "solary-workspace-v1",
       partialize: (state) => ({
+        walletMode: state.walletMode,
+        activeDemoPreset: state.activeDemoPreset,
         watchWallets: state.watchWallets,
         config: state.config,
         hasManualConfig: state.hasManualConfig,
@@ -199,26 +201,45 @@ export const useWorkspaceStore = create<WorkspaceState>()(
       }),
       // POURQUOI: Fusion défensive lors de la réhydratation localStorage afin que l'ajout
       // de nouvelles règles (ex: varCapGuard) ou préférences (theme/locale) ne casse jamais un profil existant.
+      // Chaque champ est revalidé : un KPI renommé ou une valeur corrompue retombe sur le défaut au lieu de planter l'app.
       merge: (persistedState, currentState) => {
         const persisted = (persistedState ?? {}) as Partial<WorkspaceState>;
-        const mergedRules = {
-          ...DEFAULT_HEDGE_RULES,
-          ...(persisted.config?.hedgeRules ?? {}),
-        };
-        const mergedConfig: WorkspaceConfig = persisted.config
-          ? !persisted.hasManualConfig && persisted.config.activePreset !== "custom"
-            ? createPresetWorkspace(persisted.config.activePreset)
-            : {
-                ...currentState.config,
-                ...persisted.config,
-                hedgeRules: mergedRules,
-              }
-          : currentState.config;
+        const watchWallets = Array.isArray(persisted.watchWallets)
+          ? persisted.watchWallets.filter((w): w is string => typeof w === "string").slice(0, 5)
+          : [];
+        const knownKpis = getCopy("en").kpi;
+        const isPreset = (p: unknown): p is Exclude<SmartPresetId, "custom"> =>
+          p === "wealth" || p === "perp" || p === "prediction";
+        const config = persisted.config;
+        const hasManualConfig = persisted.hasManualConfig === true;
+        const mergedConfig: WorkspaceConfig =
+          config && !hasManualConfig && config.activePreset !== "custom"
+            ? isPreset(config.activePreset)
+              ? createPresetWorkspace(config.activePreset)
+              : currentState.config
+            : config && Array.isArray(config.enabledKpis)
+              ? {
+                  activePreset: isPreset(config.activePreset) ? config.activePreset : "custom",
+                  enabledKpis: config.enabledKpis.filter((id) => Object.hasOwn(knownKpis, id)),
+                  hedgeRules: { ...DEFAULT_HEDGE_RULES, ...config.hedgeRules },
+                }
+              : currentState.config;
+        const walletMode: WalletSourceMode =
+          persisted.walletMode === "showcase" ||
+          (persisted.walletMode === "watch" && watchWallets.length > 0)
+            ? persisted.walletMode
+            : "preset";
 
         return {
           ...currentState,
-          ...persisted,
+          walletMode,
+          activeDemoPreset:
+            persisted.activeDemoPreset === "perp" || persisted.activeDemoPreset === "prediction"
+              ? persisted.activeDemoPreset
+              : "hybrid",
+          watchWallets,
           config: mergedConfig,
+          hasManualConfig,
           theme: persisted.theme === "dark" ? "dark" : "light",
           locale: persisted.locale === "fr" ? "fr" : "en",
         };

@@ -16,6 +16,7 @@ import { WalletSwitcherSheet } from "@/components/wallet/WalletSwitcherSheet";
 import { useHedgeExecution } from "@/hooks/useHedgeExecution";
 import { useIntelFeed } from "@/hooks/useIntelFeed";
 import { usePortfolioData } from "@/hooks/usePortfolioData";
+import { getCopy } from "@/lib/i18n";
 import { getPositionContextualRemedies, type DetailedHedgePlan } from "@/lib/quant";
 import { LIVE_DEMO_PRESETS } from "@/services/solana/constants";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
@@ -154,6 +155,23 @@ export function SolaryApp() {
             locale={locale}
             onRefresh={() => void intelQuery.refetch()}
           />
+        ) : error && !snapshot ? (
+          <div
+            role="alert"
+            className="solary-card flex flex-col items-center gap-3 px-6 py-10 text-center"
+          >
+            <p className="text-sm font-semibold text-[var(--solary-ink)]">
+              {getCopy(locale).home.loadError}
+            </p>
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              disabled={isFetching}
+              className="solary-press rounded-full bg-[var(--solary-ink)] px-4 py-2 text-xs font-semibold text-[var(--solary-on-ink)] hover:opacity-90 disabled:opacity-60"
+            >
+              {getCopy(locale).home.retry}
+            </button>
+          </div>
         ) : isLoading || !analytics || !snapshot ? (
           <div className="space-y-5">
             <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">

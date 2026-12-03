@@ -55,6 +55,8 @@ export interface SolaryCopy {
     maxNet: string;
     freeCash: string;
     spotToken: string;
+    loadError: string;
+    retry: string;
   };
   kpi: {
     var95: { label: string; desc: string };
@@ -236,6 +238,8 @@ const EN_COPY: SolaryCopy = {
     maxNet: "Max net",
     freeCash: "Free cash",
     spotToken: "Spot token",
+    loadError: "We couldn't load this portfolio.",
+    retry: "Retry",
   },
   kpi: {
     var95: {
@@ -488,6 +492,8 @@ const FR_COPY: SolaryCopy = {
     maxNet: "Gain net max",
     freeCash: "Cash dispo",
     spotToken: "Token Spot",
+    loadError: "Impossible de charger ce portefeuille.",
+    retry: "Réessayer",
   },
   kpi: {
     var95: {

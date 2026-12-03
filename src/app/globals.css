@@ -18,7 +18,7 @@
   --solary-ink: #0f172a;
   --solary-on-ink: #ffffff;
   --solary-ink-2: #475569;
-  --solary-ink-3: #94a3b8;
+  --solary-ink-3: #5f6b7f;
   --solary-brand-bg: #0f172a;
 
   /* Signature FinTech Cobalt Blue — zero chromatic clash with Trading Emerald / Coral Red */
@@ -28,12 +28,12 @@
   --solary-accent-soft: rgba(37, 99, 235, 0.09);
 
   /* Trading Emerald — profit, bullish odds, safe buffers */
-  --solary-green: #059669;
+  --solary-green: #047857;
   --solary-green-vivid: #10b981;
   --solary-green-soft: rgba(16, 185, 129, 0.11);
 
   /* Trading Coral Red — losses, liquidation danger, 5% VaR tail */
-  --solary-red: #dc2626;
+  --solary-red: #c81e1e;
   --solary-red-vivid: #ef4444;
   --solary-red-soft: rgba(239, 68, 68, 0.1);
 

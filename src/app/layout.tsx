@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { DM_Sans, JetBrains_Mono } from "next/font/google";
 import localFont from "next/font/local";
 
 import { SolaryProviders } from "@/components/providers/SolaryProviders";
@@ -16,16 +15,20 @@ const satoshi = localFont({
   display: "swap",
 });
 
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+// POURQUOI: auto-hébergées (OFL, ./fonts/OFL-*.txt) pour que le build ne dépende plus de Google Fonts ;
+// DM Sans figée à opsz 9 et JetBrains Mono réduite au latin, comme les fichiers que servait Google.
+const dmSans = localFont({
+  src: "./fonts/DMSans-Variable.woff2",
+  weight: "100 1000",
+  style: "normal",
   variable: "--font-solary-sans",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
+const jetbrainsMono = localFont({
+  src: "./fonts/JetBrainsMono-Variable.woff2",
+  weight: "100 800",
+  style: "normal",
   variable: "--font-solary-mono",
   display: "swap",
 });

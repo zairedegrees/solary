@@ -1,5 +1,6 @@
 "use client";
 
+import { useLayoutEffect } from "react";
 import { Drawer } from "vaul";
 
 interface SolaryDrawerProps {
@@ -29,6 +30,14 @@ export function SolaryDrawer({
   maxWidthClass = "md:max-w-lg",
   children,
 }: SolaryDrawerProps) {
+  // POURQUOI: sans Drawer.Trigger, Radix ne sait pas à qui rendre le focus ; on mémorise
+  // l'élément actif avant que le focus n'entre dans le tiroir et on le lui rend à la fermeture.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const trigger = document.activeElement as HTMLElement | null;
+    return () => trigger?.focus();
+  }, [open]);
+
   if (!open) return null;
 
   // POURQUOI: Vaul s'appuie sur `window.matchMedia` dans ses hooks de scroll/viewport ;
@@ -63,6 +72,7 @@ export function SolaryDrawer({
       dismissible
       noBodyStyles
       repositionInputs={false}
+      autoFocus
     >
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs" />
@@ -70,6 +80,7 @@ export function SolaryDrawer({
             pour que le translate3d natif de Vaul n'entre jamais en conflit avec le centrage desktop. */}
         <Drawer.Content
           aria-label={title}
+          aria-modal="true"
           className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center outline-none md:items-center md:p-4"
         >
           <div

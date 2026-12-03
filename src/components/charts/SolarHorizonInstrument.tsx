@@ -390,6 +390,22 @@ export function SolarHorizonInstrument({
 
       {/* Smooth Revolut-Grade Gradient Area Curve + Floating Pill Tooltip */}
       <div className="relative mt-2.5 select-none touch-pan-y">
+        <input
+          type="range"
+          min={MIN_SHOCK}
+          max={MAX_SHOCK}
+          step={1}
+          value={activeShock}
+          onChange={(e) => {
+            const shock = Number(e.target.value);
+            setHoverShock(null);
+            setLockedShock(shock === 0 ? null : shock);
+            emitReadout(shock === 0 ? null : shock, showProtected);
+          }}
+          aria-label={heading}
+          aria-valuetext={`${effectiveScope} ${formatSignedPct(activeShock, 0)} · ${formatUsdCompact(activeNw)}`}
+          className="peer sr-only"
+        />
         {isScrubbing && (
           <div
             style={{ left: `${tooltipLeftPct}%` }}
@@ -406,7 +422,7 @@ export function SolarHorizonInstrument({
         <svg
           ref={svgRef}
           viewBox={`0 0 ${geometry.w} ${geometry.h}`}
-          className="block aspect-[640/168] max-h-[176px] min-h-[120px] w-full cursor-ew-resize"
+          className="block aspect-[640/168] max-h-[176px] min-h-[120px] w-full cursor-ew-resize rounded-lg peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[var(--solary-accent)]"
           onPointerMove={handlePointerMove}
           onPointerDown={handlePointerDown}
           onPointerLeave={handlePointerLeave}

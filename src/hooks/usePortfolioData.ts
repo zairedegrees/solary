@@ -12,9 +12,10 @@ import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 async function fetchPortfolioApi(url: string): Promise<AggregatedPortfolioResponse> {
   const res = await fetch(url);
-  const body = (await res.json()) as AggregatedPortfolioResponse & { error?: string };
-  if (!res.ok) {
-    throw new Error(body.error || `Portfolio API error (${res.status})`);
+  const body = (await res.json().catch(() => null)) as
+    (AggregatedPortfolioResponse & { error?: string }) | null;
+  if (!res.ok || !body) {
+    throw new Error(body?.error || `Portfolio API error (${res.status})`);
   }
   return body;
 }
