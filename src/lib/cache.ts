@@ -14,8 +14,16 @@ export class TtlCache<T> {
 
   /**
    * @param defaultTtlMs - Default time-to-live for cached values in milliseconds.
+   * @param maxEntries - Upper bound on stored entries; the oldest are evicted first.
    */
-  constructor(private readonly defaultTtlMs: number) {}
+  constructor(
+    private readonly defaultTtlMs: number,
+    private readonly maxEntries = 500
+  ) {}
+
+  get size(): number {
+    return this.store.size;
+  }
 
   /**
    * Returns a cached value if fresh, otherwise deduplicates concurrent `loader` calls
@@ -42,7 +50,13 @@ export class TtlCache<T> {
 
     const promise = loader()
       .then((value) => {
-        this.store.set(key, { value, expiresAt: Date.now() + ttlMs });
+        const storedAt = Date.now();
+        this.store.delete(key);
+        for (const [oldKey, entry] of this.store) {
+          if (entry.expiresAt > storedAt && this.store.size < this.maxEntries) break;
+          this.store.delete(oldKey);
+        }
+        this.store.set(key, { value, expiresAt: storedAt + ttlMs });
         this.inFlight.delete(key);
         return value;
       })

@@ -16,10 +16,9 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const presetParam = searchParams.get("preset");
     const walletsParam = searchParams.get("wallets");
-    const demoFlag = searchParams.get("demo") === "true";
 
     let rawWallets: string[] = [];
-    let isDemo = demoFlag;
+    let isDemo = false;
 
     if (presetParam) {
       const preset = LIVE_DEMO_PRESETS.find((p) => p.id === presetParam);

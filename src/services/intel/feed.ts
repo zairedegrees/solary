@@ -26,6 +26,7 @@ interface CachedNewsBatch {
 
 const NEWS_CACHE = new TtlCache<CachedNewsBatch>(5 * 60 * 1000);
 const NEWS_FETCH_TIMEOUT_MS = 4_000;
+const NEWS_MAX_BYTES = 512 * 1024;
 
 const ASSET_KEYWORD_PATTERNS: Array<{ asset: string; regex: RegExp }> = [
   { asset: "SOL", regex: /\b(solana|sol|jitosol|msol|jupiter|jup|phoenix|solflare|phantom)\b/i },
@@ -43,7 +44,7 @@ const BEARISH_REGEX =
 
 function decodeHtmlEntities(input: string): string {
   return input
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/<!\[CDATA\[|\]\]>/g, "")
     .replace(/&amp;/g, "&")
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
@@ -57,7 +58,7 @@ function decodeHtmlEntities(input: string): string {
 
 function stripHtml(input: string): string {
   return decodeHtmlEntities(input)
-    .replace(/<[^>]+>/g, " ")
+    .replace(/<[^<>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -102,9 +103,40 @@ function inferHeadlineImpact(text: string): IntelImpact {
 }
 
 function extractXmlTag(block: string, tag: string): string {
-  const regex = new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tag}>`, "i");
-  const match = block.match(regex);
-  return match?.[1] ?? "";
+  // POURQUOI: Une recherche d'ouverture puis une de fermeture : linéaire sur des balises non fermées.
+  const open = new RegExp(`<${tag}(?:\\s[^<>]*)?>`, "i").exec(block);
+  if (!open) return "";
+  const start = open.index + open[0].length;
+  const end = block.slice(start).search(new RegExp(`<\\/${tag}>`, "i"));
+  return end === -1 ? "" : block.slice(start, start + end);
+}
+
+function extractItemBlocks(xml: string, maxItems: number): string[] {
+  const blocks: string[] = [];
+  const openItem = /<item\b/gi;
+  const closeItem = /<\/item>/gi;
+  for (let open = openItem.exec(xml); open && blocks.length < maxItems; open = openItem.exec(xml)) {
+    closeItem.lastIndex = openItem.lastIndex;
+    if (!closeItem.exec(xml)) break;
+    blocks.push(xml.slice(open.index, closeItem.lastIndex));
+    openItem.lastIndex = closeItem.lastIndex;
+  }
+  return blocks;
+}
+
+async function readCappedText(response: Response, maxBytes: number): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const decoder = new TextDecoder();
+  let text = "";
+  for (let bytes = 0; bytes < maxBytes;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    bytes += value.byteLength;
+    text += decoder.decode(value, { stream: true });
+  }
+  reader.cancel().catch(() => undefined);
+  return text;
 }
 
 /**
@@ -123,9 +155,7 @@ export function parseRssXml(
   // POURQUOI: Parser RSS sans dépendance externe pour garder un bundle edge/serverless
   // minimal, avec nettoyage HTML strict et validation https:// des liens sortants.
   const items: Omit<IntelItem, "matchesPortfolio">[] = [];
-  const itemMatches = xml.match(/<item\b[\s\S]*?<\/item>/gi) ?? [];
-
-  for (const block of itemMatches.slice(0, maxItems)) {
+  for (const block of extractItemBlocks(xml, maxItems)) {
     const title = stripHtml(extractXmlTag(block, "title"));
     if (!title || title.length < 12) continue;
 
@@ -310,7 +340,7 @@ async function fetchLiveCryptoNews(): Promise<CachedNewsBatch> {
         if (!response.ok) {
           throw new Error(`${source.name} RSS returned HTTP ${response.status}`);
         }
-        const xml = await response.text();
+        const xml = await readCappedText(response, NEWS_MAX_BYTES);
         return { source: source.name, parsed: parseRssXml(xml, source.name, 7) };
       })
     );

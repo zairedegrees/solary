@@ -132,8 +132,20 @@ export function sanitizeReturnPath(rawNext: string | null | undefined): string {
     return "/";
   }
   const trimmed = rawNext.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/unlock")) {
+  if (!trimmed.startsWith("/")) {
     return "/";
   }
-  return trimmed;
+  // POURQUOI: Les navigateurs lisent "\" comme "/" et ignorent tab/CR/LF : on résout comme eux.
+  const base = new URL("https://solary.invalid");
+  let url: URL;
+  try {
+    url = new URL(trimmed, base);
+  } catch {
+    return "/";
+  }
+  const path = `${url.pathname}${url.search}${url.hash}`;
+  if (url.origin !== base.origin || path.startsWith("//") || url.pathname.startsWith("/unlock")) {
+    return "/";
+  }
+  return path;
 }
