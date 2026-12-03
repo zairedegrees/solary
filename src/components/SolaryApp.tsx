@@ -181,6 +181,7 @@ export function SolaryApp() {
             }
             onOpenProtect={handleOpenProtect}
             onGoToPlaybook={() => setActiveTab("playbook")}
+            onGoToSimulate={() => setActiveTab("simulate")}
             onGoToIntel={() => setActiveTab("intel")}
           />
         ) : (
@@ -199,6 +200,7 @@ export function SolaryApp() {
       <PositionDetailSheet
         selected={selectedPosition}
         contextualRemedies={contextualRemedies}
+        locale={locale}
         onClose={() => setSelectedPosition(null)}
         onOpenProtect={handleOpenProtect}
       />

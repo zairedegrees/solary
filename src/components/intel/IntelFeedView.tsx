@@ -107,12 +107,13 @@ export function IntelFeedView({
   return (
     <div className="space-y-5">
       {/* Header & Active Holdings Strip */}
-      <section className="rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)] p-5">
+      <section className="solary-hero-card rounded-[28px] p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-1">
             <div className="flex items-center gap-2">
+              <span className="solary-live-dot h-2 w-2 rounded-full bg-[var(--solary-amber-vivid)]" />
               <Radio className="h-4 w-4 text-[var(--solary-amber-vivid)]" />
-              <h1 className="text-lg font-bold tracking-tight">{copy.intel.heading}</h1>
+              <h1 className="text-lg font-extrabold tracking-tight">{copy.intel.heading}</h1>
             </div>
             <p className="max-w-2xl text-xs leading-relaxed text-[var(--solary-ink-2)]">
               {copy.intel.subtitle}
@@ -123,7 +124,7 @@ export function IntelFeedView({
             type="button"
             onClick={onRefresh}
             disabled={isFetching}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--solary-border)] bg-[var(--solary-ground)] px-3 py-1.5 text-xs font-semibold text-[var(--solary-ink)] transition-colors hover:bg-[var(--solary-soft)] disabled:opacity-50"
+            className="solary-press inline-flex items-center gap-1.5 rounded-full border border-[var(--solary-border)] bg-[var(--solary-ground)] px-3 py-1.5 text-xs font-semibold text-[var(--solary-ink)] hover:bg-[var(--solary-soft)] disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
             <span>{locale === "fr" ? "Actualiser" : "Refresh"}</span>
@@ -201,7 +202,7 @@ export function IntelFeedView({
           {visibleItems.map((item) => (
             <article
               key={item.id}
-              className="flex flex-col justify-between rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)] p-4 transition-colors hover:border-[var(--solary-ink-3)]/40"
+              className="solary-card flex flex-col justify-between rounded-3xl p-4 transition-colors hover:border-[var(--solary-ink-3)]/45"
             >
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2">

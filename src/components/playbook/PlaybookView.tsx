@@ -158,7 +158,7 @@ export function PlaybookView({ recommendations, recommendedPreset }: PlaybookVie
       {/* Two-column layout on Desktop */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left: Modular KPIs (11 metrics incl. 24h 95% VaR) */}
-        <section className="rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)] lg:col-span-6">
+        <section className="solary-card rounded-3xl lg:col-span-6">
           <div className="flex items-center justify-between border-b border-[var(--solary-divider)] px-5 py-4">
             <div>
               <h2 className="text-sm font-semibold">{copy.playbook.kpisTitle}</h2>
@@ -198,7 +198,7 @@ export function PlaybookView({ recommendations, recommendedPreset }: PlaybookVie
         </section>
 
         {/* Right: Modular Hedge Rules (6 guardrails incl. VaR Cap) */}
-        <section className="rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)] lg:col-span-6">
+        <section className="solary-card rounded-3xl lg:col-span-6">
           <div className="flex items-center justify-between border-b border-[var(--solary-divider)] px-5 py-4">
             <div>
               <h2 className="text-sm font-semibold">{copy.playbook.rulesTitle}</h2>

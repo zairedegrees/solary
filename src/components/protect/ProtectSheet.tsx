@@ -1,6 +1,16 @@
 "use client";
 
-import { ArrowRight, CheckCircle2, ExternalLink, Shield, Share2, Wallet, X } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  Copy,
+  ExternalLink,
+  Share2,
+  Shield,
+  Wallet,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { formatUsdCompact, formatUsdExact } from "@/lib/format";
@@ -137,11 +147,13 @@ export function ProtectSheet({
   const [submitting, setSubmitting] = useState(false);
   const [execError, setExecError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<ExecutionReceipt | null>(null);
+  const [copiedReceipt, setCopiedReceipt] = useState(false);
 
   useEffect(() => {
     setSelectedIdx(initialIndex);
     setReceipt(null);
     setExecError(null);
+    setCopiedReceipt(false);
   }, [initialIndex, plans]);
 
   const plan = plans[selectedIdx] ?? plans[0] ?? null;
@@ -219,21 +231,31 @@ export function ProtectSheet({
     const min = Math.min(...all);
     const max = Math.max(...all);
     const span = max - min || 1;
-    const toPath = (selector: (c: CurveComparisonPoint) => number) =>
-      curvePoints
-        .map((c, i) => {
-          const x = padX + (i / (curvePoints.length - 1)) * (w - padX * 2);
-          const y = h - padY - ((selector(c) - min) / span) * (h - padY * 2);
-          return `${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`;
-        })
+    const toCoords = (selector: (c: CurveComparisonPoint) => number) =>
+      curvePoints.map((c, i) => ({
+        x: padX + (i / (curvePoints.length - 1)) * (w - padX * 2),
+        y: h - padY - ((selector(c) - min) / span) * (h - padY * 2),
+      }));
+
+    const beforeCoords = toCoords((c) => c.beforeNetWorthUsd);
+    const afterCoords = toCoords((c) => c.afterNetWorthUsd);
+    const toPath = (coords: Array<{ x: number; y: number }>) =>
+      coords
+        .map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`)
         .join(" ");
+
+    // Filled polygon between Before & After curves to visually highlight risk delta
+    const bandPolygon = `${toPath(afterCoords)} ${[...beforeCoords]
+      .reverse()
+      .map((pt) => `L${pt.x.toFixed(1)},${pt.y.toFixed(1)}`)
+      .join(" ")} Z`;
 
     const m20 = curvePoints.find((c) => c.shockPct === -20);
     const p20 = curvePoints.find((c) => c.shockPct === 20);
 
     return (
-      <div className="space-y-2 rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)] p-3.5">
-        <div className="flex items-center justify-between text-[11px] font-medium">
+      <div className="space-y-2.5 rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)] p-3.5">
+        <div className="flex items-center justify-between text-[11px] font-semibold">
           <span className="text-[var(--solary-ink-2)]">
             Net Worth impact ({plan.targetAsset} -30% to +20%)
           </span>
@@ -242,34 +264,35 @@ export function ProtectSheet({
             <span className="text-[var(--solary-green)]">— After</span>
           </div>
         </div>
-        <svg viewBox={`0 0 ${w} ${h}`} className="h-[108px] w-full">
+        <svg viewBox={`0 0 ${w} ${h}`} className="h-[112px] w-full">
+          <path d={bandPolygon} fill="var(--solary-green-vivid)" fillOpacity="0.14" />
           <path
-            d={toPath((c) => c.beforeNetWorthUsd)}
+            d={toPath(beforeCoords)}
             fill="none"
-            stroke="#E5322D"
+            stroke="var(--solary-red-vivid)"
             strokeWidth="2"
             strokeDasharray="4 4"
             strokeLinecap="round"
           />
           <path
-            d={toPath((c) => c.afterNetWorthUsd)}
+            d={toPath(afterCoords)}
             fill="none"
-            stroke="#00A854"
-            strokeWidth="2.5"
+            stroke="var(--solary-green-vivid)"
+            strokeWidth="2.6"
             strokeLinecap="round"
           />
-          <text x={padX} y={h - 1} fontSize="10" fill="#8E919B">
+          <text x={padX} y={h - 1} fontSize="10" fill="var(--solary-ink-3)">
             -30%
           </text>
-          <text x={w / 2 - 10} y={h - 1} fontSize="10" fill="#8E919B">
+          <text x={w / 2 - 10} y={h - 1} fontSize="10" fill="var(--solary-ink-3)">
             0%
           </text>
-          <text x={w - 30} y={h - 1} fontSize="10" fill="#8E919B">
+          <text x={w - 30} y={h - 1} fontSize="10" fill="var(--solary-ink-3)">
             +20%
           </text>
         </svg>
         {m20 && p20 && (
-          <div className="flex justify-between text-[11px] text-[var(--solary-ink-2)] tabular-nums">
+          <div className="font-mono-num flex justify-between text-[11px] text-[var(--solary-ink-2)]">
             <span>
               At -20%: {formatUsdCompact(m20.beforeNetWorthUsd)} →{" "}
               <strong className="text-[var(--solary-green)]">
@@ -278,7 +301,9 @@ export function ProtectSheet({
             </span>
             <span>
               At +20%: {formatUsdCompact(p20.beforeNetWorthUsd)} →{" "}
-              <strong>{formatUsdCompact(p20.afterNetWorthUsd)}</strong>
+              <strong className="text-[var(--solary-ink)]">
+                {formatUsdCompact(p20.afterNetWorthUsd)}
+              </strong>
             </span>
           </div>
         )}
@@ -286,15 +311,28 @@ export function ProtectSheet({
     );
   })();
 
+  const shareSummaryText = receipt
+    ? `Just audited & hedged my Solana Perps & Prediction Markets risk with @Solary — ${receipt.plan.title} via ${venueLabel} (offset +${formatUsdCompact(receipt.plan.projectedProtectionUsd)}). Non-custodial on Solana + OrbitFlare.`
+    : "";
+
   const shareTweetUrl = receipt
-    ? `https://x.com/intent/tweet?text=${encodeURIComponent(
-        `Just audited my Solana Perps & Prediction Markets risk with @Solary — ${receipt.plan.title} via ${venueLabel}. Built on Solana with OrbitFlare.`
-      )}`
+    ? `https://x.com/intent/tweet?text=${encodeURIComponent(shareSummaryText)}`
     : "#";
+
+  const handleCopySummary = async () => {
+    if (!shareSummaryText || typeof navigator === "undefined" || !navigator.clipboard) return;
+    try {
+      await navigator.clipboard.writeText(shareSummaryText);
+      setCopiedReceipt(true);
+      setTimeout(() => setCopiedReceipt(false), 2000);
+    } catch {
+      // Clipboard API unavailable in restricted contexts; ignore gracefully
+    }
+  };
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 backdrop-blur-[2px] lg:items-center lg:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/55 backdrop-blur-xs lg:items-center lg:p-4"
       onClick={onClose}
     >
       <div
@@ -302,73 +340,128 @@ export function ProtectSheet({
         aria-modal="true"
         aria-label="Protect portfolio"
         onClick={(e) => e.stopPropagation()}
-        className="solary-sheet-in max-h-[90vh] w-full overflow-y-auto rounded-t-[26px] border-t border-[var(--solary-border)] bg-[var(--solary-surface)] px-5 pt-3 pb-7 lg:max-w-lg lg:rounded-3xl lg:border"
+        className="solary-sheet-in max-h-[90vh] w-full overflow-y-auto rounded-t-[28px] border-t border-[var(--solary-border)] bg-[var(--solary-surface)] px-5 pt-3 pb-7 lg:max-w-lg lg:rounded-3xl lg:border"
       >
-        <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-[var(--solary-border)] lg:hidden" />
+        <div className="mx-auto mb-4 h-1 w-11 rounded-full bg-[var(--solary-border)] lg:hidden" />
 
         {receipt ? (
-          /* Persistent Shareable "Solary Protected Receipt Card" */
-          <div className="space-y-5">
-            <div className="rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-ground)] p-5">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--solary-green-soft)] px-2.5 py-1 text-xs font-semibold text-[var(--solary-green)]">
+          /* Collector-grade Viral "Solary Protected Receipt Card" designed for X screenshots */
+          <div className="space-y-4">
+            <div className="relative overflow-hidden rounded-[26px] border border-[#2B3040] bg-[#0B0D12] p-5 text-[#F5F4EF] shadow-xl">
+              {/* Subtle architectural solar horizon glow (no tacky neon) */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 -right-24 h-56 w-56 rounded-full"
+                style={{
+                  background:
+                    "radial-gradient(circle, rgba(245,158,11,0.22) 0%, rgba(245,158,11,0) 70%)",
+                }}
+              />
+
+              <div className="relative flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10B981]/30 bg-[#10B981]/15 px-3 py-1 text-[11px] font-bold text-[#34D399]">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {receipt.mode === "mainnet" ? "Confirmed on Solana" : "Preview Simulated"}
                 </span>
-                <span className="text-xs font-bold tracking-tight">Solary</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+                  <span className="text-xs font-extrabold tracking-tight text-white">SOLARY</span>
+                </div>
               </div>
 
-              <h2 className="mt-4 text-lg font-bold tracking-tight">{receipt.plan.title}</h2>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--solary-ink-2)]">
-                Routed via {venueLabel} · Non-custodial
-              </p>
+              <div className="relative mt-5">
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#9499A8]">
+                  Solary Protected Receipt
+                </div>
+                <h2 className="mt-1 text-xl font-extrabold leading-snug tracking-tight text-white">
+                  {receipt.plan.title}
+                </h2>
+                <p className="mt-1 text-xs text-[#9499A8]">
+                  Routed via <strong className="text-[#E5E7EB]">{venueLabel}</strong> · OrbitFlare
+                  RPC · Non-custodial
+                </p>
+              </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--solary-border)] pt-4 text-xs tabular-nums">
+              <div className="font-mono-num relative mt-5 grid grid-cols-2 gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 text-xs">
                 <div>
-                  <div className="text-[var(--solary-ink-3)]">Upfront Cost / Fee</div>
-                  <div className="mt-0.5 text-base font-bold">
+                  <div className="text-[10px] uppercase tracking-wider text-[#9499A8]">
+                    Upfront Fee
+                  </div>
+                  <div className="mt-1 text-lg font-bold text-white">
                     {formatUsdExact(receipt.plan.upfrontCostUsd)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[var(--solary-ink-3)]">Downside Offset / Savings</div>
-                  <div className="mt-0.5 text-base font-bold text-[var(--solary-green)]">
+                  <div className="text-[10px] uppercase tracking-wider text-[#9499A8]">
+                    Downside Offset
+                  </div>
+                  <div className="mt-1 text-lg font-bold text-[#34D399]">
                     +{formatUsdCompact(receipt.plan.projectedProtectionUsd)}
                   </div>
                 </div>
               </div>
 
-              {receipt.signature && (
-                <a
-                  href={`https://solscan.io/tx/${receipt.signature}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[var(--solary-amber)] underline"
-                >
-                  <span>View transaction on Solscan</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
+              <div className="relative mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] text-[#9499A8]">
+                <span className="font-mono-num">
+                  24h VaR {analytics.varMetrics.var95PctNw.toFixed(1)}% NW
+                </span>
+                {receipt.signature ? (
+                  <a
+                    href={`https://solscan.io/tx/${receipt.signature}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 font-semibold text-[#FBBF24] underline"
+                  >
+                    <span>Solscan</span>
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                ) : (
+                  <span className="font-mono-num">
+                    {new Date(receipt.executedAtIso).toLocaleTimeString("en-US", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                )}
+              </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-3 gap-2">
               <a
                 href={shareTweetUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center justify-center gap-1.5 rounded-full bg-[var(--solary-ink)] py-3 text-xs font-semibold text-[var(--solary-on-ink)]"
+                className="solary-press col-span-2 flex items-center justify-center gap-1.5 rounded-full bg-[var(--solary-ink)] py-3 text-xs font-bold text-[var(--solary-on-ink)]"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 <span>Share on X</span>
               </a>
               <button
                 type="button"
-                onClick={onClose}
-                className="rounded-full bg-[var(--solary-soft)] py-3 text-xs font-semibold text-[var(--solary-ink)]"
+                onClick={() => void handleCopySummary()}
+                className="solary-press flex items-center justify-center gap-1 rounded-full border border-[var(--solary-border)] bg-[var(--solary-surface)] py-3 text-xs font-semibold text-[var(--solary-ink)] hover:bg-[var(--solary-soft)]"
               >
-                Done
+                {copiedReceipt ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-[var(--solary-green)]" />
+                    <span>Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>Copy</span>
+                  </>
+                )}
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="solary-press w-full rounded-full bg-[var(--solary-soft)] py-3 text-xs font-semibold text-[var(--solary-ink)]"
+            >
+              Done
+            </button>
           </div>
         ) : (
           <div className="space-y-4">
