@@ -3,7 +3,8 @@
  * Always produces clean, tabular-friendly figures without mixed locale separators.
  */
 
-export function formatUsdExact(value: number, signed = false): string {
+export function formatUsdExact(rawValue: number, signed = false): string {
+  const value = Math.abs(rawValue) < 0.005 ? 0 : rawValue;
   const abs = Math.abs(value);
   const formatted = abs.toLocaleString("en-US", {
     minimumFractionDigits: 2,
@@ -15,7 +16,8 @@ export function formatUsdExact(value: number, signed = false): string {
   return `${value < 0 ? "-" : ""}$${formatted}`;
 }
 
-export function formatUsdCompact(value: number, signed = false): string {
+export function formatUsdCompact(rawValue: number, signed = false): string {
+  const value = Math.abs(rawValue) < 0.005 ? 0 : rawValue;
   const abs = Math.abs(value);
   let body: string;
   if (abs >= 1_000_000) {
@@ -46,7 +48,8 @@ export function formatPrice(price: number): string {
   return `$${price.toFixed(2)}`;
 }
 
-export function formatSignedPct(pct: number, decimals = 1): string {
+export function formatSignedPct(rawPct: number, decimals = 1): string {
+  const pct = Math.abs(rawPct) < 0.5 / 10 ** decimals ? 0 : rawPct;
   return `${pct >= 0 ? "+" : ""}${pct.toFixed(decimals)}%`;
 }
 

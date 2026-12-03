@@ -41,6 +41,7 @@ export interface RawJupiterPredictionPosition {
   avgPriceUsd?: string;
   markPriceUsd?: string;
   sellPriceUsd?: string;
+  payoutUsd?: string;
   claimed?: boolean;
   claimable?: boolean;
   settlementDate?: number | null;
@@ -162,19 +163,19 @@ export function parseJupiterPredictionPosition(
   const resolutionDateIso =
     closeTimeSec && closeTimeSec > 0 ? new Date(closeTimeSec * 1000).toISOString() : null;
 
-  const marketStatus = raw.marketMetadata?.status?.toLowerCase();
+  // A ticket is a loser only once its market resolved against the side held. A closed or
+  // paused market with no result yet stays open and is valued at its mark, like upstream.
   const result = raw.marketMetadata?.result?.toLowerCase();
+  const won = result === (raw.isYes ? "yes" : "no");
   let status: PredictionStatus = "open";
   if (raw.claimed) {
     status = "resolved";
-  } else if (raw.claimable || result === (raw.isYes ? "yes" : "no")) {
+  } else if (raw.claimable || won) {
     status = "claimable";
-  } else if (
-    result != null ||
-    (marketStatus ? marketStatus !== "open" : closeTimeSec !== null && closeTimeSec < nowSec)
-  ) {
+  } else if (result === (raw.isYes ? "no" : "yes")) {
     status = "expired_unredeemed";
   }
+  const payoutPerShare = toNum(raw.payoutUsd, 0) / MICRO_USD / shares;
 
   const eventTitle = raw.eventMetadata?.title?.trim() || raw.marketId;
   const marketTitle = raw.marketMetadata?.title?.trim();
@@ -200,9 +201,15 @@ export function parseJupiterPredictionPosition(
     outcome,
     shares,
     avgEntryPrice,
-    markPrice: status === "expired_unredeemed" ? 0 : markPrice,
+    markPrice:
+      status === "expired_unredeemed"
+        ? 0
+        : status === "claimable" && payoutPerShare > 0
+          ? payoutPerShare
+          : markPrice,
     resolutionDateIso,
     status,
+    won,
     correlatedAsset: corr.correlatedAsset,
     correlationBeta: signedBeta,
   };

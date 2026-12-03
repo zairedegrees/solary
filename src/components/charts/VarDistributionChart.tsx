@@ -128,7 +128,7 @@ export function VarDistributionChart({ varMetrics, locale = "en" }: VarDistribut
           </div>
           <div className="mt-1 flex items-baseline gap-2 tabular-nums">
             <span className={`text-xl font-bold tracking-tight ${riskTone}`}>
-              -{formatUsdCompact(varMetrics.var95Usd24h)}
+              {formatUsdCompact(-varMetrics.var95Usd24h)}
             </span>
             <span className="text-xs font-medium text-[var(--solary-ink-3)]">
               ({varMetrics.var95PctNw.toFixed(1)}% of portfolio)
@@ -141,7 +141,7 @@ export function VarDistributionChart({ varMetrics, locale = "en" }: VarDistribut
             {locale === "fr" ? "CVaR (queue 5%)" : "Tail CVaR (5%)"}
           </div>
           <div className="mt-0.5 text-base font-bold text-[var(--solary-ink)]">
-            -{formatUsdCompact(varMetrics.cvar95Usd24h)}
+            {formatUsdCompact(-varMetrics.cvar95Usd24h)}
           </div>
         </div>
       </div>
@@ -235,13 +235,13 @@ export function VarDistributionChart({ varMetrics, locale = "en" }: VarDistribut
           <span>
             Crypto:{" "}
             <strong className="font-semibold text-[var(--solary-ink)]">
-              -{formatUsdCompact(varMetrics.cryptoVar95Usd)}
+              {formatUsdCompact(-varMetrics.cryptoVar95Usd)}
             </strong>
           </span>
           <span>
             {locale === "fr" ? "Prédictions" : "Predictions"}:{" "}
             <strong className="font-semibold text-[var(--solary-ink)]">
-              -{formatUsdCompact(varMetrics.predictionVar95Usd)}
+              {formatUsdCompact(-varMetrics.predictionVar95Usd)}
             </strong>
           </span>
         </div>

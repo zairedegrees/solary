@@ -405,8 +405,8 @@ export function PositionDetailSheet({
                       ) : isClaimable ? (
                         <div className="py-3 text-xs text-[var(--solary-green)]">
                           {locale === "fr"
-                            ? `Gagné · ${formatUsdExact(pr.markValueUsd)} à réclamer (inclus dans le patrimoine net).`
-                            : `Won · ${formatUsdExact(pr.markValueUsd)} claimable payout (included in Net Worth).`}
+                            ? `${pr.won ? "Gagné · " : ""}${formatUsdExact(pr.markValueUsd)} à réclamer (inclus dans le patrimoine net).`
+                            : `${pr.won ? "Won · " : ""}${formatUsdExact(pr.markValueUsd)} claimable payout (included in Net Worth).`}
                         </div>
                       ) : (
                         <div className="py-3 text-xs text-[var(--solary-red)]">

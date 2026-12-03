@@ -218,15 +218,27 @@ function renderKpiDisplay(
       };
     }
     case "diversification":
+      if (analytics.trueNetWorthUsd < 1) {
+        return {
+          label: copy.kpi.diversification.label,
+          value: "—",
+          sub: locale === "fr" ? "Aucun actif" : "No holdings",
+          tone: "ink",
+        };
+      }
       return {
         label: copy.kpi.diversification.label,
         value: `${analytics.diversificationScore}/100`,
         sub:
           analytics.overlappingAssets.length > 0
             ? `${analytics.overlappingAssets.join(", ")} overlap`
-            : locale === "fr"
-              ? "Équilibré"
-              : "Balanced",
+            : analytics.diversificationScore < 50
+              ? locale === "fr"
+                ? "Concentré"
+                : "Concentrated"
+              : locale === "fr"
+                ? "Équilibré"
+                : "Balanced",
         tone:
           analytics.diversificationScore < 50
             ? "amber"
@@ -314,6 +326,7 @@ export function PortfolioHomeView({
   const copy = getCopy(locale);
   const [filter, setFilter] = useState<PositionFilter>("all");
   const [showExpired, setShowExpired] = useState(false);
+  const [showClaimable, setShowClaimable] = useState(false);
   const [horizonReadout, setHorizonReadout] = useState<HorizonReadout | null>(null);
 
   const totalOpenPnlUsd = useMemo(() => {
@@ -329,11 +342,21 @@ export function PortfolioHomeView({
     : analytics.trueNetWorthUsd;
   const displayedDeltaUsd = horizonReadout ? horizonReadout.deltaUsd : totalOpenPnlUsd;
   const displayedDeltaPct = horizonReadout ? horizonReadout.deltaPct : openPnlPct;
-  const isPositive = displayedDeltaUsd >= 0;
+  const isPositive = displayedDeltaUsd > -0.005;
 
   const openPredictions = useMemo(
-    () => analytics.predictions.filter((pr) => pr.status === "open" || pr.status === "claimable"),
+    () => analytics.predictions.filter((pr) => pr.status === "open"),
     [analytics.predictions]
+  );
+
+  const claimablePredictions = useMemo(
+    () => analytics.predictions.filter((pr) => pr.status === "claimable"),
+    [analytics.predictions]
+  );
+
+  const claimableTotalUsd = useMemo(
+    () => claimablePredictions.reduce((sum, pr) => sum + pr.markValueUsd, 0),
+    [claimablePredictions]
   );
 
   const expiredPredictions = useMemo(
@@ -448,8 +471,8 @@ export function PortfolioHomeView({
                   }`}
                 >
                   <span>
-                    {isPositive ? "+" : ""}
-                    {formatUsdExact(displayedDeltaUsd)} ({formatSignedPct(displayedDeltaPct, 2)})
+                    {formatUsdExact(displayedDeltaUsd, true)} (
+                    {formatSignedPct(displayedDeltaPct, 2)})
                   </span>
                 </span>
                 <span className="text-xs text-[var(--solary-ink-3)]">
@@ -598,7 +621,7 @@ export function PortfolioHomeView({
                 <span>
                   24h VaR{" "}
                   <strong className="font-semibold text-slate-200">
-                    -{formatUsdCompact(analytics.varMetrics.var95Usd24h)}
+                    {formatUsdCompact(-analytics.varMetrics.var95Usd24h)}
                   </strong>
                 </span>
               </div>
@@ -671,7 +694,9 @@ export function PortfolioHomeView({
                   ? "md:grid-cols-3"
                   : enabledKpis.length === 4
                     ? "md:grid-cols-4"
-                    : "md:grid-cols-5"
+                    : enabledKpis.length === 6
+                      ? "md:grid-cols-3"
+                      : "md:grid-cols-5"
             }`}
           >
             {enabledKpis.map((kpiId, idx) => {
@@ -873,11 +898,7 @@ export function PortfolioHomeView({
                           >
                             {pr.outcome} {probPct}%
                           </span>
-                          <span>
-                            {pr.status === "claimable"
-                              ? copy.home.claimable
-                              : formatShortDate(pr.resolutionDateIso)}
-                          </span>
+                          <span>{formatShortDate(pr.resolutionDateIso)}</span>
                         </div>
                       </div>
                     </div>
@@ -916,6 +937,87 @@ export function PortfolioHomeView({
                   </button>
                 );
               })}
+
+            {(filter === "all" || filter === "predictions") && claimablePredictions.length > 0 && (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setShowClaimable((prev) => !prev)}
+                  aria-expanded={showClaimable}
+                  className="mx-2 flex w-[calc(100%-1rem)] items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-left text-xs text-[var(--solary-ink-2)] transition-colors hover:bg-[var(--solary-ground)] sm:px-4"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full bg-[var(--solary-green-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--solary-green)] tabular-nums">
+                      {claimablePredictions.length}
+                    </span>
+                    <span className="font-medium">
+                      {locale === "fr"
+                        ? `ticket${claimablePredictions.length > 1 ? "s" : ""} à réclamer (inclus dans le patrimoine net)`
+                        : `claimable ticket${claimablePredictions.length > 1 ? "s" : ""} (included in Net Worth)`}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 tabular-nums">
+                    <span className="font-semibold text-[var(--solary-green)]">
+                      {formatUsdCompact(claimableTotalUsd)}
+                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 text-[var(--solary-ink-3)] transition-transform ${
+                        showClaimable ? "rotate-180" : ""
+                      }`}
+                    />
+                  </div>
+                </button>
+
+                {showClaimable && (
+                  <div className="mt-1 space-y-0.5 pb-1">
+                    {claimablePredictions.map((pr) => (
+                      <button
+                        key={pr.id}
+                        type="button"
+                        onClick={() => onOpenPredictionDetail(pr)}
+                        className="mx-2 flex w-[calc(100%-1rem)] items-center justify-between gap-3 rounded-2xl px-3 py-2.5 text-left transition-colors hover:bg-[var(--solary-ground)] sm:px-4"
+                      >
+                        <div className="flex min-w-0 flex-1 items-center gap-3">
+                          <AssetAvatar
+                            symbol="PRED"
+                            kind="prediction"
+                            question={pr.question}
+                            venue={pr.venue}
+                            size="sm"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-xs font-semibold text-[var(--solary-ink)]">
+                              {pr.question}
+                            </div>
+                            <span className="mt-0.5 inline-block rounded-full bg-[var(--solary-green-soft)] px-2 py-0.2 text-[10px] font-semibold text-[var(--solary-green)]">
+                              {copy.home.claimable}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-3 tabular-nums">
+                          <div className="text-right">
+                            <div className="text-xs font-semibold text-[var(--solary-ink)]">
+                              {formatUsdCompact(pr.markValueUsd)}
+                            </div>
+                            <div
+                              className={`text-[11px] font-medium ${
+                                pr.truePnlUsd >= 0
+                                  ? "text-[var(--solary-green)]"
+                                  : "text-[var(--solary-red)]"
+                              }`}
+                            >
+                              {formatUsdCompact(pr.truePnlUsd, true)}
+                            </div>
+                          </div>
+                          <ChevronRight className="h-3.5 w-3.5 text-[var(--solary-ink-3)]" />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Aggregated Spot & Cash (Zero duplicate wallets, real portfolio weight %) */}
             {(filter === "all" || filter === "spot") &&

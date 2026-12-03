@@ -21,7 +21,7 @@ async function fetchPortfolioApi(url: string): Promise<AggregatedPortfolioRespon
 }
 
 async function fetchPredictionCatalogApi(): Promise<PredictionCatalogMarket[]> {
-  const res = await fetch("/api/prediction-markets?category=crypto&limit=25");
+  const res = await fetch("/api/prediction-markets?category=crypto&events=25&limit=500");
   if (!res.ok) return [];
   const body = (await res.json()) as { markets?: PredictionCatalogMarket[] };
   return body.markets ?? [];

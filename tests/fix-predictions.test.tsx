@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { PortfolioHomeView } from "@/components/portfolio/PortfolioHomeView";
@@ -193,6 +193,7 @@ describe("Jupiter Prediction claimable winners and open markets past closeTime",
     );
 
     expect(screen.getByText("expired position (included in True PnL)")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /claimable ticket/ }));
     expect(
       screen.getAllByText(
         "Counter-Strike: Aurora Gaming vs NIP (BO3) - PGL Major Singapore Stage 3"

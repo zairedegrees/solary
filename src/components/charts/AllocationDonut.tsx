@@ -23,7 +23,7 @@ export function AllocationDonut({
   const total = Math.max(1, spotUsd + perpUsd + predictionUsd);
   const spotPct = Math.round((spotUsd / total) * 100);
   const perpPct = Math.round((perpUsd / total) * 100);
-  const predPct = Math.max(0, 100 - spotPct - perpPct);
+  const predPct = predictionUsd > 0 ? Math.max(0, 100 - spotPct - perpPct) : 0;
 
   const rawSegments = [
     {

@@ -58,6 +58,8 @@ export interface PredictionPosition {
   noAsk?: number;
   resolutionDateIso: string | null;
   status: PredictionStatus;
+  /** True once the market result matches the side held. */
+  won?: boolean;
   correlatedAsset?: string;
   /** Directional correlation sign (+1 if YES benefits from asset price up, -1 if inverse). */
   correlationBeta?: -1 | 0 | 1;

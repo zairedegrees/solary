@@ -185,7 +185,10 @@ export function SolarHorizonInstrument({
     const baseArea = `${baseLine} L${toX(MAX_SHOCK).toFixed(1)},${(h - padBottom).toFixed(1)} L${toX(MIN_SHOCK).toFixed(1)},${(h - padBottom).toFixed(1)} Z`;
     const protArea = `${protLine} L${toX(MAX_SHOCK).toFixed(1)},${(h - padBottom).toFixed(1)} L${toX(MIN_SHOCK).toFixed(1)},${(h - padBottom).toFixed(1)} Z`;
 
-    const yTicks = [rawMax, (rawMax + rawMin) / 2, rawMin];
+    const yTicks =
+      toY(rawMin) - toY(rawMax) >= 24
+        ? [rawMax, (rawMax + rawMin) / 2, rawMin]
+        : [(rawMax + rawMin) / 2];
 
     return {
       w,
