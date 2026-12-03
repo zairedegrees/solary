@@ -117,11 +117,13 @@ export function SimulateView({
 
   const binaryTogglesBlock = openPredictions.length > 0 && (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-[var(--solary-ink-2)]">
-          Binary Event Outcomes ({openPredictions.length})
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-bold uppercase tracking-wider text-[var(--solary-ink-2)]">
+          {copy.simulate.binaryOutcomesTitle} ({openPredictions.length})
         </span>
-        <span className="text-[11px] text-[var(--solary-ink-3)]">Tap YES or NO to stress</span>
+        <span className="text-[11px] text-[var(--solary-ink-3)]">
+          {locale === "fr" ? "OUI ou NON" : "Tap YES or NO"}
+        </span>
       </div>
 
       <div className="divide-y divide-[var(--solary-divider)] rounded-2xl border border-[var(--solary-border)]">
@@ -388,7 +390,7 @@ export function SimulateView({
         {activeResult.perpOutcomes.length > 0 && (
           <section className="solary-card rounded-3xl p-5">
             <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--solary-ink-2)]">
-              Simulated Perp Outcomes
+              {locale === "fr" ? "Résultats Perps Simulés" : "Simulated Perp Outcomes"}
             </h2>
             <div className="font-mono-num divide-y divide-[var(--solary-divider)] text-xs">
               {activeResult.perpOutcomes.map((o) => (
@@ -425,10 +427,10 @@ export function SimulateView({
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[var(--solary-ink-2)]">
               <Calendar className="h-3.5 w-3.5" />
-              <span>Resolution Calendar</span>
+              <span>{copy.simulate.resolutionCalendarTitle}</span>
             </h2>
             <span className="font-mono-num rounded-full bg-[var(--solary-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--solary-ink-2)]">
-              {openPredictions.length} upcoming
+              {openPredictions.length} {locale === "fr" ? "à venir" : "upcoming"}
             </span>
           </div>
 

@@ -580,7 +580,7 @@ export function PortfolioHomeView({
               <button
                 type="button"
                 onClick={onGoToIntel}
-                className="inline-flex items-center gap-1 rounded-full bg-[var(--solary-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--solary-ink-2)] transition-colors hover:text-[var(--solary-ink)]"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-[var(--solary-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--solary-ink-2)] transition-colors hover:text-[var(--solary-ink)]"
               >
                 <span>{copy.home.openFullFeed}</span>
                 <ArrowRight className="h-3 w-3" />
@@ -718,8 +718,8 @@ export function PortfolioHomeView({
                             {p.venue === "jupiter" ? "Jupiter" : "Phoenix"}
                           </span>
                         </div>
-                        <div className="font-mono-num mt-0.5 text-[11px] text-[var(--solary-ink-3)]">
-                          Size {formatUsdCompact(p.sizeUsd)} · Mark {formatPrice(p.markPrice)}
+                        <div className="font-mono-num mt-0.5 truncate text-[11px] text-[var(--solary-ink-3)]">
+                          {formatUsdCompact(p.sizeUsd)} · Mark {formatPrice(p.markPrice)}
                         </div>
                         <LiquidationMeter
                           signedDistancePct={p.signedDistanceToLiqPct}

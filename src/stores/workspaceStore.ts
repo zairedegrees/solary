@@ -206,11 +206,13 @@ export const useWorkspaceStore = create<WorkspaceState>()(
           ...(persisted.config?.hedgeRules ?? {}),
         };
         const mergedConfig: WorkspaceConfig = persisted.config
-          ? {
-              ...currentState.config,
-              ...persisted.config,
-              hedgeRules: mergedRules,
-            }
+          ? !persisted.hasManualConfig && persisted.config.activePreset !== "custom"
+            ? createPresetWorkspace(persisted.config.activePreset)
+            : {
+                ...currentState.config,
+                ...persisted.config,
+                hedgeRules: mergedRules,
+              }
           : currentState.config;
 
         return {
