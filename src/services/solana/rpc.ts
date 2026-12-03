@@ -118,13 +118,12 @@ interface ParsedTokenAccountInfo {
 }
 
 /**
- * Fetches native SOL plus SPL and Token-2022 spot balances for a wallet via OrbitFlare RPC,
- * enriched with live USD prices from Jupiter Price API v3.
+ * Fetches native SOL plus SPL and Token-2022 spot balances for a wallet via OrbitFlare RPC.
  *
  * @param walletAddress - Validated Solana Base58 wallet address.
- * @returns Array of priced spot assets above dust threshold.
+ * @returns Map of mint address to UI amount.
  */
-export async function fetchWalletSpotAssets(walletAddress: string): Promise<SpotAsset[]> {
+export async function fetchWalletBalances(walletAddress: string): Promise<Map<string, number>> {
   const conn = getOrbitFlareConnection();
   const owner = new PublicKey(walletAddress);
 
@@ -152,15 +151,30 @@ export async function fetchWalletSpotAssets(walletAddress: string): Promise<Spot
     rawBalances.set(info.mint, (rawBalances.get(info.mint) ?? 0) + amount);
   }
 
-  const mints = [...rawBalances.keys()];
-  const prices = await fetchTokenPricesUsd(mints);
+  return rawBalances;
+}
 
+/**
+ * Turns wallet balances into spot assets valued with a Jupiter price map shared by the snapshot.
+ * Without prices (`null`), stablecoins stay at $1 and other assets are listed as unpriced.
+ *
+ * @param walletAddress - Owner wallet Base58 address.
+ * @param balances - Map of mint address to UI amount.
+ * @param prices - Map of mint address to USD price, or `null` when the price API failed.
+ * @returns Array of spot assets above dust threshold, plus unpriced ones.
+ */
+export function priceSpotAssets(
+  walletAddress: string,
+  balances: Map<string, number>,
+  prices: Record<string, number> | null
+): SpotAsset[] {
   const assets: SpotAsset[] = [];
-  for (const [mint, amount] of rawBalances.entries()) {
+  for (const [mint, amount] of balances.entries()) {
     const known = KNOWN_MINTS[mint];
-    const priceUsd = prices[mint] ?? (known?.isStablecoin ? 1 : 0);
+    const isUnpriced = prices === null && !known?.isStablecoin;
+    const priceUsd = prices?.[mint] ?? (known?.isStablecoin ? 1 : 0);
     const valueUsd = amount * priceUsd;
-    if (valueUsd < MIN_VISIBLE_SPOT_USD) continue;
+    if (valueUsd < MIN_VISIBLE_SPOT_USD && !isUnpriced) continue;
 
     assets.push({
       walletAddress,
@@ -170,6 +184,7 @@ export async function fetchWalletSpotAssets(walletAddress: string): Promise<Spot
       priceUsd,
       valueUsd,
       isStablecoin: known?.isStablecoin ?? false,
+      ...(isUnpriced && { isUnpriced }),
     });
   }
 

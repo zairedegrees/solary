@@ -14,6 +14,7 @@ const phoenixLotDecimalsCache = new TtlCache<Record<string, number>>(600_000);
 type PhoenixClient = ReturnType<typeof createPhoenixClient>;
 
 let sharedPhoenixClient: PhoenixClient | null = null;
+let lastLotDecimals: Record<string, number> = {};
 
 function getPhoenixClient(): PhoenixClient {
   if (!sharedPhoenixClient) {
@@ -102,7 +103,8 @@ export async function fetchPhoenixCarryRates(): Promise<VenueCarryRate[]> {
 function fetchPhoenixLotDecimals(): Promise<Record<string, number>> {
   return phoenixLotDecimalsCache.getOrSet("phoenix-lot-decimals", async () => {
     const markets = await getPhoenixClient().api.markets().getMarkets();
-    return Object.fromEntries(markets.map((m) => [m.symbol, m.baseLotsDecimals]));
+    lastLotDecimals = Object.fromEntries(markets.map((m) => [m.symbol, m.baseLotsDecimals]));
+    return lastLotDecimals;
   });
 }
 
@@ -112,22 +114,27 @@ function fetchPhoenixLotDecimals(): Promise<Record<string, number>> {
  *
  * @param walletAddress - Validated Solana Base58 wallet address.
  * @param preloadedRates - Optional preloaded Phoenix funding rates.
- * @returns Normalized Phoenix perp positions and resting orders.
+ * @returns Normalized Phoenix perp positions, resting orders and non-fatal warnings.
  */
 export async function fetchPhoenixPositions(
   walletAddress: string,
   preloadedRates?: VenueCarryRate[]
-): Promise<{ positions: PerpPosition[]; restingOrders: RestingOrder[] }> {
+): Promise<{ positions: PerpPosition[]; restingOrders: RestingOrder[]; warnings: string[] }> {
   const client = getPhoenixClient();
+  const warnings: string[] = [];
   const [rates, snapshotResponse, lotDecimals] = await Promise.all([
     preloadedRates ? Promise.resolve(preloadedRates) : fetchPhoenixCarryRates(),
     client.api.traders().getTraderStateSnapshot(walletAddress),
-    fetchPhoenixLotDecimals(),
+    fetchPhoenixLotDecimals().catch((error: unknown) => {
+      warnings.push(`market config unavailable: ${String(error)}`);
+      return lastLotDecimals;
+    }),
   ]);
 
   const subaccounts = snapshotResponse.snapshot?.subaccounts ?? [];
   const positions: PerpPosition[] = [];
   const restingOrders: RestingOrder[] = [];
+  const skippedSymbols: string[] = [];
 
   for (const sub of subaccounts) {
     const subPositions: PerpPosition[] = [];
@@ -136,8 +143,10 @@ export async function fetchPhoenixPositions(
       const lots = toNum(pos.basePositionLots, 0);
       if (lots === 0) continue;
       const decimals = lotDecimals[pos.symbol];
-      if (decimals === undefined)
-        throw new Error(`Phoenix market config missing for ${pos.symbol}`);
+      if (decimals === undefined) {
+        skippedSymbols.push(pos.symbol);
+        continue;
+      }
 
       const units = lots / 10 ** decimals;
       const side: PositionSide = units > 0 ? "LONG" : "SHORT";
@@ -182,19 +191,26 @@ export async function fetchPhoenixPositions(
 
     // POURQUOI: Marge croisée — chaque perte est couverte, puis la portfolioValue restante est
     // répartie au prorata du notionnel, pour que Σ(collatéral + PnL net) = portfolioValue.
+    // Si les gains dépassent la portfolioValue, le déficit est porté par les gagnants au prorata
+    // de leur gain : l'equity reste exacte, au prix d'un collatéral négatif sur les gagnants.
     const portfolioValue = toNum(
       sub.margin?.portfolioValue,
       toNum(sub.collateral, 0) / QUOTE_LOTS_TO_USD
     );
-    const spareEquityUsd = subPositions.reduce(
-      (sum, p) => sum - Math.max(0, p.unrealizedPnlUsd - p.accruedFeeUsd),
-      portfolioValue
+    const gainsUsd = subPositions.reduce(
+      (sum, p) => sum + Math.max(0, p.unrealizedPnlUsd - p.accruedFeeUsd),
+      0
     );
+    const spareEquityUsd = portfolioValue - gainsUsd;
     const totalSizeUsd = subPositions.reduce((sum, p) => sum + p.sizeUsd, 0);
     for (const p of subPositions) {
-      p.collateralUsd =
-        Math.max(0, p.accruedFeeUsd - p.unrealizedPnlUsd) +
-        (totalSizeUsd > 0 ? (spareEquityUsd * p.sizeUsd) / totalSizeUsd : 0);
+      const weight =
+        spareEquityUsd < 0 && gainsUsd > 0
+          ? Math.max(0, p.unrealizedPnlUsd - p.accruedFeeUsd) / gainsUsd
+          : totalSizeUsd > 0
+            ? p.sizeUsd / totalSizeUsd
+            : 0;
+      p.collateralUsd = Math.max(0, p.accruedFeeUsd - p.unrealizedPnlUsd) + spareEquityUsd * weight;
     }
     positions.push(...subPositions);
 
@@ -215,5 +231,8 @@ export async function fetchPhoenixPositions(
     }
   }
 
-  return { positions, restingOrders };
+  if (skippedSymbols.length > 0) {
+    warnings.push(`market config missing for ${skippedSymbols.join(", ")}: positions skipped`);
+  }
+  return { positions, restingOrders, warnings };
 }

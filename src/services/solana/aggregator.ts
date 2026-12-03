@@ -2,7 +2,12 @@ import { TtlCache } from "@/lib/cache";
 import { fetchJupiterPerpPositions, fetchJupiterPerpRates } from "@/services/solana/jupiterPerps";
 import { fetchJupiterPredictionPositions } from "@/services/solana/jupiterPrediction";
 import { fetchPhoenixCarryRates, fetchPhoenixPositions } from "@/services/solana/phoenixPerps";
-import { fetchWalletSpotAssets, validateSolanaAddresses } from "@/services/solana/rpc";
+import {
+  fetchTokenPricesUsd,
+  fetchWalletBalances,
+  priceSpotAssets,
+  validateSolanaAddresses,
+} from "@/services/solana/rpc";
 import { fetchWorldPredictionPositions } from "@/services/solana/worldPrediction";
 import type {
   PerpPosition,
@@ -73,6 +78,7 @@ export async function fetchAggregatedPortfolio(
   return portfolioCache.getOrSet(cacheKey, async () => {
     const { rates: venueRates, warnings } = await fetchAllVenueRates();
 
+    const spotBalances: Array<[string, Map<string, number>]> = [];
     const spotAssets: SpotAsset[] = [];
     const perpPositions: PerpPosition[] = [];
     const predictionPositions: PredictionPosition[] = [];
@@ -84,14 +90,14 @@ export async function fetchAggregatedPortfolio(
     await Promise.all(
       wallets.map(async (wallet) => {
         const [spotR, jupPerpR, phxPerpR, jupPredR, worldR] = await Promise.allSettled([
-          fetchWalletSpotAssets(wallet),
+          fetchWalletBalances(wallet),
           fetchJupiterPerpPositions(wallet, venueRates),
           fetchPhoenixPositions(wallet, venueRates),
           fetchJupiterPredictionPositions(wallet),
           fetchWorldPredictionPositions(wallet),
         ]);
 
-        if (spotR.status === "fulfilled") spotAssets.push(...spotR.value);
+        if (spotR.status === "fulfilled") spotBalances.push([wallet, spotR.value]);
         else warnings.push(`Spot RPC (${wallet.slice(0, 4)}…): ${String(spotR.reason)}`);
 
         if (jupPerpR.status === "fulfilled") perpPositions.push(...jupPerpR.value);
@@ -100,6 +106,9 @@ export async function fetchAggregatedPortfolio(
         if (phxPerpR.status === "fulfilled") {
           perpPositions.push(...phxPerpR.value.positions);
           restingOrders.push(...phxPerpR.value.restingOrders);
+          for (const w of phxPerpR.value.warnings) {
+            warnings.push(`Phoenix Perps (${wallet.slice(0, 4)}…): ${w}`);
+          }
         } else {
           warnings.push(`Phoenix Perps (${wallet.slice(0, 4)}…): ${String(phxPerpR.reason)}`);
         }
@@ -115,6 +124,18 @@ export async function fetchAggregatedPortfolio(
         else warnings.push(`World.xyz (${wallet.slice(0, 4)}…): ${String(worldR.reason)}`);
       })
     );
+
+    // POURQUOI: Un seul appel de prix pour l'union des mints, pour qu'un actif ait le même
+    // prix dans tous les wallets du snapshot.
+    const prices = await fetchTokenPricesUsd(
+      spotBalances.flatMap(([, balances]) => [...balances.keys()])
+    ).catch((error: unknown) => {
+      warnings.push(`Jupiter Price API (non-stablecoin spot unpriced): ${String(error)}`);
+      return null;
+    });
+    for (const [wallet, balances] of spotBalances) {
+      spotAssets.push(...priceSpotAssets(wallet, balances, prices));
+    }
 
     return {
       snapshot: {

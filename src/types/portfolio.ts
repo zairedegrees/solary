@@ -19,6 +19,7 @@ export interface SpotAsset {
   priceUsd: number;
   valueUsd: number;
   isStablecoin: boolean;
+  isUnpriced?: boolean;
 }
 
 export interface PerpPosition {

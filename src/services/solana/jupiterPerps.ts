@@ -66,6 +66,18 @@ export function parseJupiterPerpPosition(
   const unrealizedPnlUsd = toNumber(raw.pnlBeforeFees) / MICRO_USD;
   const accruedFeeUsd = toNumber(raw.borrowFees) / MICRO_USD;
   const openCloseFeeEstUsd = (toNumber(raw.openFees) + toNumber(raw.closeFees)) / MICRO_USD;
+  // POURQUOI: La marge de maintenance est l'equity qui reste au prix de liquidation publié
+  // par Jupiter (≈ size / maxLeverage + frais de clôture), pas un ratio fixe.
+  const sign = side === "LONG" ? 1 : -1;
+  const maintenanceMarginUsd =
+    liquidationPrice > 0 && entryPrice > 0
+      ? Math.max(
+          0,
+          collateralUsd +
+            sign * sizeUsd * ((liquidationPrice - entryPrice) / entryPrice) -
+            accruedFeeUsd
+        )
+      : sizeUsd * JUPITER_MAINTENANCE_MARGIN_RATIO;
 
   const matchingRate = rates.find(
     (r) => r.venue === "jupiter" && r.asset === asset && r.side === side
@@ -87,7 +99,7 @@ export function parseJupiterPerpPosition(
     accruedFeeUsd,
     openCloseFeeEstUsd,
     hourlyCarryRate: matchingRate?.hourlyRate ?? 0.000015,
-    maintenanceMarginUsd: sizeUsd * JUPITER_MAINTENANCE_MARGIN_RATIO,
+    maintenanceMarginUsd,
   };
 }
 
