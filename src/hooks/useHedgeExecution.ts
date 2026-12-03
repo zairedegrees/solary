@@ -5,8 +5,13 @@ import { VersionedTransaction } from "@solana/web3.js";
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
 
-import type { DetailedHedgePlan, PortfolioAnalytics } from "@/lib/quant";
+import type { DetailedHedgePlan } from "@/lib/quant";
 import type { BuiltHedgeTransaction } from "@/services/solana/hedgeBuilder";
+
+/** USD deposit actually signed for a Jupiter Prediction order ($5 venue minimum). */
+export function predictionDepositUsd(plan: DetailedHedgePlan): number {
+  return Math.max(5, plan.upfrontCostUsd);
+}
 
 function base64ToBytes(b64: string): Uint8Array {
   const bin = atob(b64);
@@ -30,12 +35,15 @@ function bytesToBase64(bytes: Uint8Array): string {
  * Builds unsigned transactions on the server (Jupiter Prediction / Phoenix Rise SDK),
  * requests user signature in Solflare/Phantom, and broadcasts via OrbitFlare Mainnet RPC.
  */
-export function useHedgeExecution(analytics: PortfolioAnalytics | null) {
+export function useHedgeExecution() {
   const { publicKey, signTransaction } = useWallet();
   const queryClient = useQueryClient();
 
   const executePlan = useCallback(
-    async (plan: DetailedHedgePlan): Promise<{ signature?: string; mode: "mainnet" | "demo" }> => {
+    async (
+      plan: DetailedHedgePlan,
+      onBuilt?: (built: BuiltHedgeTransaction) => void
+    ): Promise<{ signature?: string; mode: "mainnet" | "demo" }> => {
       if (!publicKey || !signTransaction) {
         throw new Error("Connect Solflare or Phantom with signing support to execute on Mainnet.");
       }
@@ -54,32 +62,23 @@ export function useHedgeExecution(analytics: PortfolioAnalytics | null) {
           ownerPubkey,
           marketId: plan.matchedMarket.marketId,
           outcome: plan.matchedMarket.outcome,
-          spendUsd: Math.max(5, plan.upfrontCostUsd),
+          spendUsd: predictionDepositUsd(plan),
         };
-      } else if (
-        (plan.kind === "phoenix_delta_hedge" || plan.kind === "phoenix_venue_switch") &&
-        plan.targetAsset
-      ) {
-        const refPerp = analytics?.perps.find((p) => p.asset === plan.targetAsset);
-        const markPrice = refPerp?.markPrice ?? 0;
-        const sizeUsd = plan.linearOrder?.sizeUsd ?? refPerp?.sizeUsd ?? 0;
-        const side = plan.linearOrder?.side ?? refPerp?.side ?? "SHORT";
-        if (markPrice <= 0 || sizeUsd <= 0) {
-          throw new Error(`Live mark price unavailable for ${plan.targetAsset}-PERP.`);
-        }
+      } else if (plan.kind === "phoenix_delta_hedge" && plan.targetAsset && plan.linearOrder) {
         buildPayload = {
           kind: "phoenix_delta_hedge",
           ownerPubkey,
           symbol: plan.targetAsset,
-          side,
-          sizeUsd,
-          markPrice,
+          side: plan.linearOrder.side,
+          sizeUsd: plan.linearOrder.sizeUsd,
         };
       } else {
         throw new Error(
           plan.kind === "margin_topup"
             ? "Margin Top-Up opens directly in Jupiter Perps or Phoenix collateral manager."
-            : "Partial sell is routed on the native prediction venue — select Event Insurance or Phoenix Delta for 1-click execution."
+            : plan.kind === "phoenix_venue_switch"
+              ? "Venue switch is manual: close the position on its current venue, then reopen it on the cheaper one."
+              : "Partial sell is routed on the native prediction venue — select Event Insurance or Phoenix Delta for 1-click execution."
         );
       }
 
@@ -93,6 +92,12 @@ export function useHedgeExecution(analytics: PortfolioAnalytics | null) {
       if (!buildRes.ok || !built.transactionBase64) {
         throw new Error(built.error || `Failed to build transaction (${buildRes.status}).`);
       }
+      if (!built.simulation?.ok) {
+        throw new Error(
+          `Pre-flight simulation failed: ${built.simulation?.error ?? "unknown error"}. Nothing was sent to your wallet.`
+        );
+      }
+      onBuilt?.(built);
 
       // 2. Ask Solflare / Phantom to sign (100% non-custodial)
       const unsignedTx = VersionedTransaction.deserialize(base64ToBytes(built.transactionBase64));
@@ -118,7 +123,7 @@ export function useHedgeExecution(analytics: PortfolioAnalytics | null) {
 
       return { signature: submitted.signature, mode: "mainnet" };
     },
-    [publicKey, signTransaction, analytics, queryClient]
+    [publicKey, signTransaction, queryClient]
   );
 
   return { executePlan };

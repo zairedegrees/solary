@@ -22,7 +22,6 @@ const buildHedgeSchema = z.discriminatedUnion("kind", [
     symbol: z.string().min(1).max(16),
     side: z.enum(["LONG", "SHORT"]),
     sizeUsd: z.number().positive().max(500_000),
-    markPrice: z.number().positive(),
   }),
 ]);
 
@@ -60,7 +59,6 @@ export async function POST(request: NextRequest) {
             symbol: input.symbol,
             side: input.side,
             sizeUsd: input.sizeUsd,
-            markPrice: input.markPrice,
           });
 
     return NextResponse.json(built, { status: 200 });
@@ -69,7 +67,8 @@ export async function POST(request: NextRequest) {
     const isClientError =
       message.includes("Invalid Solana") ||
       message.includes("Insufficient funds") ||
-      message.includes("Positive sizeUsd");
+      message.includes("Positive sizeUsd") ||
+      message.includes("Phoenix account");
 
     if (!isClientError) {
       console.error("[Solary /api/hedge/build] error:", error);

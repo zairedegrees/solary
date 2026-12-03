@@ -84,7 +84,7 @@ export function SolaryApp() {
     [intelItems]
   );
 
-  const { executePlan } = useHedgeExecution(analytics);
+  const { executePlan } = useHedgeExecution();
 
   const contextualRemedies = useMemo(() => {
     if (!selectedPosition || !analytics) return [];

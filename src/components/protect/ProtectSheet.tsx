@@ -24,6 +24,7 @@ import {
 } from "recharts";
 
 import { SolaryDrawer } from "@/components/ui/SolaryDrawer";
+import { predictionDepositUsd } from "@/hooks/useHedgeExecution";
 import { formatSignedPct, formatUsdCompact, formatUsdExact } from "@/lib/format";
 import {
   buildBeforeAfterCurve,
@@ -32,6 +33,7 @@ import {
   type DetailedHedgePlan,
   type PortfolioAnalytics,
 } from "@/lib/quant";
+import type { BuiltHedgeTransaction } from "@/services/solana/hedgeBuilder";
 import type { PortfolioSnapshot } from "@/types/portfolio";
 
 export interface ExecutionReceipt {
@@ -50,8 +52,31 @@ interface ProtectSheetProps {
   onClose: () => void;
   onOpenWalletConnect: () => void;
   onExecutePlan?: (
-    plan: DetailedHedgePlan
+    plan: DetailedHedgePlan,
+    onBuilt?: (built: BuiltHedgeTransaction) => void
   ) => Promise<{ signature?: string; mode: "mainnet" | "demo" }>;
+}
+
+function planFigures(plan: DetailedHedgePlan, quote?: BuiltHedgeTransaction["quoteSummary"]) {
+  if (plan.kind !== "event_insurance") {
+    return {
+      costUsd: quote?.estimatedFeeUsd ?? plan.upfrontCostUsd,
+      offsetUsd: plan.projectedProtectionUsd,
+      payoffRatio: plan.insuranceEfficiencyRatio,
+    };
+  }
+  const costUsd = predictionDepositUsd(plan);
+  return quote
+    ? {
+        costUsd,
+        offsetUsd: quote.expectedPayoutOrNotionalUsd - costUsd,
+        payoffRatio: quote.expectedPayoutOrNotionalUsd / costUsd,
+      }
+    : {
+        costUsd,
+        offsetUsd: plan.projectedProtectionUsd,
+        payoffRatio: plan.insuranceEfficiencyRatio,
+      };
 }
 
 /**
@@ -208,12 +233,14 @@ export function ProtectSheet({
   const [execError, setExecError] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<ExecutionReceipt | null>(null);
   const [copiedReceipt, setCopiedReceipt] = useState(false);
+  const [built, setBuilt] = useState<BuiltHedgeTransaction | null>(null);
 
   useEffect(() => {
     setSelectedIdx(initialIndex);
     setReceipt(null);
     setExecError(null);
     setCopiedReceipt(false);
+    setBuilt(null);
   }, [initialIndex, plans]);
 
   const plan = plans[selectedIdx] ?? plans[0] ?? null;
@@ -245,12 +272,15 @@ export function ProtectSheet({
 
   if (!plan) return null;
 
+  const figures = planFigures(plan, built?.quoteSummary);
+
   const runConfirmation = async (demoPreview: boolean) => {
     setExecError(null);
+    setBuilt(null);
     setSubmitting(true);
     try {
       if (!demoPreview && onExecutePlan) {
-        const res = await onExecutePlan(plan);
+        const res = await onExecutePlan(plan, setBuilt);
         setReceipt({
           plan,
           mode: res.mode,
@@ -389,7 +419,7 @@ export function ProtectSheet({
   })();
 
   const shareSummaryText = receipt
-    ? `Just audited & hedged my Solana Perps & Prediction Markets risk with @Solary — ${receipt.plan.title} via ${venueLabel} (offset +${formatUsdCompact(receipt.plan.projectedProtectionUsd)}). Non-custodial on Solana + OrbitFlare.`
+    ? `Just audited & hedged my Solana Perps & Prediction Markets risk with @Solary — ${receipt.plan.title} via ${venueLabel} (offset +${formatUsdCompact(figures.offsetUsd)}). Non-custodial on Solana + OrbitFlare.`
     : "";
 
   const shareTweetUrl = receipt
@@ -456,13 +486,13 @@ export function ProtectSheet({
                   <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
                     <div className="text-[11px] text-slate-400">Upfront fee</div>
                     <div className="mt-1 text-xl font-bold text-white">
-                      {formatUsdExact(receipt.plan.upfrontCostUsd)}
+                      {formatUsdExact(figures.costUsd)}
                     </div>
                   </div>
                   <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
                     <div className="text-[11px] text-slate-400">Downside offset</div>
                     <div className="mt-1 text-xl font-bold text-emerald-400">
-                      +{formatUsdCompact(receipt.plan.projectedProtectionUsd)}
+                      +{formatUsdCompact(figures.offsetUsd)}
                     </div>
                   </div>
                 </div>
@@ -562,7 +592,10 @@ export function ProtectSheet({
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setSelectedIdx(i)}
+                    onClick={() => {
+                      setSelectedIdx(i);
+                      setBuilt(null);
+                    }}
                     className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                       i === selectedIdx
                         ? "bg-[var(--solary-ink)] text-[var(--solary-on-ink)]"
@@ -625,9 +658,12 @@ export function ProtectSheet({
                 <div className="text-[var(--solary-ink-3)]">
                   {plan.kind === "event_insurance" ? "Max Cost" : "Est. Fee"}
                 </div>
-                <div className="mt-0.5 text-sm font-bold">
-                  {formatUsdExact(plan.upfrontCostUsd)}
-                </div>
+                <div className="mt-0.5 text-sm font-bold">{formatUsdExact(figures.costUsd)}</div>
+                {plan.kind === "event_insurance" && figures.costUsd > plan.upfrontCostUsd && (
+                  <div className="mt-0.5 text-[10px] text-[var(--solary-ink-3)]">
+                    Jupiter $5 minimum
+                  </div>
+                )}
               </div>
               <div>
                 <div className="text-[var(--solary-ink-3)]">
@@ -636,7 +672,7 @@ export function ProtectSheet({
                 <div className="mt-0.5 text-sm font-bold text-[var(--solary-green)]">
                   {plan.collateralRequiredUsd > 0
                     ? formatUsdCompact(plan.collateralRequiredUsd)
-                    : `+${formatUsdCompact(plan.projectedProtectionUsd)}`}
+                    : `+${formatUsdCompact(figures.offsetUsd)}`}
                 </div>
               </div>
               <div className="text-right">
@@ -650,8 +686,8 @@ export function ProtectSheet({
                 <div className="mt-0.5 text-sm font-bold">
                   {plan.linearOrder
                     ? formatUsdCompact(plan.linearOrder.deltaAfterUsd, true)
-                    : plan.insuranceEfficiencyRatio
-                      ? `${plan.insuranceEfficiencyRatio.toFixed(1)}×`
+                    : figures.payoffRatio
+                      ? `${figures.payoffRatio.toFixed(1)}×`
                       : plan.topUpDetails
                         ? `${plan.topUpDetails.targetDistPct}% buf.`
                         : "Active"}
@@ -665,16 +701,34 @@ export function ProtectSheet({
                 <span>Execution route</span>
                 <span className="font-semibold text-[var(--solary-ink)]">{venueLabel}</span>
               </div>
-              <div className="flex justify-between">
-                <span>Pre-flight simulation</span>
-                <span className="font-semibold text-[var(--solary-green)]">
-                  OrbitFlare Mainnet · Non-custodial
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span>Estimated network gas</span>
-                <span className="font-semibold tabular-nums">~0.00001 SOL</span>
-              </div>
+              {plan.kind !== "phoenix_venue_switch" && (
+                <>
+                  <div className="flex justify-between">
+                    <span>Pre-flight simulation</span>
+                    {built?.simulation.ok ? (
+                      <span className="font-semibold text-[var(--solary-green)]">
+                        Passed · OrbitFlare Mainnet
+                      </span>
+                    ) : (
+                      <span className="font-semibold text-[var(--solary-ink)]">
+                        Runs on OrbitFlare Mainnet before signing
+                      </span>
+                    )}
+                  </div>
+                  {built && (
+                    <div className="flex justify-between">
+                      <span>Quoted fill</span>
+                      <span className="font-semibold tabular-nums text-[var(--solary-ink)]">
+                        {`${built.quoteSummary.expectedSharesOrUnits.toLocaleString("en-US")} ${plan.kind === "event_insurance" ? "contracts" : (plan.targetAsset ?? "units")} · fee ${formatUsdExact(built.quoteSummary.estimatedFeeUsd)}`}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between">
+                    <span>Estimated network gas</span>
+                    <span className="font-semibold tabular-nums">~0.00001 SOL</span>
+                  </div>
+                </>
+              )}
             </div>
 
             {execError && (
@@ -684,7 +738,12 @@ export function ProtectSheet({
             )}
 
             {/* Watch-Only Guard vs Live Signing */}
-            {isWatchOnly ? (
+            {plan.kind === "phoenix_venue_switch" ? (
+              <div className="rounded-xl bg-[var(--solary-soft)] px-3.5 py-2.5 text-xs text-[var(--solary-ink-2)]">
+                Manual switch: close this position on its current venue, then reopen it on{" "}
+                {venueLabel}. Solary does not sign venue switches.
+              </div>
+            ) : isWatchOnly ? (
               <div className="space-y-2.5 pt-1">
                 <button
                   type="button"

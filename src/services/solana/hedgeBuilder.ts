@@ -1,5 +1,6 @@
-import { Side, createPhoenixClient } from "@ellipsis-labs/rise";
+import { DEFAULT_MARKET_ORDER_SLIPPAGE, Side, createPhoenixClient } from "@ellipsis-labs/rise";
 import {
+  ComputeBudgetProgram,
   PublicKey,
   TransactionInstruction,
   TransactionMessage,
@@ -12,6 +13,7 @@ import { getOrbitFlareConnection, validateSolanaAddresses } from "@/services/sol
 
 const JUPITER_PREDICTION_ORDERS_URL = "https://api.jup.ag/prediction/v1/orders";
 const MIN_PREDICTION_DEPOSIT_MICRO_USD = 5_000_000; // $5.00 Jupiter minimum
+const PHOENIX_MARKET_ORDER_CU_LIMIT = 600_000; // one market order measured at ~325k-377k CU
 
 export interface PreFlightSimulation {
   ok: boolean;
@@ -182,25 +184,44 @@ export async function buildPhoenixDeltaHedgeTransaction(params: {
   symbol: string;
   side: "LONG" | "SHORT";
   sizeUsd: number;
-  markPrice: number;
 }): Promise<BuiltHedgeTransaction> {
   const [owner] = validateSolanaAddresses([params.ownerPubkey]);
   if (!owner) {
     throw new Error("Invalid Solana wallet address.");
   }
-  if (params.sizeUsd <= 0 || params.markPrice <= 0) {
-    throw new Error("Positive sizeUsd and markPrice are required to build a Phoenix hedge order.");
+  if (params.sizeUsd <= 0) {
+    throw new Error("Positive sizeUsd is required to build a Phoenix hedge order.");
   }
 
   const { phoenixApiUrl } = getServerEnvStatus();
   const phoenix = createPhoenixClient({ apiUrl: phoenixApiUrl });
 
   try {
-    const baseUnits = Number((params.sizeUsd / params.markPrice).toFixed(4));
+    const [{ snapshot }, { mid }] = await Promise.all([
+      phoenix.api.traders().getTraderStateSnapshot(owner),
+      phoenix.api.orderbook().getOrderbook(params.symbol),
+    ]);
+    const crossMargin = snapshot.subaccounts.find((s) => s.subaccountIndex === 0);
+    if (
+      !snapshot.capabilities.capabilities.placeMarketOrder.immediate ||
+      !(Number(crossMargin?.collateral) > 0)
+    ) {
+      throw new Error(
+        "A Phoenix account with deposited collateral is required for this hedge. Open and fund one on Phoenix, then retry."
+      );
+    }
+    if (!mid || mid <= 0) {
+      throw new Error(`No Phoenix mid price available for ${params.symbol}.`);
+    }
+
+    const isBid = params.side === "LONG";
+    const baseUnits = Number((params.sizeUsd / mid).toFixed(4));
     const orderPacket = await phoenix.orderPackets.buildMarketOrderPacket({
       symbol: params.symbol,
-      side: params.side === "LONG" ? Side.Bid : Side.Ask,
+      side: isBid ? Side.Bid : Side.Ask,
       baseUnits,
+      priceLimitUsd:
+        mid * (isBid ? 1 + DEFAULT_MARKET_ORDER_SLIPPAGE : 1 - DEFAULT_MARKET_ORDER_SLIPPAGE),
     });
 
     const riseIx = await phoenix.ixs.buildPlaceMarketOrder({
@@ -216,7 +237,10 @@ export async function buildPhoenixDeltaHedgeTransaction(params: {
     const messageV0 = new TransactionMessage({
       payerKey: new PublicKey(owner),
       recentBlockhash: blockhash,
-      instructions: [web3Ix],
+      instructions: [
+        ComputeBudgetProgram.setComputeUnitLimit({ units: PHOENIX_MARKET_ORDER_CU_LIMIT }),
+        web3Ix,
+      ],
     }).compileToV0Message();
 
     const tx = new VersionedTransaction(messageV0);
