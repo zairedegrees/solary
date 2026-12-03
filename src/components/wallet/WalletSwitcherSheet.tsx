@@ -4,7 +4,7 @@ import type { WalletName } from "@solana/wallet-adapter-base";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { PublicKey } from "@solana/web3.js";
 import { Check, Eye, Plus, Sparkles, Trash2, Wallet, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { SolaryDrawer } from "@/components/ui/SolaryDrawer";
 import { LIVE_DEMO_PRESETS } from "@/services/solana/constants";
@@ -37,18 +37,28 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
   const [inputAddr, setInputAddr] = useState("");
   const [inputError, setInputError] = useState<string | null>(null);
   const [connectError, setConnectError] = useState<string | null>(null);
+  const [pendingWallet, setPendingWallet] = useState<WalletName | null>(null);
 
-  const handleConnectWallet = async (name: WalletName) => {
+  // POURQUOI: select() ne met à jour le wallet qu'au rendu suivant ; connect() doit attendre ce rendu.
+  useEffect(() => {
+    if (!pendingWallet || wallet?.adapter.name !== pendingWallet) return;
+    setPendingWallet(null);
+    connect()
+      .then(() => {
+        useConnectedWallet();
+        onClose();
+      })
+      .catch((err: unknown) => {
+        setConnectError(
+          err instanceof Error && err.message ? err.message : "Could not connect wallet."
+        );
+      });
+  }, [pendingWallet, wallet, connect, useConnectedWallet, onClose]);
+
+  const handleConnectWallet = (name: WalletName) => {
     setConnectError(null);
-    try {
-      select(name);
-      await connect();
-      useConnectedWallet();
-      onClose();
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Could not connect wallet.";
-      setConnectError(msg);
-    }
+    select(name);
+    setPendingWallet(name);
   };
 
   const handleAddWatch = (e: React.FormEvent) => {
@@ -129,7 +139,7 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
                 <button
                   key={w.adapter.name}
                   type="button"
-                  onClick={() => void handleConnectWallet(w.adapter.name)}
+                  onClick={() => handleConnectWallet(w.adapter.name)}
                   className="solary-press flex items-center justify-center gap-2 rounded-full bg-[var(--solary-ink)] px-3 py-2.5 text-xs font-semibold text-[var(--solary-on-ink)] hover:opacity-90"
                 >
                   <Wallet className="h-3.5 w-3.5 text-[#60A5FA]" />
