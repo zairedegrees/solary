@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Radio, RefreshCw } from "lucide-react";
+import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { getCopy, type AppLocale } from "@/lib/i18n";
@@ -88,11 +88,7 @@ export function IntelFeedView({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="font-mono-num text-[10px] font-bold text-[var(--solary-accent)]">
-                03
-              </span>
-              <span className="solary-live-dot h-2 w-2 rounded-full bg-[var(--solary-accent)]" />
-              <Radio className="h-3.5 w-3.5 text-[var(--solary-accent)]" />
+              <span className="h-2 w-2 rounded-full bg-[var(--solary-accent)]" />
               <h1 className="text-xl font-bold tracking-tight">{copy.intel.heading}</h1>
             </div>
             <p className="max-w-2xl text-xs leading-relaxed text-[var(--solary-ink-2)]">

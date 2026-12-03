@@ -270,20 +270,15 @@ export function SimulateView({
         {/* Projected Hero Readout */}
         <section className="space-y-4 px-5 py-6 sm:px-7">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="font-mono-num text-[10px] font-bold text-[var(--solary-accent)]">
-                01
-              </span>
-              <span className="font-tech-label text-[var(--solary-ink-2)]">
-                {copy.simulate.projectedNetWorth}
-              </span>
-            </div>
+            <span className="text-xs font-medium text-[var(--solary-ink-2)]">
+              {copy.simulate.projectedNetWorth}
+            </span>
             <button
               type="button"
               onClick={handleReset}
-              className="solary-press font-mono-num flex items-center gap-1 border border-[var(--solary-border)] bg-[var(--solary-ground)] px-2.5 py-1 text-[10px] font-bold tracking-[0.08em] text-[var(--solary-ink-2)] uppercase hover:text-[var(--solary-ink)]"
+              className="solary-press flex items-center gap-1.5 text-xs font-medium text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
             >
-              <RotateCcw className="h-3 w-3" />
+              <RotateCcw className="h-3.5 w-3.5" />
               <span>{copy.simulate.reset}</span>
             </button>
           </div>
@@ -392,12 +387,9 @@ export function SimulateView({
       <div className="divide-y divide-[var(--solary-border)] border-t border-[var(--solary-border)] bg-[var(--solary-surface)] lg:col-span-5 lg:border-t-0">
         {activeResult.perpOutcomes.length > 0 && (
           <section>
-            <div className="flex items-center gap-2 border-b border-[var(--solary-border)] px-5 py-3">
-              <span className="font-mono-num text-[10px] font-bold text-[var(--solary-accent)]">
-                02
-              </span>
-              <h2 className="font-tech-label text-[var(--solary-ink)]">
-                {locale === "fr" ? "Résultats Perps Simulés" : "Simulated Perp Outcomes"}
+            <div className="border-b border-[var(--solary-border)] px-6 py-4">
+              <h2 className="text-sm font-bold text-[var(--solary-ink)]">
+                {locale === "fr" ? "Résultats Perps simulés" : "Simulated Perp Outcomes"}
               </h2>
             </div>
             <div className="font-mono-num divide-y divide-[var(--solary-divider)] text-xs">

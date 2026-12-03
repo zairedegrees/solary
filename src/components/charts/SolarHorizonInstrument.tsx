@@ -1,6 +1,5 @@
 "use client";
 
-import { ShieldAlert } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
 import { formatPrice, formatSignedPct, formatUsdCompact } from "@/lib/format";
@@ -43,14 +42,12 @@ interface HorizonPoint {
 
 const MIN_SHOCK = -30;
 const MAX_SHOCK = 30;
-const TICK_MARKS = [-30, -20, -10, 0, 10, 20, 30] as const;
+const AXIS_LABELS = [-30, -15, 0, 15, 30] as const;
 
 /**
- * THE SOLAR HORIZON — Solary's proprietary Swiss risk flight-instrument.
- *
- * Unifies live stress-testing (-30% to +30%), exact Perp liquidation cliffs, 24h 95% VaR
- * tail shading, and a physical Braun-style `[BASE / PROTECTED]` toggle into one 60fps
- * scrubbable surface directly inside the primary Portfolio view.
+ * Distilled SOLAR HORIZON — Human-readable interactive risk curve.
+ * Answers one simple question in 2 seconds: "What happens to my portfolio if price drops or rises?"
+ * Drag or tap anywhere from -30% to +30%, toggle "With protection" to see liquidation cliffs vanish.
  */
 export function SolarHorizonInstrument({
   snapshot,
@@ -62,7 +59,6 @@ export function SolarHorizonInstrument({
 }: SolarHorizonInstrumentProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
 
-  // Discover real directional crypto assets in the portfolio
   const scopeOptions = useMemo(() => {
     const map = new Map<string, number>();
     for (const p of analytics.perps) {
@@ -77,8 +73,7 @@ export function SolarHorizonInstrument({
         if (!map.has(sym)) map.set(sym, s.priceUsd);
       }
     }
-    const assets = [...map.entries()].slice(0, 3);
-    return { assets, priceMap: map };
+    return { assets: [...map.entries()].slice(0, 2), priceMap: map };
   }, [analytics.perps, snapshot.spotAssets]);
 
   const defaultScope = scopeOptions.assets[0]?.[0] ?? "ALL";
@@ -98,12 +93,8 @@ export function SolarHorizonInstrument({
   const [lockedShock, setLockedShock] = useState<number | null>(null);
 
   const activeShock = hoverShock ?? lockedShock ?? 0;
-  const isInspecting = hoverShock !== null || lockedShock !== null;
 
-  // Pre-compute 61 exact stress points (-30% to +30%) with the real quant engine (<1.5ms)
   const curve = useMemo<HorizonPoint[]>(() => {
-    // POURQUOI: Pré-calcul exact de toute la courbe -30%..+30% avec le vrai moteur
-    // `runStressTest` afin que le scrubbing tactile/souris tourne à 60fps sans recalcul bloquant.
     const pts: HorizonPoint[] = [];
     const assetKeys =
       effectiveScope === "ALL"
@@ -117,7 +108,6 @@ export function SolarHorizonInstrument({
       for (const key of assetKeys) {
         priceShocksPct[key] = shock;
       }
-
       const base = runStressTest(snapshot, analytics, { priceShocksPct });
       const prot = primaryOverlayPlan?.stressOverlay
         ? runStressTest(snapshot, analytics, {
@@ -141,39 +131,31 @@ export function SolarHorizonInstrument({
     return pts;
   }, [snapshot, analytics, effectiveScope, scopeOptions.assets, primaryOverlayPlan]);
 
-  // Exact liquidation trigger markers within [-30%, +30%]
-  const liqMarkers = useMemo(() => {
-    return analytics.perps
+  // Show only the single nearest liquidation trigger on the horizon so the chart stays ultra-clean
+  const primaryLiq = useMemo(() => {
+    const candidates = analytics.perps
       .filter((p) => {
         if (p.signedDistanceToLiqPct === null) return false;
         if (effectiveScope !== "ALL" && p.asset !== effectiveScope) return false;
         return p.signedDistanceToLiqPct >= MIN_SHOCK && p.signedDistanceToLiqPct <= MAX_SHOCK;
       })
-      .map((p) => ({
-        id: p.id,
-        market: p.market,
-        shockPct: p.signedDistanceToLiqPct!,
-        liqPrice: p.liquidationPrice,
-      }));
+      .sort((a, b) => (a.absDistanceToLiqPct ?? 999) - (b.absDistanceToLiqPct ?? 999));
+
+    const closest = candidates[0];
+    if (!closest || closest.signedDistanceToLiqPct === null) return null;
+    return {
+      market: closest.market,
+      shockPct: closest.signedDistanceToLiqPct,
+      liqPrice: closest.liquidationPrice,
+    };
   }, [analytics.perps, effectiveScope]);
 
-  // Approximate shock % where 24h VaR 95% drawdown lands on the negative side
-  const varShockPct = useMemo(() => {
-    const varTargetNw = Math.max(0, analytics.trueNetWorthUsd - analytics.varMetrics.var95Usd24h);
-    if (analytics.varMetrics.var95Usd24h <= 1) return null;
-    for (let shock = 0; shock >= MIN_SHOCK; shock -= 1) {
-      const pt = curve[shock - MIN_SHOCK];
-      if (pt && pt.baseNw <= varTargetNw) return shock;
-    }
-    return -12;
-  }, [analytics.trueNetWorthUsd, analytics.varMetrics.var95Usd24h, curve]);
-
   const geometry = useMemo(() => {
-    const w = 680;
-    const h = 168;
-    const padX = 12;
+    const w = 640;
+    const h = 152;
+    const padX = 14;
     const padTop = 26;
-    const padBottom = 24;
+    const padBottom = 26;
     const plotW = w - padX * 2;
     const plotH = h - padTop - padBottom;
 
@@ -185,8 +167,8 @@ export function SolarHorizonInstrument({
     const toX = (shock: number) => padX + ((shock - MIN_SHOCK) / (MAX_SHOCK - MIN_SHOCK)) * plotW;
     const toY = (nw: number) => padTop + plotH - ((nw - min) / span) * plotH;
 
-    const baseCoords = curve.map((p) => ({ x: toX(p.shockPct), y: toY(p.baseNw), p }));
-    const protCoords = curve.map((p) => ({ x: toX(p.shockPct), y: toY(p.protNw), p }));
+    const baseCoords = curve.map((p) => ({ x: toX(p.shockPct), y: toY(p.baseNw) }));
+    const protCoords = curve.map((p) => ({ x: toX(p.shockPct), y: toY(p.protNw) }));
 
     const toPath = (coords: Array<{ x: number; y: number }>) =>
       coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
@@ -194,7 +176,6 @@ export function SolarHorizonInstrument({
     const baseLine = toPath(baseCoords);
     const protLine = toPath(protCoords);
     const baseArea = `${baseLine} L${toX(MAX_SHOCK).toFixed(1)},${(h - padBottom).toFixed(1)} L${toX(MIN_SHOCK).toFixed(1)},${(h - padBottom).toFixed(1)} Z`;
-
     const deltaBand = `${protLine} ${[...baseCoords]
       .reverse()
       .map((c) => `L${c.x.toFixed(1)},${c.y.toFixed(1)}`)
@@ -220,7 +201,6 @@ export function SolarHorizonInstrument({
   const activePoint = curve[activeShock - MIN_SHOCK] ?? curve[30]!;
   const activeNw = showProtected ? activePoint.protNw : activePoint.baseNw;
   const activeDeltaUsd = showProtected ? activePoint.protDeltaUsd : activePoint.baseDeltaUsd;
-  const activeDeltaPct = showProtected ? activePoint.protDeltaPct : activePoint.baseDeltaPct;
   const activeLiqs = showProtected ? activePoint.protLiqs : activePoint.baseLiqs;
   const savedByHedgeUsd = activePoint.protNw - activePoint.baseNw;
   const hasBreach = activeLiqs.length > 0;
@@ -282,7 +262,7 @@ export function SolarHorizonInstrument({
   const handleToggleProtected = () => {
     const next = !showProtected;
     setShowProtected(next);
-    if (isInspecting) {
+    if (hoverShock !== null || lockedShock !== null) {
       emitReadout(activeShock, next);
     }
   };
@@ -296,63 +276,55 @@ export function SolarHorizonInstrument({
   const reticleX = geometry.toX(activeShock);
   const reticleY = geometry.toY(activeNw);
 
-  return (
-    <div className="border-t border-[var(--solary-border)] bg-[var(--solary-surface)]">
-      {/* Instrument Control Strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--solary-divider)] px-5 py-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-tech-label text-[var(--solary-ink-2)]">
-            SOLAR HORIZON // {locale === "fr" ? "CHOC" : "SHOCK"} -30%..+30%
-          </span>
+  const heading =
+    effectiveScope === "ALL"
+      ? locale === "fr"
+        ? "Et si le marché bouge ?"
+        : "What if the market moves?"
+      : locale === "fr"
+        ? `Et si ${effectiveScope} bouge ?`
+        : `What if ${effectiveScope} moves?`;
 
-          {/* Scope selector (SOL / BTC / ALL) */}
-          <div className="inline-flex border border-[var(--solary-border)] bg-[var(--solary-ground)]">
-            {scopeOptions.assets.map(([sym]) => {
-              const active = effectiveScope === sym;
-              return (
-                <button
-                  key={sym}
-                  type="button"
-                  onClick={() => {
-                    setSelectedScope(sym);
-                    handleReset();
-                  }}
-                  className={`font-mono-num px-2 py-0.5 text-[10px] font-semibold transition-colors ${
-                    active
-                      ? "bg-[var(--solary-ink)] text-[var(--solary-on-ink)]"
-                      : "text-[var(--solary-ink-3)] hover:text-[var(--solary-ink)]"
-                  }`}
-                >
-                  {sym}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedScope("ALL");
-                handleReset();
-              }}
-              className={`font-mono-num px-2 py-0.5 text-[10px] font-semibold transition-colors ${
-                effectiveScope === "ALL"
-                  ? "bg-[var(--solary-ink)] text-[var(--solary-on-ink)]"
-                  : "text-[var(--solary-ink-3)] hover:text-[var(--solary-ink)]"
-              }`}
-            >
-              ALL
-            </button>
-          </div>
+  return (
+    <div className="border-t border-[var(--solary-border)] bg-[var(--solary-surface)] px-6 py-5 sm:px-8">
+      {/* Simple Human Header + Single Protection Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-xs font-semibold text-[var(--solary-ink)]">{heading}</span>
+          {scopeOptions.assets.length > 1 && (
+            <div className="inline-flex items-center gap-1 text-xs">
+              {scopeOptions.assets.map(([sym]) => {
+                const active = effectiveScope === sym;
+                return (
+                  <button
+                    key={sym}
+                    type="button"
+                    onClick={() => {
+                      setSelectedScope(sym);
+                      handleReset();
+                    }}
+                    className={`font-mono-num px-2 py-0.5 text-[11px] transition-colors ${
+                      active
+                        ? "bg-[var(--solary-ink)] font-semibold text-[var(--solary-on-ink)]"
+                        : "text-[var(--solary-ink-3)] hover:text-[var(--solary-ink)]"
+                    }`}
+                  >
+                    {sym}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Braun-style Mechanical [BASE / PROTECTED] Hardware Switch */}
         <div className="flex items-center gap-2">
           {lockedShock !== null && (
             <button
               type="button"
               onClick={handleReset}
-              className="font-mono-num border border-[var(--solary-border)] bg-[var(--solary-ground)] px-2 py-0.5 text-[10px] font-semibold text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
+              className="font-mono-num text-[11px] font-medium text-[var(--solary-ink-3)] underline hover:text-[var(--solary-ink)]"
             >
-              LIVE 0%
+              {locale === "fr" ? "Revenir à aujourd'hui" : "Back to today"}
             </button>
           )}
 
@@ -361,208 +333,144 @@ export function SolarHorizonInstrument({
               type="button"
               role="switch"
               aria-checked={showProtected}
+              aria-label={showProtected ? "Protected ON" : "Overlay hedge"}
               onClick={handleToggleProtected}
-              className={`solary-press font-mono-num flex items-center gap-2 border px-2.5 py-1 text-[10px] font-bold tracking-[0.08em] uppercase transition-colors ${
+              className={`solary-press flex items-center gap-2 border px-3 py-1.5 text-xs font-semibold transition-colors ${
                 showProtected
                   ? "border-[var(--solary-accent)] bg-[var(--solary-accent)] text-[var(--solary-on-accent)]"
-                  : "border-[var(--solary-border)] bg-[var(--solary-ground)] text-[var(--solary-ink-2)] hover:border-[var(--solary-ink)] hover:text-[var(--solary-ink)]"
+                  : "border-[var(--solary-border)] bg-[var(--solary-surface-elevated)] text-[var(--solary-ink)] hover:border-[var(--solary-ink)]"
               }`}
             >
               <span
                 className={`h-2 w-2 rounded-full ${
-                  showProtected ? "bg-white" : "bg-[var(--solary-ink-3)]"
+                  showProtected ? "bg-white" : "bg-[var(--solary-accent)]"
                 }`}
               />
               <span>
                 {showProtected
                   ? locale === "fr"
-                    ? "PROTÉGÉ ON"
-                    : "PROTECTED ON"
+                    ? "Protection activée"
+                    : "With protection"
                   : locale === "fr"
-                    ? "SIMULER HEDGE"
-                    : "OVERLAY HEDGE"}
+                    ? "Voir avec protection"
+                    : "Preview protection"}
               </span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Interactive Scrubbable SVG Canvas */}
-      <div className="relative select-none touch-pan-y px-2 pt-1">
+      {/* Ultra-Clean Scrubbable SVG Curve (zero grid noise, 1 clear liquidation callout) */}
+      <div className="relative mt-3 select-none touch-pan-y">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${geometry.w} ${geometry.h}`}
-          className="block h-[168px] w-full cursor-ew-resize overflow-visible"
+          className="block h-[152px] w-full cursor-ew-resize overflow-visible"
           onPointerMove={handlePointerMove}
           onPointerDown={handlePointerDown}
           onPointerLeave={handlePointerLeave}
           role="img"
-          aria-label={
-            locale === "fr"
-              ? "Instrument Solar Horizon : courbe de risque et liquidation"
-              : "Solar Horizon interactive risk and liquidation curve"
-          }
+          aria-label="Solar Horizon interactive risk curve"
         >
           <defs>
-            <pattern
-              id="solaryVarHatch"
-              width="6"
-              height="6"
-              patternUnits="userSpaceOnUse"
-              patternTransform="rotate(45)"
-            >
-              <line
-                x1="0"
-                y1="0"
-                x2="0"
-                y2="6"
-                stroke="var(--solary-red-vivid)"
-                strokeWidth="1.2"
-                strokeOpacity="0.28"
-              />
-            </pattern>
-            <linearGradient id="solaryBaseFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--solary-ink)" stopOpacity="0.08" />
+            <linearGradient id="solaryCalmFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--solary-ink)" stopOpacity="0.06" />
               <stop offset="100%" stopColor="var(--solary-ink)" stopOpacity="0" />
             </linearGradient>
           </defs>
 
-          {/* Subtle Swiss vertical coordinate grid */}
-          {TICK_MARKS.map((tick) => {
+          {/* Subtle center "Today" line & baseline */}
+          <line
+            x1={geometry.zeroX}
+            y1={geometry.padTop}
+            x2={geometry.zeroX}
+            y2={geometry.h - geometry.padBottom}
+            stroke="var(--solary-border)"
+            strokeWidth="1"
+            strokeDasharray="3 3"
+          />
+
+          {/* Clean horizontal axis ticks */}
+          {AXIS_LABELS.map((tick) => {
             const x = geometry.toX(tick);
             const isZero = tick === 0;
             return (
-              <g key={tick}>
-                <line
-                  x1={x}
-                  y1={geometry.padTop}
-                  x2={x}
-                  y2={geometry.h - geometry.padBottom}
-                  stroke={isZero ? "var(--solary-ink-3)" : "var(--solary-divider)"}
-                  strokeWidth={isZero ? "1.1" : "1"}
-                  strokeDasharray={isZero ? "2 2" : undefined}
-                />
-                <text
-                  x={x}
-                  y={geometry.h - 7}
-                  textAnchor="middle"
-                  fontSize="9.5"
-                  fontFamily="var(--font-solary-mono), monospace"
-                  fontWeight={isZero ? "700" : "500"}
-                  fill={isZero ? "var(--solary-ink)" : "var(--solary-ink-3)"}
-                >
-                  {tick === 0 ? "LIVE 0%" : tick > 0 ? `+${tick}%` : `${tick}%`}
-                </text>
-              </g>
+              <text
+                key={tick}
+                x={x}
+                y={geometry.h - 6}
+                textAnchor={tick === -30 ? "start" : tick === 30 ? "end" : "middle"}
+                fontSize="10.5"
+                fontFamily="var(--font-solary-mono), monospace"
+                fontWeight={isZero ? "600" : "400"}
+                fill={isZero ? "var(--solary-ink)" : "var(--solary-ink-3)"}
+              >
+                {isZero
+                  ? locale === "fr"
+                    ? "Aujourd'hui"
+                    : "Today"
+                  : tick > 0
+                    ? `+${tick}%`
+                    : `${tick}%`}
+              </text>
             );
           })}
 
-          {/* Baseline Net Worth horizontal reference */}
-          <line
-            x1={geometry.padX}
-            y1={geometry.liveY}
-            x2={geometry.w - geometry.padX}
-            y2={geometry.liveY}
-            stroke="var(--solary-border)"
-            strokeWidth="1"
-            strokeDasharray="3 4"
-          />
-
-          {/* 24h VaR 95% Hatched Risk Tail Band */}
-          {varShockPct !== null && (
+          {/* Single clearest Liquidation Cliff Marker */}
+          {primaryLiq && (
             <g>
-              <rect
-                x={geometry.padX}
-                y={geometry.padTop}
-                width={Math.max(4, geometry.toX(varShockPct) - geometry.padX)}
-                height={geometry.h - geometry.padTop - geometry.padBottom}
-                fill="url(#solaryVarHatch)"
-              />
               <line
-                x1={geometry.toX(varShockPct)}
-                y1={geometry.padTop}
-                x2={geometry.toX(varShockPct)}
+                x1={geometry.toX(primaryLiq.shockPct)}
+                y1={18}
+                x2={geometry.toX(primaryLiq.shockPct)}
                 y2={geometry.h - geometry.padBottom}
                 stroke="var(--solary-red-vivid)"
-                strokeWidth="1"
-                strokeOpacity="0.55"
+                strokeWidth="1.2"
+                strokeDasharray="3 3"
               />
               <text
-                x={geometry.padX + 4}
-                y={geometry.padTop + 11}
-                fontSize="8.5"
+                x={geometry.toX(primaryLiq.shockPct)}
+                y={12}
+                textAnchor={primaryLiq.shockPct < -18 ? "start" : "middle"}
+                fontSize="10"
                 fontFamily="var(--font-solary-mono), monospace"
-                fontWeight="700"
+                fontWeight="600"
                 fill="var(--solary-red)"
               >
-                VAR 95% · -{formatUsdCompact(analytics.varMetrics.var95Usd24h)}
+                {primaryLiq.market} liq {formatSignedPct(primaryLiq.shockPct, 1)}
               </text>
             </g>
           )}
 
-          {/* Exact Perp Liquidation Cliff Markers */}
-          {liqMarkers.map((m) => {
-            const mx = geometry.toX(m.shockPct);
-            const anchor = m.shockPct < -18 ? "start" : m.shockPct > 18 ? "end" : "middle";
-            return (
-              <g key={m.id}>
-                <line
-                  x1={mx}
-                  y1={14}
-                  x2={mx}
-                  y2={geometry.h - geometry.padBottom}
-                  stroke="var(--solary-red-vivid)"
-                  strokeWidth="1.25"
-                  strokeDasharray="2 2"
-                />
-                <polygon
-                  points={`${mx - 3.5},14 ${mx + 3.5},14 ${mx},19`}
-                  fill="var(--solary-red-vivid)"
-                />
-                <text
-                  x={anchor === "start" ? mx + 5 : anchor === "end" ? mx - 5 : mx}
-                  y={10}
-                  textAnchor={anchor}
-                  fontSize="8.5"
-                  fontFamily="var(--font-solary-mono), monospace"
-                  fontWeight="700"
-                  fill="var(--solary-red)"
-                >
-                  LIQ {m.market} {formatSignedPct(m.shockPct, 1)}
-                </text>
-              </g>
-            );
-          })}
-
-          {/* Base Unhedged Fill & Line */}
-          <path d={geometry.baseArea} fill="url(#solaryBaseFill)" />
+          {/* Unhedged curve */}
+          <path d={geometry.baseArea} fill="url(#solaryCalmFill)" />
           <path
             d={geometry.baseLine}
             fill="none"
             stroke={showProtected ? "var(--solary-ink-3)" : "var(--solary-ink)"}
-            strokeWidth={showProtected ? "1.6" : "2.2"}
-            strokeDasharray={showProtected ? "4 3" : undefined}
+            strokeWidth={showProtected ? "1.6" : "2.4"}
+            strokeDasharray={showProtected ? "4 4" : undefined}
             strokeLinejoin="round"
           />
 
-          {/* Protected Overlay Band + Solar Orange Curve */}
+          {/* Protected Solar Orange overlay */}
           {showProtected && primaryOverlayPlan && (
             <>
-              <path d={geometry.deltaBand} fill="var(--solary-accent)" fillOpacity="0.14" />
+              <path d={geometry.deltaBand} fill="var(--solary-accent)" fillOpacity="0.13" />
               <path
                 d={geometry.protLine}
                 fill="none"
                 stroke="var(--solary-accent)"
-                strokeWidth="2.6"
+                strokeWidth="2.8"
                 strokeLinejoin="round"
               />
             </>
           )}
 
-          {/* Active Reticle Crosshair & Precision Node */}
+          {/* Interactive Reticle */}
           <line
             x1={reticleX}
-            y1={geometry.padTop - 4}
+            y1={geometry.padTop - 2}
             x2={reticleX}
             y2={geometry.h - geometry.padBottom}
             stroke={hasBreach ? "var(--solary-red-vivid)" : "var(--solary-accent)"}
@@ -571,71 +479,61 @@ export function SolarHorizonInstrument({
           <circle
             cx={reticleX}
             cy={reticleY}
-            r="7"
+            r="7.5"
             fill={hasBreach ? "var(--solary-red-vivid)" : "var(--solary-accent)"}
-            fillOpacity="0.2"
+            fillOpacity="0.18"
           />
           <circle
             cx={reticleX}
             cy={reticleY}
-            r="3.8"
+            r="4"
             fill={hasBreach ? "var(--solary-red-vivid)" : "var(--solary-accent)"}
             stroke="var(--solary-surface)"
-            strokeWidth="1.8"
+            strokeWidth="2"
           />
         </svg>
       </div>
 
-      {/* Live Telemetry Footer Bar inside Instrument */}
-      <div className="font-mono-num flex flex-wrap items-center justify-between gap-2 border-t border-[var(--solary-divider)] bg-[var(--solary-ground)]/60 px-5 py-2 text-[11px]">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="font-bold text-[var(--solary-ink)]">
-            {effectiveScope} {formatSignedPct(activeShock, 0)}
-            {simulatedPriceUsd !== null ? ` (${formatPrice(simulatedPriceUsd)})` : ""}
-          </span>
-          <span
-            className={`font-semibold ${
-              activeDeltaUsd > 0
-                ? "text-[var(--solary-green)]"
-                : activeDeltaUsd < 0
-                  ? "text-[var(--solary-red)]"
-                  : "text-[var(--solary-ink-2)]"
-            }`}
-          >
-            {activeShock === 0
-              ? locale === "fr"
-                ? "Glissez ou cliquez pour simuler"
-                : "Drag or tap horizon to stress-test"
-              : `${formatUsdCompact(activeDeltaUsd, true)} (${formatSignedPct(activeDeltaPct, 1)})`}
-          </span>
-          {showProtected && Math.abs(savedByHedgeUsd) >= 1 && (
-            <span className="bg-[var(--solary-accent-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--solary-accent)]">
-              HEDGE DELTA {formatUsdCompact(savedByHedgeUsd, true)}
+      {/* Single Plain-English Status Line */}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-[var(--solary-ink-2)]">
+          {activeShock === 0 ? (
+            locale === "fr" ? (
+              "Glissez sur la courbe pour simuler une hausse ou une baisse."
+            ) : (
+              "Drag across the curve to preview a drop or rally."
+            )
+          ) : (
+            <span className="font-mono-num">
+              <strong className="text-[var(--solary-ink)]">
+                {effectiveScope} {formatSignedPct(activeShock, 0)}
+              </strong>
+              {simulatedPriceUsd !== null ? ` (${formatPrice(simulatedPriceUsd)})` : ""} →{" "}
+              <strong
+                className={
+                  activeDeltaUsd >= 0 ? "text-[var(--solary-green)]" : "text-[var(--solary-red)]"
+                }
+              >
+                {formatUsdCompact(activeDeltaUsd, true)}
+              </strong>
+              {showProtected && savedByHedgeUsd > 5 && (
+                <span className="ml-2 font-semibold text-[var(--solary-accent)]">
+                  · {locale === "fr" ? "Sauvé" : "Saved"} +{formatUsdCompact(savedByHedgeUsd)}
+                </span>
+              )}
             </span>
           )}
-        </div>
+        </span>
 
-        {hasBreach ? (
+        {hasBreach && (
           <button
             type="button"
             onClick={onEngageProtection}
-            className="solary-press inline-flex items-center gap-1.5 bg-[var(--solary-red)] px-2.5 py-0.5 text-[10px] font-bold tracking-[0.06em] text-white uppercase"
+            className="solary-press font-semibold text-[var(--solary-red)] underline"
           >
-            <ShieldAlert className="h-3 w-3" />
-            <span>
-              LIQ BREACH: {activeLiqs.join(", ")} · {locale === "fr" ? "PROTÉGER →" : "PROTECT →"}
-            </span>
+            {activeLiqs.join(", ")}{" "}
+            {locale === "fr" ? "liquidé — Protéger →" : "liquidated — Protect →"}
           </button>
-        ) : (
-          <span className="text-[10px] tracking-[0.08em] text-[var(--solary-ink-3)] uppercase">
-            {isInspecting
-              ? locale === "fr"
-                ? "AUCUNE LIQUIDATION À CE NIVEAU"
-                : "PERPS INTACT AT THIS LEVEL"
-              : locale === "fr"
-                ? "COURBE QUANT TEMPS RÉEL"
-                : "LIVE QUANT STRESS CURVE"}
-          </span>
         )}
       </div>
     </div>

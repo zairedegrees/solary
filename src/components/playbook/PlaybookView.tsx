@@ -106,12 +106,7 @@ export function PlaybookView({ recommendations, recommendedPreset }: PlaybookVie
       <section className="bg-[var(--solary-surface-elevated)]">
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-6 sm:px-7">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="font-mono-num text-[10px] font-bold text-[var(--solary-accent)]">
-                04
-              </span>
-              <h1 className="text-xl font-bold tracking-tight">{copy.playbook.heading}</h1>
-            </div>
+            <h1 className="text-xl font-bold tracking-tight">{copy.playbook.heading}</h1>
             <p className="mt-1 text-xs text-[var(--solary-ink-2)]">{copy.playbook.subtitle}</p>
           </div>
           <button
@@ -125,7 +120,7 @@ export function PlaybookView({ recommendations, recommendedPreset }: PlaybookVie
         </div>
 
         <div className="grid grid-cols-1 border-t border-[var(--solary-border)] sm:grid-cols-3">
-          {PRESET_IDS.map((presetId, idx) => {
+          {PRESET_IDS.map((presetId) => {
             const active = config.activePreset === presetId;
             const isSuggested = recommendedPreset === presetId;
             const meta = copy.playbook.presetLabels[presetId];
@@ -134,7 +129,7 @@ export function PlaybookView({ recommendations, recommendedPreset }: PlaybookVie
                 key={presetId}
                 type="button"
                 onClick={() => applySmartPreset(presetId)}
-                className={`solary-press relative border-b border-[var(--solary-border)] p-4 text-left transition-colors sm:border-r sm:border-b-0 sm:last:border-r-0 ${
+                className={`solary-press relative border-b border-[var(--solary-border)] p-5 text-left transition-colors sm:border-r sm:border-b-0 sm:last:border-r-0 ${
                   active
                     ? "bg-[var(--solary-ink)] text-[var(--solary-on-ink)]"
                     : "bg-[var(--solary-surface)] text-[var(--solary-ink)] hover:bg-[var(--solary-ground)]"
@@ -144,10 +139,7 @@ export function PlaybookView({ recommendations, recommendedPreset }: PlaybookVie
                   <span className="absolute inset-x-0 top-0 h-[3px] bg-[var(--solary-accent)]" />
                 )}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold">
-                    <span className="font-mono-num mr-1.5 text-[10px] opacity-60">P{idx + 1}</span>
-                    {meta.name}
-                  </span>
+                  <span className="text-sm font-bold">{meta.name}</span>
                   {isSuggested && (
                     <span
                       className={`font-mono-num px-1.5 py-0.5 text-[9px] font-bold uppercase ${
@@ -192,23 +184,13 @@ export function PlaybookView({ recommendations, recommendedPreset }: PlaybookVie
           </div>
 
           <div className="divide-y divide-[var(--solary-divider)]">
-            {KPI_IDS.map((kpiId, idx) => {
+            {KPI_IDS.map((kpiId) => {
               const checked = config.enabledKpis.includes(kpiId);
               const meta = copy.kpi[kpiId];
               return (
-                <div key={kpiId} className="flex items-center justify-between gap-3 px-5 py-3.5">
+                <div key={kpiId} className="flex items-center justify-between gap-3 px-6 py-4">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-sm font-semibold">
-                      <span className="font-mono-num text-[10px] text-[var(--solary-ink-3)]">
-                        K{String(idx + 1).padStart(2, "0")}
-                      </span>
-                      <span>{meta.label}</span>
-                      {kpiId === "var95" && (
-                        <span className="font-mono-num bg-[var(--solary-accent-soft)] px-1.5 py-0.2 text-[9px] font-bold text-[var(--solary-accent)]">
-                          VAR
-                        </span>
-                      )}
-                    </div>
+                    <div className="text-sm font-semibold">{meta.label}</div>
                     <div className="mt-0.5 text-xs text-[var(--solary-ink-3)]">{meta.desc}</div>
                   </div>
                   <HardwareSwitch
@@ -240,19 +222,14 @@ export function PlaybookView({ recommendations, recommendedPreset }: PlaybookVie
           </div>
 
           <div className="divide-y divide-[var(--solary-divider)]">
-            {RULE_BOUNDS.map((rule, idx) => {
+            {RULE_BOUNDS.map((rule) => {
               const current = config.hedgeRules[rule.id] ?? DEFAULT_HEDGE_RULES[rule.id];
               const meta = copy.playbook.ruleMeta[rule.id];
               return (
-                <div key={rule.id} className="space-y-3 px-5 py-4">
+                <div key={rule.id} className="space-y-3 px-6 py-4">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2 text-sm font-semibold">
-                        <span className="font-mono-num text-[10px] text-[var(--solary-ink-3)]">
-                          R{String(idx + 1).padStart(2, "0")}
-                        </span>
-                        <span>{meta.name}</span>
-                      </div>
+                      <div className="text-sm font-semibold">{meta.name}</div>
                       <div className="mt-0.5 text-xs text-[var(--solary-ink-3)]">{meta.desc}</div>
                     </div>
                     <HardwareSwitch
