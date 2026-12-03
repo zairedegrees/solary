@@ -3,47 +3,53 @@
 :root {
   --solary-ground: #faf9f6;
   --solary-surface: #ffffff;
-  --solary-soft: #f3f2ed;
-  --solary-border: #e8e6df;
-  --solary-divider: #efede7;
+  --solary-surface-elevated: #ffffff;
+  --solary-soft: #f2f0ea;
+  --solary-border: #e5e2d9;
+  --solary-divider: #eeece4;
 
-  --solary-ink: #0d0d0f;
+  --solary-ink: #0c0d10;
   --solary-on-ink: #ffffff;
-  --solary-ink-2: #5c5f68;
-  --solary-ink-3: #8e919b;
-  --solary-brand-bg: #0d0d0f;
+  --solary-ink-2: #555963;
+  --solary-ink-3: #8a8e99;
+  --solary-brand-bg: #0c0d10;
 
-  --solary-green: #008a52;
-  --solary-green-vivid: #00a854;
-  --solary-green-soft: #ebf9f1;
+  --solary-green: #008750;
+  --solary-green-vivid: #00b267;
+  --solary-green-soft: #e7f8ef;
 
-  --solary-red: #c81e2b;
-  --solary-red-vivid: #e5322d;
-  --solary-red-soft: #fdeeed;
+  --solary-red: #cc1d2b;
+  --solary-red-vivid: #e83440;
+  --solary-red-soft: #fdeced;
 
   --solary-amber: #b45309;
-  --solary-amber-vivid: #d97706;
-  --solary-amber-soft: #fef6e7;
+  --solary-amber-vivid: #e58a08;
+  --solary-amber-soft: #fef5e4;
 
-  --solary-slider-track: #e6e4dc;
+  --solary-shadow-card: 0 1px 2px rgba(12, 13, 16, 0.04), 0 6px 20px -6px rgba(12, 13, 16, 0.06);
+  --solary-shadow-hero: 0 1px 2px rgba(12, 13, 16, 0.05), 0 14px 36px -12px rgba(12, 13, 16, 0.1);
+  --solary-shadow-sheet: 0 -10px 40px -10px rgba(12, 13, 16, 0.2);
+
+  --solary-slider-track: #e4e1d7;
   --solary-slider-thumb: #ffffff;
-  --solary-slider-thumb-border: #d4d1c7;
+  --solary-slider-thumb-border: #cfcbc0;
   color-scheme: light;
 }
 
-/* Editorial Dark Trading Desk palette (charcoal, hairline borders, zero neon clutter) */
+/* Editorial Dark Trading Desk palette — deep charcoal, hairline borders, zero neon clutter */
 html[data-theme="dark"] {
-  --solary-ground: #0b0c0f;
-  --solary-surface: #14161b;
-  --solary-soft: #1d2029;
-  --solary-border: #272b36;
-  --solary-divider: #1f232d;
+  --solary-ground: #090a0d;
+  --solary-surface: #12141a;
+  --solary-surface-elevated: #171a22;
+  --solary-soft: #1b1f29;
+  --solary-border: #252936;
+  --solary-divider: #1d212c;
 
-  --solary-ink: #f4f3ee;
-  --solary-on-ink: #0b0c0f;
-  --solary-ink-2: #a5a9b6;
-  --solary-ink-3: #717686;
-  --solary-brand-bg: #1f232e;
+  --solary-ink: #f5f4ef;
+  --solary-on-ink: #090a0d;
+  --solary-ink-2: #a5aab8;
+  --solary-ink-3: #6e7485;
+  --solary-brand-bg: #1c202b;
 
   --solary-green: #34d399;
   --solary-green-vivid: #10b981;
@@ -51,15 +57,21 @@ html[data-theme="dark"] {
 
   --solary-red: #fb7185;
   --solary-red-vivid: #f43f5e;
-  --solary-red-soft: rgba(244, 63, 94, 0.15);
+  --solary-red-soft: rgba(244, 63, 94, 0.16);
 
   --solary-amber: #fbbf24;
   --solary-amber-vivid: #f59e0b;
   --solary-amber-soft: rgba(245, 158, 11, 0.15);
 
-  --solary-slider-track: #2b303d;
-  --solary-slider-thumb: #f4f3ee;
-  --solary-slider-thumb-border: #3a4052;
+  --solary-shadow-card:
+    0 1px 0 rgba(255, 255, 255, 0.035) inset, 0 10px 28px -10px rgba(0, 0, 0, 0.55);
+  --solary-shadow-hero:
+    0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 18px 44px -14px rgba(0, 0, 0, 0.7);
+  --solary-shadow-sheet: 0 -14px 48px -8px rgba(0, 0, 0, 0.72);
+
+  --solary-slider-track: #292e3d;
+  --solary-slider-thumb: #f5f4ef;
+  --solary-slider-thumb-border: #3d4357;
   color-scheme: dark;
 }
 
@@ -75,12 +87,18 @@ body {
   background-color: var(--solary-ground);
   color: var(--solary-ink);
   font-family:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter", "Segoe UI",
-    system-ui, sans-serif;
+    var(--font-solary-sans),
+    -apple-system,
+    BlinkMacSystemFont,
+    "SF Pro Text",
+    "Inter",
+    system-ui,
+    sans-serif;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   transition:
-    background-color 160ms ease,
-    color 160ms ease;
+    background-color 180ms ease,
+    color 180ms ease;
 }
 
 ::selection {
@@ -92,12 +110,42 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile financial range slider (Apple / Robinhood style) */
+.font-mono-num {
+  font-family: var(--font-solary-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Architectural hairline surfaces with gentle elevation */
+.solary-card {
+  background-color: var(--solary-surface);
+  border: 1px solid var(--solary-border);
+  box-shadow: var(--solary-shadow-card);
+}
+
+.solary-hero-card {
+  background-color: var(--solary-surface-elevated);
+  border: 1px solid var(--solary-border);
+  box-shadow: var(--solary-shadow-hero);
+}
+
+.solary-press {
+  transition:
+    transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    opacity 150ms ease;
+}
+
+.solary-press:active {
+  transform: scale(0.985);
+}
+
+/* Tactile financial range slider (Robinhood / Revolut style) */
 .solary-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 4px;
+  height: 5px;
   border-radius: 999px;
   background: var(--solary-slider-track);
   outline: none;
@@ -111,19 +159,25 @@ body {
   border-radius: 999px;
   background: var(--solary-slider-thumb);
   border: 1.5px solid var(--solary-slider-thumb-border);
-  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
   cursor: pointer;
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms ease;
+}
+
+.solary-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.08);
 }
 
 .solary-slider::-webkit-slider-thumb:active {
-  transform: scale(1.1);
+  transform: scale(1.16);
 }
 
 @keyframes solarySheetIn {
   from {
-    transform: translateY(100%);
-    opacity: 0.7;
+    transform: translateY(28px);
+    opacity: 0;
   }
   to {
     transform: translateY(0);
@@ -133,4 +187,44 @@ body {
 
 .solary-sheet-in {
   animation: solarySheetIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  box-shadow: var(--solary-shadow-sheet);
+}
+
+@keyframes solaryFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.solary-fade-in {
+  animation: solaryFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes solaryPulseRing {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.35);
+  }
+}
+
+.solary-live-dot {
+  animation: solaryPulseRing 2.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .solary-sheet-in,
+  .solary-fade-in,
+  .solary-live-dot {
+    animation: none;
+  }
 }
