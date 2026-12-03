@@ -62,6 +62,8 @@ export interface StressTestResult {
   hedgeNetImpactUsd: number;
 }
 
+export const STRESS_CURVE_SHOCKS_PCT = [-30, -25, -20, -15, -10, -5, 0, 10, 20];
+
 export interface CurveComparisonPoint {
   shockPct: number;
   beforeNetWorthUsd: number;
@@ -268,8 +270,7 @@ export function buildBeforeAfterCurve(
   asset: string,
   hedgeOverlay: SimulatedHedgeOverlay
 ): CurveComparisonPoint[] {
-  const shocks = [-30, -25, -20, -15, -10, -5, 0, 10, 20];
-  return shocks.map((shockPct) => {
+  return STRESS_CURVE_SHOCKS_PCT.map((shockPct) => {
     const priceShocksPct = { [asset]: shockPct };
     const before = runStressTest(snapshot, analytics, { priceShocksPct });
     const after = runStressTest(snapshot, analytics, { priceShocksPct, hedgeOverlay });

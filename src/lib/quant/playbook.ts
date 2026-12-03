@@ -4,12 +4,13 @@ import type {
   PortfolioAnalytics,
 } from "@/lib/quant/metrics";
 import { SMART_PRESET_KPIS } from "@/lib/quant/metrics";
-import type { SimulatedHedgeOverlay } from "@/lib/quant/stressTest";
+import { STRESS_CURVE_SHOCKS_PCT, type SimulatedHedgeOverlay } from "@/lib/quant/stressTest";
 import type { PredictionCatalogMarket } from "@/services/solana/jupiterPrediction";
 import type {
   HedgeRecommendation,
   HedgeRuleConfig,
   HedgeRuleId,
+  PortfolioSnapshot,
   SmartPresetId,
   WorkspaceConfig,
 } from "@/types/portfolio";
@@ -154,21 +155,41 @@ function buildPhoenixDeltaPlan(params: {
 function buildEventInsurancePlan(params: {
   asset: string;
   netDeltaUsd: number;
+  markPrice?: number;
   freeCashUsd: number;
   netWorthUsd: number;
   catalog: PredictionCatalogMarket[];
 }): DetailedHedgePlan | null {
   const isLongExposed = params.netDeltaUsd > 0;
   const neededBeta = isLongExposed ? -1 : 1;
+  const minShockPct = Math.min(...STRESS_CURVE_SHOCKS_PCT);
+  const maxShockPct = Math.max(...STRESS_CURVE_SHOCKS_PCT);
 
-  // Prefer a live correlated contract matching the inverse direction (e.g. "BTC ↓ 55,000" for Long BTC)
-  const matched = params.catalog.find(
+  // Strike from market titles like "↓ 40", "↑ 70,000" or "56,000"; anything else stays unknown.
+  const strikeOf = (m: PredictionCatalogMarket) => {
+    const match = /^[↑↓]?\s*\$?(\d[\d,]*(?:\.\d+)?)$/.exec(m.marketTitle.trim());
+    return match ? Number(match[1]!.replace(/,/g, "")) : undefined;
+  };
+  const triggerOf = (m: PredictionCatalogMarket) => {
+    const strike = strikeOf(m);
+    return strike && params.markPrice ? (strike / params.markPrice - 1) * 100 : undefined;
+  };
+  const isInStressRange = (pct: number | undefined) =>
+    pct !== undefined && pct >= minShockPct && pct <= maxShockPct;
+
+  // Prefer a live correlated contract matching the inverse direction (e.g. "BTC ↓ 55,000" for Long BTC),
+  // first one whose strike is reachable inside the stress range, else the first one.
+  const candidates = params.catalog.filter(
     (m) =>
       m.correlatedAsset === params.asset &&
       m.correlationBeta === neededBeta &&
       m.buyYesPrice >= 0.05 &&
       m.buyYesPrice <= 0.45
   );
+  const matched = candidates.find((m) => isInStressRange(triggerOf(m))) ?? candidates[0];
+  const strike = matched ? strikeOf(matched) : undefined;
+  const triggerShockPct = matched ? triggerOf(matched) : undefined;
+  const triggersInRange = isInStressRange(triggerShockPct);
 
   const sharePrice = matched ? matched.buyYesPrice : 0.18;
   const targetLossOffset = Math.abs(params.netDeltaUsd) * 0.15;
@@ -182,9 +203,13 @@ function buildEventInsurancePlan(params: {
 
   const question = matched
     ? `${matched.eventTitle} (${matched.marketTitle})`
-    : `${params.asset} ${isLongExposed ? "drops 15%+" : "rallies 15%+"} before month-end`;
+    : `${params.asset} ${isLongExposed ? "downside" : "upside"} event (simulated)`;
 
   const costPct = params.netWorthUsd > 0 ? (upfrontCostUsd / params.netWorthUsd) * 100 : 0;
+  const payoutTerms =
+    strike === undefined || triggerShockPct === undefined
+      ? "Trigger price unknown, so no payout is modelled"
+      : `Pays $${maxPayoutUsd.toLocaleString("en-US")} only if ${params.asset} ${isLongExposed ? "falls to" : "rises to"} $${strike.toLocaleString("en-US")} (${triggerShockPct > 0 ? "+" : ""}${triggerShockPct.toFixed(1)}%)${triggersInRange ? "" : `, outside the ${minShockPct}% to +${maxShockPct}% stress range`}`;
 
   return {
     id: `event-ins-${params.asset.toLowerCase()}`,
@@ -194,12 +219,12 @@ function buildEventInsurancePlan(params: {
     severity: "warning",
     venue: "jupiter-prediction",
     title: `Event Insurance: ${params.asset} ${isLongExposed ? "Downside" : "Upside"} Put`,
-    plainSummary: `Pay $${upfrontCostUsd.toFixed(0)} USDC (${costPct.toFixed(1)}% of Net Worth) for ${shares} YES shares on "${question}". Pays $${maxPayoutUsd.toLocaleString("en-US")} if triggered; max loss is $${upfrontCostUsd.toFixed(0)}. Cushions drawdown without preventing perp liquidation.`,
+    plainSummary: `Pay $${upfrontCostUsd.toFixed(0)} USDC (${costPct.toFixed(1)}% of Net Worth) for ${shares} YES shares on "${question}". ${payoutTerms}; max loss is $${upfrontCostUsd.toFixed(0)}. Cushions drawdown without preventing perp liquidation.`,
     upfrontCostUsd,
     collateralRequiredUsd: 0,
     projectedProtectionUsd: maxPayoutUsd - upfrontCostUsd,
     preventsLiquidation: false,
-    insuranceEfficiencyRatio: efficiencyRatio,
+    insuranceEfficiencyRatio: triggersInRange ? efficiencyRatio : undefined,
     matchedMarket: {
       marketId: matched?.marketId ?? `SIM-${params.asset}-PUT`,
       question,
@@ -211,7 +236,7 @@ function buildEventInsurancePlan(params: {
     stressOverlay: {
       kind: "event_insurance",
       asset: params.asset,
-      triggerShockPct: isLongExposed ? -15 : 15,
+      triggerShockPct,
       triggerDirection: isLongExposed ? "below" : "above",
       shares,
       upfrontCostUsd,
@@ -226,12 +251,14 @@ function buildEventInsurancePlan(params: {
  * @param analytics - Baseline portfolio analytics.
  * @param config - User's customizable workspace & hedge rules.
  * @param catalog - Live open prediction markets from Jupiter Prediction API.
+ * @param snapshot - Portfolio snapshot, for spot prices when the asset has no perp mark.
  * @returns Ordered list of triggered hedge plans (critical first).
  */
 export function evaluatePlaybook(
   analytics: PortfolioAnalytics,
   config: WorkspaceConfig,
-  catalog: PredictionCatalogMarket[] = []
+  catalog: PredictionCatalogMarket[] = [],
+  snapshot?: PortfolioSnapshot | null
 ): DetailedHedgePlan[] {
   const plans: DetailedHedgePlan[] = [];
   const rules = config.hedgeRules;
@@ -344,6 +371,10 @@ export function evaluatePlaybook(
       const insPlan = buildEventInsurancePlan({
         asset: dominantAsset.asset,
         netDeltaUsd: dominantAsset.netDeltaUsd,
+        markPrice:
+          analytics.perps.find((p) => p.asset === dominantAsset.asset)?.markPrice ??
+          snapshot?.spotAssets.find((s) => s.symbol.toUpperCase() === dominantAsset.asset)
+            ?.priceUsd,
         freeCashUsd: analytics.freeCashUsd,
         netWorthUsd: analytics.trueNetWorthUsd,
         catalog,
@@ -502,6 +533,7 @@ export function getPositionContextualRemedies(
     const ins = buildEventInsurancePlan({
       asset: p.asset,
       netDeltaUsd: signedNotional,
+      markPrice: p.markPrice,
       freeCashUsd: analytics.freeCashUsd,
       netWorthUsd: analytics.trueNetWorthUsd,
       catalog,

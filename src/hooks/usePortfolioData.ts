@@ -102,8 +102,8 @@ export function usePortfolioData() {
 
   const recommendations = useMemo(() => {
     if (!analytics) return [];
-    return evaluatePlaybook(analytics, config, catalog);
-  }, [analytics, config, catalog]);
+    return evaluatePlaybook(analytics, config, catalog, snapshot);
+  }, [analytics, config, catalog, snapshot]);
 
   useEffect(() => {
     if (analytics) {
