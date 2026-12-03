@@ -1,6 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="14" fill="#0A0A0B"/>
-  <circle cx="32" cy="32" r="19" stroke="#2DD4BF" stroke-width="2" stroke-opacity="0.45"/>
-  <circle cx="32" cy="32" r="10" fill="#0F766E"/>
-  <circle cx="32" cy="32" r="6" fill="#2DD4BF"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="solaryBg" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E293B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="solaryOrb" x1="36" y1="36" x2="92" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="url(#solaryBg)"/>
+  <circle cx="64" cy="64" r="36" stroke="#60A5FA" stroke-opacity="0.32" stroke-width="4"/>
+  <circle cx="64" cy="64" r="19" fill="url(#solaryOrb)"/>
+  <path d="M88 40L97 31" stroke="#93C5FD" stroke-width="4.5" stroke-linecap="round"/>
 </svg>

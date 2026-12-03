@@ -8,20 +8,15 @@ import { sanitizeReturnPath } from "@/lib/accessGate";
 import { getCopy } from "@/lib/i18n";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
-function SolaryReticleMark() {
+function SolarySquircleLogo() {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <circle cx="12" cy="12" r="4.5" fill="var(--solary-accent)" />
-      <circle
-        cx="12"
-        cy="12"
-        r="9.5"
-        stroke="currentColor"
-        strokeWidth="1.25"
-        strokeOpacity="0.45"
-      />
-      <path d="M12 0.5V4M12 20V23.5M0.5 12H4M20 12H23.5" stroke="currentColor" strokeWidth="1.4" />
-    </svg>
+    <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-[#0F172A] shadow-xs">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="8.2" stroke="#60A5FA" strokeOpacity="0.4" strokeWidth="1.6" />
+        <circle cx="12" cy="12" r="4.4" fill="#3B82F6" />
+        <path d="M17.5 6.5L19.5 4.5" stroke="#93C5FD" strokeWidth="1.8" strokeLinecap="round" />
+      </svg>
+    </span>
   );
 }
 
@@ -77,25 +72,25 @@ function UnlockForm() {
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-[var(--solary-ground)] px-4 py-10 text-[var(--solary-ink)]">
-      <div className="w-full max-w-md border border-[var(--solary-border)] bg-[var(--solary-surface)]">
-        {/* Top Instrument Strip */}
-        <div className="flex items-stretch justify-between border-b border-[var(--solary-border)]">
-          <div className="flex items-center gap-2.5 px-5 py-3.5">
-            <SolaryReticleMark />
+      <div className="solary-bento w-full max-w-md overflow-hidden">
+        {/* Top Bar */}
+        <div className="flex items-center justify-between border-b border-[var(--solary-divider)] px-6 py-4">
+          <div className="flex items-center gap-2.5">
+            <SolarySquircleLogo />
             <div>
-              <span className="block text-sm font-bold tracking-[0.14em] uppercase">SOLARY</span>
-              <span className="font-mono-num block text-[10px] text-[var(--solary-ink-3)] uppercase">
-                MAINNET // FRA1
+              <span className="block text-[15px] font-bold tracking-tight">Solary</span>
+              <span className="block text-[11px] text-[var(--solary-ink-3)]">
+                Solana Wealth &amp; Risk
               </span>
             </div>
           </div>
 
-          <div className="flex items-stretch">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={toggleLocale}
               aria-label={copy.nav.toggleLocaleAria}
-              className="solary-press font-mono-num border-l border-[var(--solary-border)] px-3 text-[11px] font-bold text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)]"
+              className="solary-press flex h-8 items-center rounded-full bg-[var(--solary-soft)] px-2.5 text-xs font-semibold text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
             >
               {locale.toUpperCase()}
             </button>
@@ -103,10 +98,10 @@ function UnlockForm() {
               type="button"
               onClick={toggleTheme}
               aria-label={copy.nav.toggleThemeAria}
-              className="solary-press flex w-10 items-center justify-center border-l border-[var(--solary-border)] text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)]"
+              className="solary-press flex h-8 w-8 items-center justify-center rounded-full bg-[var(--solary-soft)] text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
             >
               {theme === "dark" ? (
-                <Sun className="h-3.5 w-3.5 text-[var(--solary-accent)]" />
+                <Sun className="h-3.5 w-3.5 text-[var(--solary-accent-vivid)]" />
               ) : (
                 <Moon className="h-3.5 w-3.5" />
               )}
@@ -116,7 +111,7 @@ function UnlockForm() {
 
         {/* Body */}
         <div className="p-6 sm:p-7">
-          <div className="font-mono-num inline-flex items-center gap-1.5 border border-[var(--solary-accent)] bg-[var(--solary-accent-soft)] px-2.5 py-0.5 text-[10px] font-bold tracking-[0.1em] text-[var(--solary-accent)] uppercase">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--solary-accent-soft)] px-3 py-1 text-xs font-semibold text-[var(--solary-accent)]">
             <Lock className="h-3 w-3" />
             <span>{copy.unlock.privatePreview}</span>
           </div>
@@ -130,7 +125,7 @@ function UnlockForm() {
             <div>
               <label
                 htmlFor="solary-access-code"
-                className="font-tech-label block text-[var(--solary-ink-2)]"
+                className="block text-xs font-semibold text-[var(--solary-ink-2)]"
               >
                 {copy.unlock.codeLabel}
               </label>
@@ -142,14 +137,14 @@ function UnlockForm() {
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 placeholder={copy.unlock.codePlaceholder}
-                className="font-mono-num mt-2 w-full border border-[var(--solary-border)] bg-[var(--solary-ground)] px-3.5 py-3 text-sm font-medium tracking-[0.08em] text-[var(--solary-ink)] outline-none placeholder:text-[var(--solary-ink-3)] focus:border-[var(--solary-accent)] focus:bg-[var(--solary-surface-elevated)]"
+                className="font-code mt-2 w-full rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)] px-4 py-3 text-sm font-medium text-[var(--solary-ink)] outline-none placeholder:text-[var(--solary-ink-3)] focus:border-[var(--solary-accent)] focus:bg-[var(--solary-surface)]"
               />
             </div>
 
             {error && (
               <div
                 role="alert"
-                className="border-l-4 border-[var(--solary-red)] bg-[var(--solary-red-soft)] px-3.5 py-2.5 text-xs font-semibold text-[var(--solary-red)]"
+                className="rounded-xl bg-[var(--solary-red-soft)] px-3.5 py-2.5 text-xs font-semibold text-[var(--solary-red)]"
               >
                 {error}
               </div>
@@ -158,7 +153,7 @@ function UnlockForm() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="solary-press font-mono-num flex w-full items-center justify-center gap-2 bg-[var(--solary-accent)] px-4 py-3.5 text-xs font-bold tracking-[0.12em] text-[var(--solary-on-accent)] uppercase hover:opacity-90 disabled:opacity-50"
+              className="solary-press flex w-full items-center justify-center gap-2 rounded-full bg-[var(--solary-ink)] px-5 py-3.5 text-xs font-semibold text-[var(--solary-on-ink)] hover:opacity-90 disabled:opacity-50"
             >
               <span>{isSubmitting ? copy.unlock.verifying : copy.unlock.submitBtn}</span>
               <ArrowRight className="h-4 w-4" />
@@ -167,7 +162,7 @@ function UnlockForm() {
         </div>
 
         {/* Footer note */}
-        <div className="flex items-start gap-2.5 border-t border-[var(--solary-border)] bg-[var(--solary-ground)]/60 px-6 py-4 text-xs leading-relaxed text-[var(--solary-ink-2)]">
+        <div className="flex items-start gap-2.5 border-t border-[var(--solary-divider)] bg-[var(--solary-ground)]/60 px-6 py-4 text-xs leading-relaxed text-[var(--solary-ink-2)]">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--solary-green)]" />
           <span>
             <strong className="font-semibold text-[var(--solary-ink)]">
@@ -182,14 +177,14 @@ function UnlockForm() {
 }
 
 /**
- * Invite-only Swiss Instrument unlock screen shown when `SOLARY_ACCESS_CODE` is enabled.
+ * Invite-only Neo-Bank unlock screen shown when `SOLARY_ACCESS_CODE` is enabled.
  */
 export default function UnlockPage() {
   return (
     <Suspense
       fallback={
-        <main className="font-mono-num flex min-h-dvh items-center justify-center bg-[var(--solary-ground)] text-xs uppercase tracking-[0.12em] text-[var(--solary-ink-3)]">
-          INITIALIZING SOLARY...
+        <main className="flex min-h-dvh items-center justify-center bg-[var(--solary-ground)] text-xs font-medium text-[var(--solary-ink-3)]">
+          Loading Solary…
         </main>
       }
     >

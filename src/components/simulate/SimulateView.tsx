@@ -1,10 +1,11 @@
 "use client";
 
-import { AlertTriangle, Calendar, RotateCcw, Shield } from "lucide-react";
+import { AlertTriangle, Calendar, CheckCircle2, RotateCcw, Shield } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { RollingNumber } from "@/components/charts/RollingNumber";
 import { VarDistributionChart } from "@/components/charts/VarDistributionChart";
+import { AssetAvatar } from "@/components/ui/AssetAvatar";
 import {
   formatPrice,
   formatShortDate,
@@ -32,10 +33,9 @@ interface SimulateViewProps {
 const SHOCK_PRESETS = [-30, -15, 0, 15, 30] as const;
 
 /**
- * Swiss Instrument Deep Stress-Test & Resolution Calendar view.
- * Full-bleed 1px grid split:
- * - Left (7 cols): Projected Rolling Net Worth, 24h VaR 95% Distribution, Braun price sliders + presets & binary YES/NO switches
- * - Right (5 cols): Per-position simulated perp liquidations & chronological Resolution Calendar
+ * Neo-Bank FinTech Stress-Test & Resolution Calendar view:
+ * Breathable 2-column Bento layout with live RollingNumber projection, Recharts VaR 95% card,
+ * tactile rounded shock sliders, binary YES/NO pills, and AssetAvatar outcomes.
  */
 export function SimulateView({
   snapshot,
@@ -120,38 +120,35 @@ export function SimulateView({
   const binaryTogglesBlock = openPredictions.length > 0 && (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <span className="font-tech-label text-[var(--solary-ink-2)]">
-          {copy.simulate.binaryOutcomesTitle} [{openPredictions.length}]
+        <span className="text-sm font-semibold text-[var(--solary-ink)]">
+          {copy.simulate.binaryOutcomesTitle}
         </span>
-        <span className="font-mono-num text-[10px] text-[var(--solary-ink-3)] uppercase">
-          {locale === "fr" ? "FORCER OUI / NON" : "FORCE YES / NO"}
+        <span className="text-xs text-[var(--solary-ink-3)]">
+          {locale === "fr" ? "Forcer YES / NO" : "Force YES / NO"}
         </span>
       </div>
 
-      <div className="divide-y divide-[var(--solary-divider)] border border-[var(--solary-border)] bg-[var(--solary-ground)]/40">
+      <div className="divide-y divide-[var(--solary-divider)] overflow-hidden rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)]/50">
         {openPredictions.slice(0, 6).map((pr) => {
           const current = predOverrides[pr.id] ?? "mark";
           return (
-            <div
-              key={pr.id}
-              className="flex items-center justify-between gap-3 px-3.5 py-3 text-xs"
-            >
+            <div key={pr.id} className="flex items-center justify-between gap-3 px-4 py-3 text-xs">
               <div className="min-w-0">
                 <div className="truncate font-semibold text-[var(--solary-ink)]">{pr.question}</div>
-                <div className="font-mono-num text-[10px] text-[var(--solary-ink-3)]">
+                <div className="mt-0.5 text-[11px] text-[var(--solary-ink-3)] tabular-nums">
                   {pr.outcome} · {formatUsdCompact(pr.markValueUsd)} ·{" "}
                   {formatShortDate(pr.resolutionDateIso)}
                 </div>
               </div>
-              <div className="inline-flex shrink-0 border border-[var(--solary-border)] bg-[var(--solary-surface)] text-[10px] font-bold">
+              <div className="inline-flex shrink-0 items-center rounded-full bg-[var(--solary-soft)] p-0.5 text-[11px] font-semibold">
                 {(["mark", "YES", "NO"] as const).map((opt) => {
                   const active = current === opt;
                   const activeStyle =
                     opt === "YES"
-                      ? "bg-[var(--solary-green)] text-white"
+                      ? "bg-[var(--solary-green)] text-white shadow-2xs"
                       : opt === "NO"
-                        ? "bg-[var(--solary-red)] text-white"
-                        : "bg-[var(--solary-ink)] text-[var(--solary-on-ink)]";
+                        ? "bg-[var(--solary-red)] text-white shadow-2xs"
+                        : "bg-[var(--solary-surface)] text-[var(--solary-ink)] shadow-2xs";
                   return (
                     <button
                       key={opt}
@@ -162,11 +159,11 @@ export function SimulateView({
                           [pr.id]: opt,
                         }))
                       }
-                      className={`font-mono-num border-r border-[var(--solary-border)] px-2 py-1 last:border-r-0 transition-colors ${
+                      className={`rounded-full px-2.5 py-1 transition-all ${
                         active ? activeStyle : "text-[var(--solary-ink-2)]"
                       }`}
                     >
-                      {opt === "mark" ? "LIVE" : opt}
+                      {opt === "mark" ? "Live" : opt}
                     </button>
                   );
                 })}
@@ -179,8 +176,8 @@ export function SimulateView({
   );
 
   const priceSlidersBlock = trackedAssets.length > 0 && (
-    <div className="space-y-4">
-      <div className="font-tech-label text-[var(--solary-ink-2)]">
+    <div className="space-y-3.5">
+      <div className="text-sm font-semibold text-[var(--solary-ink)]">
         {copy.simulate.priceShocksTitle}
       </div>
       {trackedAssets.map(([asset, markPrice]) => {
@@ -189,19 +186,20 @@ export function SimulateView({
         return (
           <div
             key={asset}
-            className="space-y-3 border border-[var(--solary-border)] bg-[var(--solary-ground)]/50 p-4"
+            className="space-y-3.5 rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)]/60 p-4"
           >
             <div className="flex items-center justify-between text-xs">
-              <span className="font-bold tracking-tight">
-                {locale === "fr" ? `CHOC ${asset}` : `${asset} SHOCK`}
-              </span>
+              <div className="flex items-center gap-2.5">
+                <AssetAvatar symbol={asset} size="sm" />
+                <span className="text-sm font-semibold text-[var(--solary-ink)]">{asset}</span>
+              </div>
               <span
-                className={`font-mono-num font-bold ${
+                className={`rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums ${
                   val > 0
-                    ? "text-[var(--solary-green)]"
+                    ? "bg-[var(--solary-green-soft)] text-[var(--solary-green)]"
                     : val < 0
-                      ? "text-[var(--solary-red)]"
-                      : "text-[var(--solary-ink-2)]"
+                      ? "bg-[var(--solary-red-soft)] text-[var(--solary-red)]"
+                      : "bg-[var(--solary-soft)] text-[var(--solary-ink-2)]"
                 }`}
               >
                 {formatSignedPct(val, 0)} ({formatPrice(simPrice)})
@@ -217,7 +215,7 @@ export function SimulateView({
               onChange={(e) => setShocks((prev) => ({ ...prev, [asset]: Number(e.target.value) }))}
               className="solary-slider"
             />
-            <div className="grid grid-cols-5 border border-[var(--solary-border)] bg-[var(--solary-surface)]">
+            <div className="grid grid-cols-5 gap-1.5">
               {SHOCK_PRESETS.map((preset) => {
                 const active = val === preset;
                 return (
@@ -225,10 +223,10 @@ export function SimulateView({
                     key={preset}
                     type="button"
                     onClick={() => setShocks((prev) => ({ ...prev, [asset]: preset }))}
-                    className={`solary-press font-mono-num border-r border-[var(--solary-border)] py-1.5 text-[10px] font-bold last:border-r-0 ${
+                    className={`solary-press rounded-full py-1.5 text-xs font-semibold tabular-nums transition-all ${
                       active
-                        ? "bg-[var(--solary-accent)] text-[var(--solary-on-accent)]"
-                        : "text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)]"
+                        ? "bg-[var(--solary-ink)] text-[var(--solary-on-ink)]"
+                        : "bg-[var(--solary-surface)] text-[var(--solary-ink-2)] ring-1 ring-[var(--solary-border)] hover:text-[var(--solary-ink)]"
                     }`}
                   >
                     {preset > 0 ? `+${preset}%` : `${preset}%`}
@@ -241,10 +239,12 @@ export function SimulateView({
       })}
 
       {hasPerps && (
-        <div className="space-y-2.5 border border-[var(--solary-border)] bg-[var(--solary-ground)]/50 p-4">
+        <div className="space-y-2.5 rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)]/60 p-4">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-bold">{copy.simulate.timeDecayTitle}</span>
-            <span className="font-mono-num font-bold text-[var(--solary-accent)]">
+            <span className="font-semibold text-[var(--solary-ink)]">
+              {copy.simulate.timeDecayTitle}
+            </span>
+            <span className="rounded-full bg-[var(--solary-accent-soft)] px-2.5 py-0.5 font-semibold text-[var(--solary-accent)] tabular-nums">
               +{daysForward} {copy.simulate.flatMarket}
             </span>
           </div>
@@ -264,19 +264,18 @@ export function SimulateView({
   );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12">
-      {/* Left: Projected Outcome + Controls */}
-      <div className="divide-y divide-[var(--solary-border)] bg-[var(--solary-surface-elevated)] lg:col-span-7 lg:border-r lg:border-[var(--solary-border)]">
-        {/* Projected Hero Readout */}
-        <section className="space-y-4 px-5 py-6 sm:px-7">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      {/* Left (7 cols): Projected Balance + Recharts VaR + Scenario Controls */}
+      <div className="space-y-5 lg:col-span-7">
+        <section className="solary-bento space-y-5 p-5 sm:p-6">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-[var(--solary-ink-2)]">
+            <span className="text-sm font-medium text-[var(--solary-ink-2)]">
               {copy.simulate.projectedNetWorth}
             </span>
             <button
               type="button"
               onClick={handleReset}
-              className="solary-press flex items-center gap-1.5 text-xs font-medium text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
+              className="solary-press inline-flex items-center gap-1.5 rounded-full bg-[var(--solary-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{copy.simulate.reset}</span>
@@ -287,47 +286,48 @@ export function SimulateView({
             <RollingNumber
               value={activeResult.projectedNetWorthUsd}
               formatter={formatUsdExact}
-              className="text-[42px] font-bold leading-none tracking-[-0.045em] tabular-nums sm:text-[54px]"
+              className="text-[40px] font-bold leading-none tracking-[-0.035em] tabular-nums sm:text-[50px]"
             />
-            <div className="font-mono-num mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+            <div className="mt-3 flex flex-wrap items-center gap-2.5 text-xs">
               <span
-                className={`font-bold ${
-                  isUp ? "text-[var(--solary-green)]" : "text-[var(--solary-red)]"
+                className={`inline-flex items-center rounded-full px-2.5 py-1 font-semibold tabular-nums ${
+                  isUp
+                    ? "bg-[var(--solary-green-soft)] text-[var(--solary-green)]"
+                    : "bg-[var(--solary-red-soft)] text-[var(--solary-red)]"
                 }`}
               >
-                {isUp ? "▲" : "▼"} {formatUsdExact(activeResult.deltaUsd, true)} (
+                {formatUsdExact(activeResult.deltaUsd, true)} (
                 {formatSignedPct(activeResult.deltaPct, 1)})
               </span>
-              <span className="text-[11px] text-[var(--solary-ink-3)] uppercase">
-                vs {copy.simulate.baseline}
-              </span>
+              <span className="text-[var(--solary-ink-3)]">vs {copy.simulate.baseline}</span>
             </div>
           </div>
 
           <VarDistributionChart varMetrics={analytics.varMetrics} locale={locale} />
 
           {activeResult.liquidatedMarkets.length > 0 ? (
-            <div className="flex items-center gap-2 border-l-4 border-[var(--solary-red)] bg-[var(--solary-red-soft)] px-3.5 py-2.5 text-xs font-bold text-[var(--solary-red)]">
+            <div className="flex items-center gap-2.5 rounded-2xl bg-[var(--solary-red-soft)] px-4 py-3 text-xs font-semibold text-[var(--solary-red)]">
               <AlertTriangle className="h-4 w-4 shrink-0" />
-              <span>LIQUIDATION TRIGGERED: {activeResult.liquidatedMarkets.join(", ")}</span>
+              <span>Liquidation triggered: {activeResult.liquidatedMarkets.join(", ")}</span>
             </div>
           ) : hasPerps ? (
-            <div className="font-mono-num text-[11px] font-semibold text-[var(--solary-green)] uppercase">
-              ● {copy.simulate.allPerpsSafe}
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--solary-green-soft)] px-3 py-1 text-xs font-semibold text-[var(--solary-green)]">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>{copy.simulate.allPerpsSafe}</span>
             </div>
           ) : null}
 
           {primaryOverlayPlan && (
             <div className="flex items-center justify-between gap-3 border-t border-[var(--solary-divider)] pt-4">
               <div className="min-w-0">
-                <div className="text-xs font-bold text-[var(--solary-ink)]">
+                <div className="text-xs font-semibold text-[var(--solary-ink)]">
                   Compare: {primaryOverlayPlan.title}
                 </div>
                 <div
-                  className={`font-mono-num text-xs ${
+                  className={`mt-0.5 text-xs tabular-nums ${
                     hedgeDeltaSaved > 0
-                      ? "font-bold text-[var(--solary-green)]"
-                      : "text-[var(--solary-ink-2)]"
+                      ? "font-semibold text-[var(--solary-green)]"
+                      : "text-[var(--solary-ink-3)]"
                   }`}
                 >
                   Scenario delta: {formatUsdExact(hedgeDeltaSaved, true)}
@@ -339,25 +339,22 @@ export function SimulateView({
                 aria-checked={compareWithHedge}
                 aria-label="Compare with protection"
                 onClick={() => setCompareWithHedge((v) => !v)}
-                className={`solary-press font-mono-num flex shrink-0 items-center gap-2 border px-3 py-1.5 text-[10px] font-bold tracking-[0.08em] uppercase ${
-                  compareWithHedge
-                    ? "border-[var(--solary-accent)] bg-[var(--solary-accent)] text-[var(--solary-on-accent)]"
-                    : "border-[var(--solary-border)] bg-[var(--solary-ground)] text-[var(--solary-ink-2)]"
+                className={`solary-press relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors ${
+                  compareWithHedge ? "bg-[var(--solary-accent)]" : "bg-[var(--solary-soft)]"
                 }`}
               >
                 <span
-                  className={`h-2 w-2 rounded-full ${
-                    compareWithHedge ? "bg-white" : "bg-[var(--solary-ink-3)]"
+                  className={`h-6 w-6 rounded-full bg-white shadow-xs transition-transform ${
+                    compareWithHedge ? "translate-x-5" : "translate-x-0"
                   }`}
                 />
-                <span>{compareWithHedge ? "ON" : "OFF"}</span>
               </button>
             </div>
           )}
         </section>
 
-        {/* Scenario Controls */}
-        <section className="space-y-5 bg-[var(--solary-surface)] px-5 py-6 sm:px-7">
+        {/* Scenario Controls Card */}
+        <section className="solary-bento space-y-5 p-5 sm:p-6">
           {!hasPerps ? (
             <>
               {binaryTogglesBlock}
@@ -374,7 +371,7 @@ export function SimulateView({
             <button
               type="button"
               onClick={() => onOpenProtect(recommendations, 0)}
-              className="solary-press font-mono-num flex w-full items-center justify-center gap-2 bg-[var(--solary-accent)] py-3.5 text-xs font-bold tracking-[0.1em] text-[var(--solary-on-accent)] uppercase hover:opacity-90"
+              className="solary-press flex w-full items-center justify-center gap-2 rounded-full bg-[var(--solary-accent)] py-3.5 text-xs font-semibold text-white shadow-xs hover:opacity-90"
             >
               <Shield className="h-4 w-4" />
               <span>{copy.simulate.protectFromShock}</span>
@@ -383,35 +380,41 @@ export function SimulateView({
         </section>
       </div>
 
-      {/* Right: Simulated Perp Outcomes + Chronological Resolution Calendar */}
-      <div className="divide-y divide-[var(--solary-border)] border-t border-[var(--solary-border)] bg-[var(--solary-surface)] lg:col-span-5 lg:border-t-0">
+      {/* Right (5 cols): Simulated Perp Outcomes + Resolution Calendar */}
+      <div className="space-y-5 lg:col-span-5">
         {activeResult.perpOutcomes.length > 0 && (
-          <section>
-            <div className="border-b border-[var(--solary-border)] px-6 py-4">
-              <h2 className="text-sm font-bold text-[var(--solary-ink)]">
+          <section className="solary-bento overflow-hidden">
+            <div className="border-b border-[var(--solary-divider)] px-5 py-4">
+              <h2 className="text-[15px] font-bold tracking-tight text-[var(--solary-ink)]">
                 {locale === "fr" ? "Résultats Perps simulés" : "Simulated Perp Outcomes"}
               </h2>
             </div>
-            <div className="font-mono-num divide-y divide-[var(--solary-divider)] text-xs">
+            <div className="divide-y divide-[var(--solary-divider)] text-xs">
               {activeResult.perpOutcomes.map((o) => (
-                <div key={o.positionId} className="flex items-center justify-between px-5 py-3.5">
-                  <div>
-                    <div className="font-sans text-sm font-bold text-[var(--solary-ink)]">
-                      {o.market}
-                    </div>
-                    <div className="text-[11px] text-[var(--solary-ink-3)]">
-                      MARK {formatPrice(o.simulatedMarkPrice)} · LIQ{" "}
-                      {formatPrice(o.simulatedLiqPrice)}
+                <div
+                  key={o.positionId}
+                  className="flex items-center justify-between gap-3 px-5 py-3.5"
+                >
+                  <div className="flex items-center gap-3">
+                    <AssetAvatar symbol={o.market} kind="perp" size="sm" />
+                    <div>
+                      <div className="text-sm font-semibold text-[var(--solary-ink)]">
+                        {o.market}
+                      </div>
+                      <div className="text-[11px] text-[var(--solary-ink-3)] tabular-nums">
+                        Mark {formatPrice(o.simulatedMarkPrice)} · Liq{" "}
+                        {formatPrice(o.simulatedLiqPrice)}
+                      </div>
                     </div>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right tabular-nums">
                     {o.liquidated ? (
-                      <span className="bg-[var(--solary-red)] px-2 py-0.5 text-[10px] font-bold text-white uppercase">
-                        LIQUIDATED
+                      <span className="rounded-full bg-[var(--solary-red)] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                        Liquidated
                       </span>
                     ) : (
-                      <span className="font-bold text-[var(--solary-ink)]">
-                        {formatUsdCompact(o.simulatedEquityUsd)} EQ
+                      <span className="text-sm font-semibold text-[var(--solary-ink)]">
+                        {formatUsdCompact(o.simulatedEquityUsd)}
                       </span>
                     )}
                   </div>
@@ -421,14 +424,14 @@ export function SimulateView({
           </section>
         )}
 
-        <section>
-          <div className="flex items-center justify-between border-b border-[var(--solary-border)] px-5 py-3">
-            <h2 className="font-tech-label flex items-center gap-1.5 text-[var(--solary-ink)]">
-              <Calendar className="h-3.5 w-3.5 text-[var(--solary-accent)]" />
+        <section className="solary-bento overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[var(--solary-divider)] px-5 py-4">
+            <h2 className="flex items-center gap-2 text-[15px] font-bold tracking-tight text-[var(--solary-ink)]">
+              <Calendar className="h-4 w-4 text-[var(--solary-accent)]" />
               <span>{copy.simulate.resolutionCalendarTitle}</span>
             </h2>
-            <span className="font-mono-num text-[10px] font-bold text-[var(--solary-ink-3)] uppercase">
-              [{openPredictions.length}]
+            <span className="rounded-full bg-[var(--solary-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--solary-ink-2)] tabular-nums">
+              {openPredictions.length}
             </span>
           </div>
 
@@ -440,21 +443,24 @@ export function SimulateView({
             <div className="divide-y divide-[var(--solary-divider)] text-xs">
               {openPredictions.map((pr) => (
                 <div key={pr.id} className="flex items-center justify-between gap-3 px-5 py-3.5">
-                  <div className="min-w-0">
-                    <div className="truncate font-semibold text-[var(--solary-ink)]">
-                      {pr.question}
-                    </div>
-                    <div className="font-mono-num mt-0.5 text-[10px] text-[var(--solary-ink-3)] uppercase">
-                      {formatShortDate(pr.resolutionDateIso)} · {pr.outcome} · STAKE{" "}
-                      {formatUsdCompact(pr.costBasisUsd)}
+                  <div className="flex min-w-0 items-center gap-3">
+                    <AssetAvatar symbol="PRED" kind="prediction" venue={pr.venue} size="sm" />
+                    <div className="min-w-0">
+                      <div className="truncate font-semibold text-[var(--solary-ink)]">
+                        {pr.question}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-[var(--solary-ink-3)] tabular-nums">
+                        {formatShortDate(pr.resolutionDateIso)} · {pr.outcome} · Stake{" "}
+                        {formatUsdCompact(pr.costBasisUsd)}
+                      </div>
                     </div>
                   </div>
-                  <div className="font-mono-num shrink-0 text-right">
-                    <div className="font-bold text-[var(--solary-green)]">
-                      {formatUsdCompact(pr.maxNetProfitUsd, true)} NET
+                  <div className="shrink-0 text-right tabular-nums">
+                    <div className="font-semibold text-[var(--solary-green)]">
+                      {formatUsdCompact(pr.maxNetProfitUsd, true)}
                     </div>
-                    <div className="text-[10px] text-[var(--solary-ink-3)]">
-                      {Math.round(pr.markPrice * 100)}% IMPLIED
+                    <div className="text-[11px] text-[var(--solary-ink-3)]">
+                      {Math.round(pr.markPrice * 100)}% odds
                     </div>
                   </div>
                 </div>

@@ -13,9 +13,9 @@ interface LiquidationMeterProps {
 }
 
 /**
- * Swiss vernier Liquidation Safety Meter.
- * Crisp zero-radius mechanical bar mapping distance-to-liquidation across 0%–40%
- * with explicit 15% danger and 25% target graduation ticks.
+ * Consumer FinTech Liquidation Safety Meter.
+ * Rounded pill progress bar mapping distance-to-liquidation across 0%–40%
+ * with clear 15% danger and 25% target reference marks.
  */
 export function LiquidationMeter({
   signedDistancePct,
@@ -38,74 +38,72 @@ export function LiquidationMeter({
       ? "bg-[var(--solary-accent)]"
       : "bg-[var(--solary-green-vivid)]";
 
-  const textTone = isDanger
-    ? "text-[var(--solary-red)]"
+  const pillTone = isDanger
+    ? "bg-[var(--solary-red-soft)] text-[var(--solary-red)]"
     : isCaution
-      ? "text-[var(--solary-accent)]"
-      : "text-[var(--solary-green)]";
+      ? "bg-[var(--solary-accent-soft)] text-[var(--solary-accent)]"
+      : "bg-[var(--solary-green-soft)] text-[var(--solary-green)]";
 
   if (variant === "compact") {
     return (
       <div className="mt-1.5 flex items-center gap-2">
-        <div className="relative h-[4px] w-20 bg-[var(--solary-soft)]">
-          <span
-            className="absolute inset-y-0 left-[37.5%] w-[1px] bg-[var(--solary-border)]"
-            aria-hidden="true"
-          />
+        <div className="relative h-1.5 w-20 overflow-hidden rounded-full bg-[var(--solary-soft)]">
           <div
-            className={`h-full transition-all ${barColor}`}
-            style={{ width: `${Math.max(8, fillPct)}%` }}
+            className={`h-full rounded-full transition-all ${barColor}`}
+            style={{ width: `${Math.max(10, fillPct)}%` }}
           />
         </div>
-        <span className={`font-mono-num text-[10px] font-bold tracking-[0.04em] ${textTone}`}>
-          LIQ {formatSignedPct(signedDistancePct, 1)}
+        <span className="text-[11px] font-semibold text-[var(--solary-ink-2)] tabular-nums">
+          Liq {formatSignedPct(signedDistancePct, 1)}
         </span>
       </div>
     );
   }
 
   return (
-    <div className="space-y-2 border border-[var(--solary-border)] bg-[var(--solary-ground)] p-3.5">
+    <div className="space-y-2.5 rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)]/80 p-4">
       <div className="flex items-center justify-between text-xs">
-        <span className="font-tech-label text-[var(--solary-ink-2)]">
-          {locale === "fr" ? "MARGE LIQUIDATION" : "LIQUIDATION BUFFER"}
+        <span className="font-semibold text-[var(--solary-ink-2)]">
+          {locale === "fr" ? "Marge de liquidation" : "Liquidation Buffer"}
         </span>
-        <span className={`font-mono-num text-xs font-bold ${textTone}`}>
+        <span
+          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${pillTone}`}
+        >
           {formatSignedPct(signedDistancePct, 1)} ·{" "}
           {isDanger
             ? locale === "fr"
-              ? "CRITIQUE"
-              : "DANGER"
+              ? "Critique"
+              : "Danger"
             : isCaution
               ? locale === "fr"
-                ? "VIGILANCE"
-                : "WATCH"
+                ? "Vigilance"
+                : "Watch"
               : locale === "fr"
-                ? "SAIN"
-                : "HEALTHY"}
+                ? "Sain"
+                : "Healthy"}
         </span>
       </div>
 
-      <div className="relative h-2 w-full bg-[var(--solary-soft)]">
+      <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[var(--solary-soft)]">
         <span
-          className="absolute inset-y-0 left-[37.5%] z-10 w-[1.5px] bg-[var(--solary-surface)]"
+          className="absolute inset-y-0 left-[37.5%] z-10 w-[2px] bg-[var(--solary-surface)]"
           aria-hidden="true"
         />
         <span
-          className="absolute inset-y-0 left-[62.5%] z-10 w-[1.5px] bg-[var(--solary-surface)]"
+          className="absolute inset-y-0 left-[62.5%] z-10 w-[2px] bg-[var(--solary-surface)]"
           aria-hidden="true"
         />
         <div
-          className={`h-full transition-all duration-300 ${barColor}`}
-          style={{ width: `${Math.max(6, fillPct)}%` }}
+          className={`h-full rounded-full transition-all duration-300 ${barColor}`}
+          style={{ width: `${Math.max(8, fillPct)}%` }}
         />
       </div>
 
-      <div className="font-mono-num flex items-center justify-between text-[10px] text-[var(--solary-ink-3)]">
-        <span>LIQ {liquidationPrice ? formatPrice(liquidationPrice) : "0%"}</span>
+      <div className="flex items-center justify-between text-[11px] text-[var(--solary-ink-3)] tabular-nums">
+        <span>Liq {liquidationPrice ? formatPrice(liquidationPrice) : "0%"}</span>
         <span>15%</span>
-        <span>25% {locale === "fr" ? "CIBLE" : "TARGET"}</span>
-        <span>MARK {markPrice ? formatPrice(markPrice) : "40%+"}</span>
+        <span>25% {locale === "fr" ? "cible" : "target"}</span>
+        <span>Mark {markPrice ? formatPrice(markPrice) : "40%+"}</span>
       </div>
     </div>
   );

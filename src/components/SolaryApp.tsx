@@ -128,13 +128,13 @@ export function SolaryApp() {
         }}
       >
         {error && (
-          <div className="border-b border-[var(--solary-red)]/30 border-l-4 border-l-[var(--solary-red)] bg-[var(--solary-red-soft)] px-5 py-3 text-xs font-semibold text-[var(--solary-red)]">
+          <div className="mb-4 rounded-2xl bg-[var(--solary-red-soft)] px-4 py-3 text-xs font-semibold text-[var(--solary-red)]">
             {error}
           </div>
         )}
 
         {warnings.length > 0 && (
-          <div className="border-b border-[var(--solary-accent)]/30 border-l-4 border-l-[var(--solary-accent)] bg-[var(--solary-accent-soft)] px-5 py-2.5 text-xs text-[var(--solary-accent)]">
+          <div className="mb-4 rounded-2xl bg-[var(--solary-accent-soft)] px-4 py-2.5 text-xs font-medium text-[var(--solary-accent)]">
             Partial live feed notice: {warnings[0]}
           </div>
         )}
@@ -155,14 +155,14 @@ export function SolaryApp() {
             onRefresh={() => void intelQuery.refetch()}
           />
         ) : isLoading || !analytics || !snapshot ? (
-          <div className="divide-y divide-[var(--solary-border)]">
-            <div className="h-72 animate-pulse bg-[var(--solary-surface)]" />
-            <div className="grid grid-cols-2 lg:grid-cols-4">
-              {[0, 1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="h-24 animate-pulse border-r border-[var(--solary-border)] bg-[var(--solary-surface)] last:border-r-0"
-                />
+          <div className="space-y-5">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+              <div className="solary-bento h-80 animate-pulse lg:col-span-8" />
+              <div className="h-80 animate-pulse rounded-[22px] bg-slate-900/80 lg:col-span-4" />
+            </div>
+            <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-5">
+              {[0, 1, 2, 3, 4].map((i) => (
+                <div key={i} className="solary-card h-24 animate-pulse" />
               ))}
             </div>
           </div>

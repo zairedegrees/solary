@@ -20,7 +20,7 @@ function shortenAddress(addr: string): string {
 }
 
 /**
- * Swiss Instrument Wallet & Profile selector drawer:
+ * Neo-Bank Wallet & Profile selector drawer (Vaul):
  * Non-custodial Solflare/Phantom connection, multi-wallet Watch-Only, and 1-tap Mainnet/Showcase profiles.
  */
 export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps) {
@@ -74,19 +74,19 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
       description="Connect Solflare or Phantom, paste watch-only Solana wallets, or switch between Live Mainnet and Showcase."
       maxWidthClass="lg:max-w-md"
     >
-      <div className="flex items-center justify-between border-b border-[var(--solary-border)] px-5 py-4">
+      <div className="flex items-center justify-between border-b border-[var(--solary-divider)] px-5 py-4">
         <h2 className="text-base font-bold tracking-tight">Wallets &amp; Profiles</h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="solary-press flex h-8 w-8 items-center justify-center border border-[var(--solary-border)] bg-[var(--solary-ground)] text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
+          className="solary-press flex h-8 w-8 items-center justify-center rounded-full bg-[var(--solary-soft)] text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="divide-y divide-[var(--solary-border)]">
+      <div className="divide-y divide-[var(--solary-divider)]">
         {/* Connect Wallet (Non-Custodial) */}
         <section className="space-y-3 p-5">
           <div className="text-xs font-semibold text-[var(--solary-ink-2)]">
@@ -94,7 +94,7 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
           </div>
 
           {connected && publicKey ? (
-            <div className="flex items-center justify-between border border-[var(--solary-border)] bg-[var(--solary-ground)] p-3.5">
+            <div className="flex items-center justify-between rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)]/70 p-3.5">
               <button
                 type="button"
                 onClick={() => {
@@ -103,12 +103,14 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
                 }}
                 className="flex items-center gap-2.5 text-left"
               >
-                <Wallet className="h-4 w-4 text-[var(--solary-green)]" />
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--solary-green-soft)] text-[var(--solary-green)]">
+                  <Wallet className="h-4 w-4" />
+                </span>
                 <div>
-                  <div className="font-mono-num text-xs font-bold">
+                  <div className="font-code text-xs font-bold">
                     {wallet?.adapter.name ?? "Wallet"} ({shortenAddress(publicKey.toBase58())})
                   </div>
-                  <div className="font-mono-num text-[11px] text-[var(--solary-green)]">
+                  <div className="text-[11px] font-medium text-[var(--solary-green)]">
                     {walletMode === "connected" ? "Active · Signing enabled" : "Tap to activate"}
                   </div>
                 </div>
@@ -116,7 +118,7 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
               <button
                 type="button"
                 onClick={() => void disconnect()}
-                className="border border-[var(--solary-border)] px-2.5 py-1 text-xs font-medium text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)]"
+                className="rounded-full bg-[var(--solary-soft)] px-3 py-1 text-xs font-semibold text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
               >
                 Disconnect
               </button>
@@ -128,9 +130,9 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
                   key={w.adapter.name}
                   type="button"
                   onClick={() => void handleConnectWallet(w.adapter.name)}
-                  className="solary-press flex items-center justify-center gap-2 bg-[var(--solary-ink)] px-3 py-3 text-xs font-semibold text-[var(--solary-on-ink)] hover:opacity-90"
+                  className="solary-press flex items-center justify-center gap-2 rounded-full bg-[var(--solary-ink)] px-3 py-2.5 text-xs font-semibold text-[var(--solary-on-ink)] hover:opacity-90"
                 >
-                  <Wallet className="h-3.5 w-3.5 text-[var(--solary-accent)]" />
+                  <Wallet className="h-3.5 w-3.5 text-[#60A5FA]" />
                   <span>{w.adapter.name}</span>
                 </button>
               ))}
@@ -146,12 +148,12 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
             <span className="text-xs font-semibold text-[var(--solary-ink-2)]">
               Watch-Only Multi-Wallet
             </span>
-            <span className="font-mono-num text-[11px] text-[var(--solary-ink-3)]">
+            <span className="rounded-full bg-[var(--solary-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--solary-ink-3)] tabular-nums">
               {watchWallets.length}/5
             </span>
           </div>
 
-          <form onSubmit={handleAddWatch} className="flex">
+          <form onSubmit={handleAddWatch} className="flex gap-2">
             <input
               type="text"
               value={inputAddr}
@@ -160,11 +162,11 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
                 if (inputError) setInputError(null);
               }}
               placeholder="Paste any Solana Base58 address…"
-              className="font-mono-num min-w-0 flex-1 border border-[var(--solary-border)] bg-[var(--solary-ground)] px-3 py-2.5 text-xs text-[var(--solary-ink)] outline-none focus:border-[var(--solary-accent)]"
+              className="font-code min-w-0 flex-1 rounded-full border border-[var(--solary-border)] bg-[var(--solary-ground)] px-4 py-2.5 text-xs text-[var(--solary-ink)] outline-none focus:border-[var(--solary-accent)]"
             />
             <button
               type="submit"
-              className="solary-press flex items-center gap-1 border border-l-0 border-[var(--solary-border)] bg-[var(--solary-ink)] px-3.5 py-2.5 text-xs font-semibold text-[var(--solary-on-ink)] hover:opacity-90"
+              className="solary-press flex items-center gap-1 rounded-full bg-[var(--solary-ink)] px-4 py-2.5 text-xs font-semibold text-[var(--solary-on-ink)] hover:opacity-90"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Add</span>
@@ -173,10 +175,10 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
           {inputError && <p className="text-xs text-[var(--solary-red)]">{inputError}</p>}
 
           {watchWallets.length > 0 && (
-            <div className="divide-y divide-[var(--solary-divider)] border border-[var(--solary-border)]">
+            <div className="divide-y divide-[var(--solary-divider)] overflow-hidden rounded-2xl border border-[var(--solary-border)]">
               {watchWallets.map((addr) => (
-                <div key={addr} className="flex items-center justify-between px-3.5 py-2.5 text-xs">
-                  <span className="font-mono-num flex items-center gap-2 font-semibold">
+                <div key={addr} className="flex items-center justify-between px-4 py-2.5 text-xs">
+                  <span className="font-code flex items-center gap-2 font-semibold">
                     <Eye className="h-3.5 w-3.5 text-[var(--solary-ink-3)]" />
                     {shortenAddress(addr)}
                   </span>
@@ -199,7 +201,7 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
           <div className="text-xs font-semibold text-[var(--solary-ink-2)]">
             Live Mainnet &amp; Showcase
           </div>
-          <div className="divide-y divide-[var(--solary-divider)] border border-[var(--solary-border)]">
+          <div className="space-y-2">
             {LIVE_DEMO_PRESETS.map((preset) => {
               const isActive = walletMode === "preset" && activeDemoPreset === preset.id;
               return (
@@ -210,15 +212,17 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
                     selectDemoPreset(preset.id);
                     onClose();
                   }}
-                  className={`flex w-full items-center justify-between px-4 py-3 text-left transition-colors ${
-                    isActive ? "bg-[var(--solary-ground)]" : "hover:bg-[var(--solary-ground)]"
+                  className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition-all ${
+                    isActive
+                      ? "border-[var(--solary-accent)] bg-[var(--solary-accent-soft)]"
+                      : "border-[var(--solary-border)] bg-[var(--solary-ground)]/50 hover:bg-[var(--solary-soft)]"
                   }`}
                 >
                   <div>
-                    <div className="text-sm font-bold">{preset.label}</div>
+                    <div className="text-sm font-semibold">{preset.label}</div>
                     <div className="text-xs text-[var(--solary-ink-3)]">{preset.description}</div>
                   </div>
-                  {isActive && <Check className="h-4 w-4 text-[var(--solary-green)]" />}
+                  {isActive && <Check className="h-4 w-4 text-[var(--solary-accent)]" />}
                 </button>
               );
             })}
@@ -229,16 +233,18 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
                 selectShowcase();
                 onClose();
               }}
-              className={`flex w-full items-center justify-between px-4 py-3 text-left transition-colors ${
+              className={`flex w-full items-center justify-between rounded-2xl border px-4 py-3 text-left transition-all ${
                 walletMode === "showcase"
-                  ? "bg-[var(--solary-accent-soft)]"
-                  : "hover:bg-[var(--solary-ground)]"
+                  ? "border-[var(--solary-accent)] bg-[var(--solary-accent-soft)]"
+                  : "border-[var(--solary-border)] bg-[var(--solary-ground)]/50 hover:bg-[var(--solary-soft)]"
               }`}
             >
-              <div className="flex items-center gap-2.5">
-                <Sparkles className="h-4 w-4 text-[var(--solary-accent)]" />
+              <div className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--solary-accent-soft)] text-[var(--solary-accent)]">
+                  <Sparkles className="h-4 w-4" />
+                </span>
                 <div>
-                  <div className="text-sm font-bold">Stress-Test Showcase (Sample)</div>
+                  <div className="text-sm font-semibold">Stress-Test Showcase (Sample)</div>
                   <div className="text-xs text-[var(--solary-ink-3)]">
                     High-bleed SOL Perp + Phoenix arb + FOMC + expired bet
                   </div>

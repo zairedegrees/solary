@@ -3,6 +3,7 @@
 import { ArrowRight, Shield, X } from "lucide-react";
 
 import { LiquidationMeter } from "@/components/charts/LiquidationMeter";
+import { AssetAvatar } from "@/components/ui/AssetAvatar";
 import { SolaryDrawer } from "@/components/ui/SolaryDrawer";
 import {
   formatPrice,
@@ -31,8 +32,8 @@ interface PositionDetailSheetProps {
 }
 
 /**
- * Swiss Instrument progressive-disclosure inspection drawer for Perp & Prediction positions.
- * Powered by Vaul (`SolaryDrawer`) for native swipe-to-dismiss on mobile and centered 1px modal on desktop.
+ * Neo-Bank progressive-disclosure inspection drawer for Perp & Prediction positions.
+ * Powered by Vaul (`SolaryDrawer`) for native swipe-to-dismiss on mobile and rounded modal on desktop.
  */
 export function PositionDetailSheet({
   selected,
@@ -56,7 +57,7 @@ export function PositionDetailSheet({
       description="Inspect liquidation distance, carry costs, venue arbitrage, and contextual hedges."
     >
       {selected && (
-        <div className="px-5 pt-4 pb-7">
+        <div className="px-5 pt-4 pb-7 sm:px-6">
           {selected.kind === "perp"
             ? (() => {
                 const p = selected.position;
@@ -68,29 +69,33 @@ export function PositionDetailSheet({
 
                 return (
                   <div className="space-y-4">
-                    <div className="flex items-start justify-between gap-3 border-b border-[var(--solary-border)] pb-4">
-                      <div>
-                        <div className="font-mono-num flex items-center gap-2 text-[11px] text-[var(--solary-ink-3)]">
-                          <span>{p.venue === "jupiter" ? "Jupiter Perps" : "Phoenix Perps"}</span>
-                          <span>·</span>
-                          <span
-                            className={`font-semibold ${
-                              isLong ? "text-[var(--solary-green)]" : "text-[var(--solary-red)]"
-                            }`}
-                          >
-                            {p.side}{" "}
-                            {Number.isFinite(p.effectiveLeverage)
-                              ? `${p.effectiveLeverage.toFixed(1)}×`
-                              : ""}
-                          </span>
+                    <div className="flex items-start justify-between gap-3 border-b border-[var(--solary-divider)] pb-4">
+                      <div className="flex items-center gap-3">
+                        <AssetAvatar symbol={p.asset} kind="perp" venue={p.venue} />
+                        <div>
+                          <div className="flex items-center gap-2 text-xs text-[var(--solary-ink-3)]">
+                            <span>{p.venue === "jupiter" ? "Jupiter Perps" : "Phoenix Perps"}</span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                isLong
+                                  ? "bg-[var(--solary-green-soft)] text-[var(--solary-green)]"
+                                  : "bg-[var(--solary-red-soft)] text-[var(--solary-red)]"
+                              }`}
+                            >
+                              {p.side}{" "}
+                              {Number.isFinite(p.effectiveLeverage)
+                                ? `${p.effectiveLeverage.toFixed(1)}×`
+                                : ""}
+                            </span>
+                          </div>
+                          <h2 className="mt-0.5 text-xl font-bold tracking-tight">{p.market}</h2>
                         </div>
-                        <h2 className="mt-1 text-2xl font-bold tracking-tight">{p.market}</h2>
                       </div>
 
                       <div className="flex items-center gap-3">
-                        <div className="font-mono-num text-right">
+                        <div className="text-right tabular-nums">
                           <div
-                            className={`text-lg font-bold ${
+                            className={`text-base font-bold ${
                               pnlUp ? "text-[var(--solary-green)]" : "text-[var(--solary-red)]"
                             }`}
                           >
@@ -104,7 +109,7 @@ export function PositionDetailSheet({
                           type="button"
                           onClick={onClose}
                           aria-label="Close"
-                          className="solary-press flex h-8 w-8 items-center justify-center border border-[var(--solary-border)] bg-[var(--solary-ground)] text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
+                          className="solary-press flex h-8 w-8 items-center justify-center rounded-full bg-[var(--solary-soft)] text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -120,18 +125,20 @@ export function PositionDetailSheet({
                       locale={locale}
                     />
 
-                    <div className="divide-y divide-[var(--solary-divider)] border border-[var(--solary-border)] bg-[var(--solary-ground)]/50 px-4 text-xs">
+                    <div className="divide-y divide-[var(--solary-divider)] rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)]/60 px-4 text-xs">
                       <div className="flex justify-between py-2.5">
                         <span className="text-[var(--solary-ink-2)]">
                           {locale === "fr" ? "Prix Mark" : "Mark Price"}
                         </span>
-                        <span className="font-mono-num font-bold">{formatPrice(p.markPrice)}</span>
+                        <span className="font-semibold tabular-nums">
+                          {formatPrice(p.markPrice)}
+                        </span>
                       </div>
                       <div className="flex justify-between py-2.5">
                         <span className="text-[var(--solary-ink-2)]">
                           {locale === "fr" ? "Entrée → Breakeven réel" : "Entry → True Breakeven"}
                         </span>
-                        <span className="font-mono-num font-bold">
+                        <span className="font-semibold tabular-nums">
                           {formatPrice(p.entryPrice)} → {formatPrice(p.trueBreakevenPrice)}
                         </span>
                       </div>
@@ -139,7 +146,7 @@ export function PositionDetailSheet({
                         <span className="text-[var(--solary-ink-2)]">
                           {locale === "fr" ? "Notionnel / Collatéral" : "Notional / Collateral"}
                         </span>
-                        <span className="font-mono-num font-bold">
+                        <span className="font-semibold tabular-nums">
                           {formatUsdCompact(p.sizeUsd)} / {formatUsdCompact(p.collateralUsd)}
                         </span>
                       </div>
@@ -149,7 +156,7 @@ export function PositionDetailSheet({
                             ? "uPnL brut / Carry cumulé"
                             : "Gross uPnL / Accrued Carry"}
                         </span>
-                        <span className="font-mono-num font-bold">
+                        <span className="font-semibold tabular-nums">
                           {formatUsdExact(p.unrealizedPnlUsd, true)} /{" "}
                           <span
                             className={
@@ -169,7 +176,7 @@ export function PositionDetailSheet({
                           {locale === "fr" ? "Taux Carry & Coût/jour" : "Carry Rate & Daily Bleed"}
                         </span>
                         <span
-                          className={`font-mono-num font-bold ${
+                          className={`font-semibold tabular-nums ${
                             p.dailyCarryUsd > 0
                               ? "text-[var(--solary-red)]"
                               : "text-[var(--solary-green)]"
@@ -185,7 +192,7 @@ export function PositionDetailSheet({
                         <span className="text-[var(--solary-ink-2)]">
                           {locale === "fr" ? "Autonomie frais (plat)" : "Fee Runway (flat)"}
                         </span>
-                        <span className="font-mono-num font-bold">
+                        <span className="font-semibold tabular-nums">
                           {p.feeRunwayDays !== null
                             ? `${Math.round(p.feeRunwayDays)}d`
                             : locale === "fr"
@@ -198,7 +205,7 @@ export function PositionDetailSheet({
                           <span className="text-[var(--solary-ink-2)]">
                             {locale === "fr" ? "Top-Up marge cible 25%" : "Margin Top-Up to 25%"}
                           </span>
-                          <span className="font-mono-num font-bold text-[var(--solary-accent)]">
+                          <span className="font-semibold text-[var(--solary-accent)] tabular-nums">
                             +{formatUsdCompact(p.marginTopUpTo25PctUsd)} USDC
                           </span>
                         </div>
@@ -214,7 +221,7 @@ export function PositionDetailSheet({
                             onClose();
                             onOpenProtect(contextualRemedies, switchIndex >= 0 ? switchIndex : 0);
                           }}
-                          className="solary-press w-full space-y-2.5 border border-[var(--solary-green)] bg-[var(--solary-green-soft)] p-3.5 text-left text-xs text-[var(--solary-green)]"
+                          className="solary-press w-full space-y-2.5 rounded-2xl border border-[var(--solary-green)]/30 bg-[var(--solary-green-soft)] p-4 text-left text-xs text-[var(--solary-green)]"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-semibold">
@@ -222,22 +229,22 @@ export function PositionDetailSheet({
                                 ? "Meilleur taux détecté"
                                 : "Cheaper venue rate available"}
                             </span>
-                            <span className="font-mono-num inline-flex items-center gap-1 font-bold">
+                            <span className="inline-flex items-center gap-1 font-bold tabular-nums">
                               Save {formatUsdCompact(p.venueArbitrage.monthlySavingsUsd)}/mo
                               <ArrowRight className="h-3.5 w-3.5" />
                             </span>
                           </div>
-                          <div className="font-mono-num grid grid-cols-2 border border-[var(--solary-border)] bg-[var(--solary-surface)] text-[11px]">
-                            <div className="border-r border-[var(--solary-border)] p-2.5">
-                              <span className="block text-[10px] text-[var(--solary-ink-3)]">
+                          <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
+                            <div className="rounded-xl bg-[var(--solary-surface)] p-2.5">
+                              <span className="block text-[11px] text-[var(--solary-ink-3)]">
                                 {p.venue === "jupiter" ? "Jupiter (current)" : "Phoenix (current)"}
                               </span>
                               <strong className="text-sm text-[var(--solary-red)]">
                                 {p.venueArbitrage.currentAprPct.toFixed(1)}% APR
                               </strong>
                             </div>
-                            <div className="p-2.5">
-                              <span className="block text-[10px] text-[var(--solary-ink-3)]">
+                            <div className="rounded-xl bg-[var(--solary-surface)] p-2.5">
+                              <span className="block text-[11px] text-[var(--solary-ink-3)]">
                                 {p.venueArbitrage.alternativeVenue === "phoenix"
                                   ? "Phoenix Perps"
                                   : "Jupiter Perps"}
@@ -247,7 +254,7 @@ export function PositionDetailSheet({
                               </strong>
                             </div>
                           </div>
-                          <div className="font-mono-num text-[11px]">
+                          <div className="text-[11px] font-medium tabular-nums">
                             Payback in {p.venueArbitrage.paybackDays.toFixed(1)} days
                           </div>
                         </button>
@@ -260,7 +267,7 @@ export function PositionDetailSheet({
                           onClose();
                           onOpenProtect(contextualRemedies, 0);
                         }}
-                        className="solary-press flex w-full items-center justify-center gap-2 bg-[var(--solary-accent)] py-3.5 text-xs font-bold text-[var(--solary-on-accent)] hover:opacity-90"
+                        className="solary-press flex w-full items-center justify-center gap-2 rounded-full bg-[var(--solary-accent)] py-3.5 text-xs font-semibold text-white shadow-xs hover:opacity-90"
                       >
                         <Shield className="h-4 w-4" />
                         <span>
@@ -279,65 +286,73 @@ export function PositionDetailSheet({
 
                 return (
                   <div className="space-y-4">
-                    <div className="flex items-start justify-between gap-3 border-b border-[var(--solary-border)] pb-4">
-                      <div>
-                        <div className="font-mono-num flex items-center gap-2 text-[11px] text-[var(--solary-ink-3)]">
-                          <span>{pr.venue === "world" ? "World.xyz" : "Jupiter Prediction"}</span>
-                          <span>·</span>
-                          <span
-                            className={`font-semibold ${
-                              pr.outcome === "YES"
-                                ? "text-[var(--solary-green)]"
-                                : "text-[var(--solary-red)]"
-                            }`}
-                          >
-                            {pr.outcome}
-                          </span>
-                          <span>·</span>
-                          <span>{isOpen ? formatShortDate(pr.resolutionDateIso) : "Expired"}</span>
+                    <div className="flex items-start justify-between gap-3 border-b border-[var(--solary-divider)] pb-4">
+                      <div className="flex items-start gap-3">
+                        <AssetAvatar
+                          symbol="PRED"
+                          kind="prediction"
+                          venue={pr.venue}
+                          muted={!isOpen}
+                        />
+                        <div>
+                          <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--solary-ink-3)]">
+                            <span>{pr.venue === "world" ? "World.xyz" : "Jupiter Prediction"}</span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                pr.outcome === "YES"
+                                  ? "bg-[var(--solary-green-soft)] text-[var(--solary-green)]"
+                                  : "bg-[var(--solary-red-soft)] text-[var(--solary-red)]"
+                              }`}
+                            >
+                              {pr.outcome}
+                            </span>
+                            <span>
+                              · {isOpen ? formatShortDate(pr.resolutionDateIso) : "Expired"}
+                            </span>
+                          </div>
+                          <h2 className="mt-1 text-base font-bold leading-snug tracking-tight">
+                            {pr.question}
+                          </h2>
                         </div>
-                        <h2 className="mt-1 text-lg font-bold leading-snug tracking-tight">
-                          {pr.question}
-                        </h2>
                       </div>
                       <button
                         type="button"
                         onClick={onClose}
                         aria-label="Close"
-                        className="solary-press flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--solary-border)] bg-[var(--solary-ground)] text-[var(--solary-ink-2)]"
+                        className="solary-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--solary-soft)] text-[var(--solary-ink-2)]"
                       >
                         <X className="h-4 w-4" />
                       </button>
                     </div>
 
                     {isOpen && (
-                      <div className="space-y-1.5 border border-[var(--solary-border)] bg-[var(--solary-ground)] p-3.5">
+                      <div className="space-y-2 rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)]/80 p-4">
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-medium text-[var(--solary-ink-2)]">
                             {locale === "fr" ? "Probabilité implicite" : "Live implied odds"}
                           </span>
-                          <span className="font-mono-num font-bold">
+                          <span className="font-bold tabular-nums">
                             {probPct}% {pr.outcome}
                           </span>
                         </div>
-                        <div className="h-1.5 w-full bg-[var(--solary-soft)]">
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--solary-soft)]">
                           <div
-                            className={`h-full ${
+                            className={`h-full rounded-full ${
                               pr.outcome === "YES"
                                 ? "bg-[var(--solary-green-vivid)]"
                                 : "bg-[var(--solary-red-vivid)]"
                             }`}
-                            style={{ width: `${Math.max(4, probPct)}%` }}
+                            style={{ width: `${Math.max(5, probPct)}%` }}
                           />
                         </div>
                       </div>
                     )}
 
-                    <div className="divide-y divide-[var(--solary-divider)] border border-[var(--solary-border)] bg-[var(--solary-ground)]/50 px-4 text-xs">
+                    <div className="divide-y divide-[var(--solary-divider)] rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)]/60 px-4 text-xs">
                       <div className="flex justify-between py-2.5">
                         <span className="text-[var(--solary-ink-2)]">True Net PnL</span>
                         <span
-                          className={`font-mono-num font-bold ${
+                          className={`font-semibold tabular-nums ${
                             pnlUp ? "text-[var(--solary-green)]" : "text-[var(--solary-red)]"
                           }`}
                         >
@@ -346,14 +361,14 @@ export function PositionDetailSheet({
                       </div>
                       <div className="flex justify-between py-2.5">
                         <span className="text-[var(--solary-ink-2)]">Shares / Cost Basis</span>
-                        <span className="font-mono-num font-bold">
+                        <span className="font-semibold tabular-nums">
                           {pr.shares.toLocaleString("en-US", { maximumFractionDigits: 2 })} ·{" "}
                           {formatUsdExact(pr.costBasisUsd)}
                         </span>
                       </div>
                       <div className="flex justify-between py-2.5">
                         <span className="text-[var(--solary-ink-2)]">Avg Entry → Mark</span>
-                        <span className="font-mono-num font-bold">
+                        <span className="font-semibold tabular-nums">
                           {formatPrice(pr.avgEntryPrice)} → {formatPrice(pr.markPrice)}
                         </span>
                       </div>
@@ -363,7 +378,7 @@ export function PositionDetailSheet({
                             <span className="text-[var(--solary-ink-2)]">
                               Gross Payout / Max Net
                             </span>
-                            <span className="font-mono-num font-bold text-[var(--solary-green)]">
+                            <span className="font-semibold text-[var(--solary-green)] tabular-nums">
                               {formatUsdCompact(pr.grossMaxPayoutUsd)} /{" "}
                               {formatUsdCompact(pr.maxNetProfitUsd, true)} (
                               {pr.riskRewardRatio.toFixed(1)}×)
@@ -372,7 +387,7 @@ export function PositionDetailSheet({
                           {pr.marketSpreadPct !== null && (
                             <div className="flex justify-between py-2.5">
                               <span className="text-[var(--solary-ink-2)]">Market Spread</span>
-                              <span className="font-mono-num font-bold">
+                              <span className="font-semibold tabular-nums">
                                 {pr.marketSpreadPct.toFixed(1)}%
                               </span>
                             </div>
@@ -392,7 +407,7 @@ export function PositionDetailSheet({
                           onClose();
                           onOpenProtect(contextualRemedies, 0);
                         }}
-                        className="solary-press flex w-full items-center justify-center gap-2 bg-[var(--solary-accent)] py-3.5 text-xs font-bold text-[var(--solary-on-accent)] hover:opacity-90"
+                        className="solary-press flex w-full items-center justify-center gap-2 rounded-full bg-[var(--solary-accent)] py-3.5 text-xs font-semibold text-white shadow-xs hover:opacity-90"
                       >
                         <Shield className="h-4 w-4" />
                         <span>
@@ -403,7 +418,7 @@ export function PositionDetailSheet({
                       <button
                         type="button"
                         onClick={onClose}
-                        className="solary-press w-full border border-[var(--solary-border)] bg-[var(--solary-ground)] py-3 text-xs font-semibold"
+                        className="solary-press w-full rounded-full bg-[var(--solary-soft)] py-3 text-xs font-semibold text-[var(--solary-ink)]"
                       >
                         {locale === "fr" ? "Fermer" : "Close"}
                       </button>

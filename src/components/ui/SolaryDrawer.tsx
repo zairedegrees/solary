@@ -17,9 +17,8 @@ interface SolaryDrawerProps {
 }
 
 /**
- * Tactile bottom-sheet drawer on mobile (native iOS swipe-to-dismiss via Vaul) and
- * crisp 1px architectural centered modal on desktop. Falls back gracefully in jsdom
- * where `window.matchMedia` is unavailable.
+ * Tactile iOS bottom-sheet drawer on mobile (native swipe-to-dismiss via Vaul) and
+ * sleek rounded Neo-Bank modal on desktop. Falls back cleanly in jsdom test environments.
  */
 export function SolaryDrawer({
   open,
@@ -38,7 +37,7 @@ export function SolaryDrawer({
   if (!canUseVaul) {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-[2px] lg:items-center lg:p-4"
+        className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-xs lg:items-center lg:p-4"
         onClick={onClose}
       >
         <div
@@ -46,7 +45,7 @@ export function SolaryDrawer({
           aria-modal="true"
           aria-label={title}
           onClick={(e) => e.stopPropagation()}
-          className={`max-h-[90vh] w-full overflow-y-auto border-t border-[var(--solary-border)] bg-[var(--solary-surface)] text-[var(--solary-ink)] lg:border ${maxWidthClass}`}
+          className={`max-h-[90vh] w-full overflow-y-auto rounded-t-[26px] border border-[var(--solary-border)] bg-[var(--solary-surface)] text-[var(--solary-ink)] shadow-2xl lg:rounded-[24px] ${maxWidthClass}`}
         >
           {children}
         </div>
@@ -64,7 +63,7 @@ export function SolaryDrawer({
       repositionInputs={false}
     >
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px]" />
+        <Drawer.Overlay className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs" />
         {/* POURQUOI: Drawer.Content occupe un conteneur flex transparent (`pointer-events-none`)
             pour que le translate3d natif de Vaul n'entre jamais en conflit avec le centrage desktop. */}
         <Drawer.Content
@@ -72,12 +71,12 @@ export function SolaryDrawer({
           className="pointer-events-none fixed inset-0 z-50 flex items-end justify-center outline-none lg:items-center lg:p-4"
         >
           <div
-            className={`pointer-events-auto max-h-[90vh] w-full overflow-y-auto border-t border-[var(--solary-border)] bg-[var(--solary-surface)] text-[var(--solary-ink)] lg:border ${maxWidthClass}`}
+            className={`pointer-events-auto max-h-[90vh] w-full overflow-y-auto rounded-t-[26px] border border-[var(--solary-border)] bg-[var(--solary-surface)] text-[var(--solary-ink)] shadow-2xl lg:rounded-[24px] ${maxWidthClass}`}
           >
             <Drawer.Title className="sr-only">{title}</Drawer.Title>
             <Drawer.Description className="sr-only">{description}</Drawer.Description>
-            <div className="flex justify-center pt-2.5 pb-1 lg:hidden">
-              <Drawer.Handle className="h-1 w-10 rounded-full bg-[var(--solary-border)]" />
+            <div className="flex justify-center pt-3 pb-1 lg:hidden">
+              <Drawer.Handle className="h-1.5 w-11 rounded-full bg-[var(--solary-border)]" />
             </div>
             {children}
           </div>

@@ -1,14 +1,31 @@
 "use client";
 
-import { ArrowRight, ChevronRight, Shield, ShieldCheck } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  ArrowRight,
+  ChevronRight,
+  Clock,
+  Flame,
+  Gauge,
+  PieChart,
+  Shield,
+  ShieldCheck,
+  SlidersHorizontal,
+  TrendingUp,
+  Wallet,
+} from "lucide-react";
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 
+import { AllocationDonut } from "@/components/charts/AllocationDonut";
+import { MiniSparkline } from "@/components/charts/MiniSparkline";
 import { RollingNumber } from "@/components/charts/RollingNumber";
 import {
   SolarHorizonInstrument,
   type HorizonReadout,
 } from "@/components/charts/SolarHorizonInstrument";
+import { AssetAvatar } from "@/components/ui/AssetAvatar";
 import {
   formatPrice,
   formatShortDate,
@@ -44,6 +61,33 @@ interface PortfolioHomeViewProps {
 
 type PositionFilter = "all" | "perps" | "predictions" | "spot";
 
+function getKpiIcon(id: KpiId) {
+  switch (id) {
+    case "var95":
+      return AlertTriangle;
+    case "dailyBleed":
+      return Flame;
+    case "closestLiq":
+      return Gauge;
+    case "freeCash":
+      return Wallet;
+    case "lockedCapital":
+      return Shield;
+    case "netDelta":
+      return TrendingUp;
+    case "feeRunway":
+      return Clock;
+    case "diversification":
+      return PieChart;
+    case "predictionTruePnl":
+      return Activity;
+    case "nextResolution":
+      return Clock;
+    case "effectiveLeverage":
+      return Gauge;
+  }
+}
+
 function renderKpiDisplay(
   id: KpiId,
   analytics: PortfolioAnalytics,
@@ -66,8 +110,8 @@ function renderKpiDisplay(
         value: `-${formatUsdCompact(v.var95Usd24h)}`,
         sub:
           locale === "fr"
-            ? `${v.var95PctNw.toFixed(1)}% du total · 1 jour sur 20`
-            : `${v.var95PctNw.toFixed(1)}% of total · 1-in-20 day`,
+            ? `${v.var95PctNw.toFixed(1)}% du total · 1j/20`
+            : `${v.var95PctNw.toFixed(1)}% of total · 1-in-20d`,
         tone: v.var95PctNw >= 15 ? "red" : v.var95PctNw >= 9 ? "amber" : "ink",
       };
     }
@@ -78,12 +122,12 @@ function renderKpiDisplay(
         label: copy.kpi.dailyBleed.label,
         value:
           analytics.perps.length === 0
-            ? "$0/day"
+            ? "$0/d"
             : paying
               ? `-${formatUsdCompact(analytics.netDailyCarryUsd)}/d`
               : earning
                 ? `+${formatUsdCompact(Math.abs(analytics.netDailyCarryUsd))}/d`
-                : "$0/day",
+                : "$0/d",
         sub:
           analytics.perps.length === 0
             ? locale === "fr"
@@ -220,18 +264,25 @@ function renderKpiDisplay(
   }
 }
 
-const TONE_CLASS: Record<"green" | "red" | "amber" | "ink", string> = {
+const TONE_VALUE_CLASS: Record<"green" | "red" | "amber" | "ink", string> = {
   green: "text-[var(--solary-green)]",
   red: "text-[var(--solary-red)]",
   amber: "text-[var(--solary-accent)]",
   ink: "text-[var(--solary-ink)]",
 };
 
+const TONE_BADGE_CLASS: Record<"green" | "red" | "amber" | "ink", string> = {
+  green: "bg-[var(--solary-green-soft)] text-[var(--solary-green)]",
+  red: "bg-[var(--solary-red-soft)] text-[var(--solary-red)]",
+  amber: "bg-[var(--solary-accent-soft)] text-[var(--solary-accent)]",
+  ink: "bg-[var(--solary-soft)] text-[var(--solary-ink-2)]",
+};
+
 /**
- * Distilled Solary Portfolio Home — "Less, but better":
- * Keeps the proprietary 1px Swiss architecture + Solar Orange accent + The Solar Horizon,
- * while removing all technical clutter so any user understands their wealth, risk, and
- * single best protection in under 3 seconds.
+ * Neo-Bank Consumer FinTech Portfolio Home (Revolut × Mercury × Finary):
+ * - Top Bento Row: Hero Balance & Solar Horizon Curve (8 cols) + Signature Dark Obsidian Risk Card (4 cols)
+ * - Middle Row: Clean modular KPI Bento tiles with circular icon badges
+ * - Bottom Row: Holdings with bespoke AssetAvatars + MiniSparklines (8 cols) + Allocation Donut & Live Intel (4 cols)
  */
 export function PortfolioHomeView({
   snapshot,
@@ -285,33 +336,30 @@ export function PortfolioHomeView({
     return picked.slice(0, 3);
   }, [intelItems]);
 
-  const totalNw = analytics.trueNetWorthUsd || 1;
-  const spotPct = Math.round((analytics.spotTotalUsd / totalNw) * 100);
-  const perpPct = Math.round((analytics.perpEquityUsd / totalNw) * 100);
-  const predPct = Math.max(0, 100 - spotPct - perpPct);
-
   const topPlan = recommendations[0] ?? null;
+  const closestLiq = analytics.closestLiquidation;
 
   return (
-    <div className="divide-y divide-[var(--solary-border)]">
+    <div className="space-y-5">
       {/* ====================================================================
-          PRIMARY SPLIT: WEALTH & HORIZON (LEFT) | CLEAN HOLDINGS (RIGHT)
+          TOP BENTO ROW: HERO BALANCE + CURVE (LEFT) | OBSIDIAN RISK CARD (RIGHT)
          ==================================================================== */}
-      <div className="grid grid-cols-1 lg:grid-cols-12">
-        {/* Left: Calm Monumental Net Worth + The Solar Horizon + 1 Clear Action */}
-        <div className="flex flex-col justify-between bg-[var(--solary-surface-elevated)] lg:col-span-7 lg:border-r lg:border-[var(--solary-border)]">
-          <div>
-            {/* Breathable Net Worth Header */}
-            <div className="px-6 pt-8 pb-7 sm:px-8">
-              <div className="flex items-center justify-between gap-2 text-xs text-[var(--solary-ink-2)]">
-                <span className="font-medium">{copy.home.totalNetWorth}</span>
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* Left: Hero Net Worth Card + Interactive Solar Horizon */}
+        <section className="solary-bento p-5 sm:p-7 lg:col-span-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-[13px] font-medium text-[var(--solary-ink-2)]">
+                  {copy.home.totalNetWorth}
+                </span>
                 {horizonReadout ? (
-                  <span className="font-mono-num font-semibold text-[var(--solary-accent)]">
+                  <span className="rounded-full bg-[var(--solary-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--solary-accent)] tabular-nums">
                     {horizonReadout.assetScope} {formatSignedPct(horizonReadout.shockPct, 0)}
                     {horizonReadout.protectedMode ? " · Protected" : ""}
                   </span>
                 ) : (
-                  <span className="text-[var(--solary-ink-3)]">
+                  <span className="rounded-full bg-[var(--solary-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--solary-ink-2)]">
                     {snapshot.wallets.length} wallet{snapshot.wallets.length > 1 ? "s" : ""}
                   </span>
                 )}
@@ -321,141 +369,271 @@ export function PortfolioHomeView({
                 <RollingNumber
                   value={displayedNetWorth}
                   formatter={formatUsdExact}
-                  className="text-[44px] font-bold leading-none tracking-[-0.04em] tabular-nums sm:text-[58px]"
+                  className="text-[40px] font-bold leading-[1.05] tracking-[-0.035em] text-[var(--solary-ink)] tabular-nums sm:text-[52px]"
                 />
               </div>
 
-              <div className="font-mono-num mt-3 flex flex-wrap items-center gap-2.5 text-sm">
+              <div className="mt-3 flex flex-wrap items-center gap-2.5">
                 <span
-                  className={`font-semibold ${
-                    isPositive ? "text-[var(--solary-green)]" : "text-[var(--solary-red)]"
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums ${
+                    isPositive
+                      ? "bg-[var(--solary-green-soft)] text-[var(--solary-green)]"
+                      : "bg-[var(--solary-red-soft)] text-[var(--solary-red)]"
                   }`}
                 >
-                  {isPositive ? "+" : ""}
-                  {formatUsdExact(displayedDeltaUsd)} ({formatSignedPct(displayedDeltaPct, 2)})
+                  <span>
+                    {isPositive ? "+" : ""}
+                    {formatUsdExact(displayedDeltaUsd)} ({formatSignedPct(displayedDeltaPct, 2)})
+                  </span>
                 </span>
-                <span className="font-sans text-xs text-[var(--solary-ink-3)]">
+                <span className="text-xs text-[var(--solary-ink-3)]">
                   {horizonReadout
                     ? horizonReadout.simulatedPriceUsd !== null
                       ? `at ${formatPrice(horizonReadout.simulatedPriceUsd)}`
                       : locale === "fr"
                         ? "scénario simulé"
-                        : "simulated"
+                        : "simulated scenario"
                     : locale === "fr"
                       ? "net de frais"
                       : "net of fees"}
                 </span>
               </div>
-
-              {/* Quiet 3px Allocation Line */}
-              <div className="mt-6 space-y-2">
-                <div className="flex h-[4px] w-full gap-[2px] bg-[var(--solary-soft)]">
-                  {spotPct > 0 && (
-                    <div style={{ width: `${spotPct}%` }} className="bg-[var(--solary-ink)]" />
-                  )}
-                  {perpPct > 0 && (
-                    <div style={{ width: `${perpPct}%` }} className="bg-[var(--solary-accent)]" />
-                  )}
-                  {predPct > 0 && (
-                    <div
-                      style={{ width: `${predPct}%` }}
-                      className="bg-[var(--solary-green-vivid)]"
-                    />
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-[var(--solary-ink-2)] tabular-nums">
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-[var(--solary-ink)]" />
-                    Spot &amp; Cash {spotPct}%
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-[var(--solary-accent)]" />
-                    Perps {perpPct}%
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-[var(--solary-green-vivid)]" />
-                    {copy.home.predictions} {predPct}%
-                  </span>
-                </div>
-              </div>
             </div>
 
-            {/* THE SOLAR HORIZON (Distilled, human-readable) */}
-            <SolarHorizonInstrument
-              snapshot={snapshot}
-              analytics={analytics}
-              recommendations={recommendations}
-              locale={locale}
-              onReadoutChange={setHorizonReadout}
-              onEngageProtection={() =>
-                recommendations.length > 0 ? onOpenProtect(recommendations, 0) : onGoToPlaybook()
-              }
-            />
-          </div>
-
-          {/* Single Focused Action Row (eliminates redundant 3-button dock + duplicate banner) */}
-          {topPlan ? (
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--solary-border)] bg-[var(--solary-surface-elevated)] px-6 py-4 sm:px-8">
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-semibold text-[var(--solary-ink)]">
-                  {topPlan.title}
-                </div>
-                <div className="mt-0.5 text-xs text-[var(--solary-ink-2)]">
-                  {analytics.bestVenueSwitch && topPlan.kind !== "phoenix_venue_switch"
-                    ? locale === "fr"
-                      ? `Aussi : économisez ${formatUsdCompact(analytics.bestVenueSwitch.monthlySavingsUsd)}/mois sur Phoenix.`
-                      : `Also save ${formatUsdCompact(analytics.bestVenueSwitch.monthlySavingsUsd)}/mo by switching to Phoenix.`
-                    : locale === "fr"
-                      ? `${recommendations.length} action${recommendations.length > 1 ? "s" : ""} recommandée${recommendations.length > 1 ? "s" : ""} par votre Playbook.`
-                      : `${recommendations.length} recommended action${recommendations.length > 1 ? "s" : ""} from your Playbook.`}
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center gap-3">
-                {onGoToSimulate && (
-                  <button
-                    type="button"
-                    onClick={onGoToSimulate}
-                    className="hidden text-xs font-medium text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)] sm:inline"
-                  >
-                    {copy.nav.simulate}
-                  </button>
-                )}
+            {/* Tactile Revolut-Style Pill Action Bar */}
+            <div className="flex flex-wrap items-center gap-2">
+              {recommendations.length > 0 && (
                 <button
                   type="button"
                   onClick={() => onOpenProtect(recommendations, 0)}
-                  className="solary-press inline-flex items-center gap-2 bg-[var(--solary-accent)] px-5 py-2.5 text-xs font-bold text-[var(--solary-on-accent)] hover:opacity-90"
+                  className="solary-press inline-flex items-center gap-1.5 rounded-full bg-[var(--solary-ink)] px-4 py-2 text-xs font-semibold text-[var(--solary-on-ink)] hover:opacity-90"
                 >
                   <Shield className="h-3.5 w-3.5" />
                   <span>{locale === "fr" ? "Protéger" : "Protect"}</span>
                 </button>
-              </div>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between gap-3 border-t border-[var(--solary-border)] px-6 py-4 text-xs text-[var(--solary-ink-2)] sm:px-8">
-              <span className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-[var(--solary-green)]" />
-                {copy.home.allGreen}
-              </span>
+              )}
               {onGoToSimulate && (
                 <button
                   type="button"
                   onClick={onGoToSimulate}
-                  className="font-semibold text-[var(--solary-ink)] hover:text-[var(--solary-accent)]"
+                  className="solary-press inline-flex items-center gap-1.5 rounded-full bg-[var(--solary-soft)] px-4 py-2 text-xs font-semibold text-[var(--solary-ink)] hover:opacity-85"
                 >
-                  {copy.nav.simulate} →
+                  <Activity className="h-3.5 w-3.5 text-[var(--solary-accent)]" />
+                  <span>{copy.nav.simulate}</span>
                 </button>
               )}
+              <button
+                type="button"
+                onClick={onGoToPlaybook}
+                className="solary-press inline-flex items-center gap-1.5 rounded-full bg-[var(--solary-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{copy.nav.playbook}</span>
+              </button>
             </div>
-          )}
-        </div>
+          </div>
 
-        {/* Right: Breathable 2-line Holdings List */}
-        <section className="flex flex-col border-t border-[var(--solary-border)] bg-[var(--solary-surface)] lg:col-span-5 lg:border-t-0">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--solary-border)] px-6 py-4">
-            <h2 className="text-sm font-bold text-[var(--solary-ink)]">{copy.home.holdings}</h2>
+          {/* Embedded Smooth Interactive Solar Horizon Curve */}
+          <SolarHorizonInstrument
+            snapshot={snapshot}
+            analytics={analytics}
+            recommendations={recommendations}
+            locale={locale}
+            onReadoutChange={setHorizonReadout}
+            onEngageProtection={() =>
+              recommendations.length > 0 ? onOpenProtect(recommendations, 0) : onGoToPlaybook()
+            }
+          />
+        </section>
 
-            <div className="flex items-center gap-3.5 text-xs">
+        {/* Right: Signature Dark Obsidian "Vault & Risk Guard" Card (Revolut Metal / Apple Card focal anchor) */}
+        <aside className="relative flex flex-col justify-between overflow-hidden rounded-[22px] border border-slate-800/80 bg-[#0B1120] p-6 text-white shadow-[0_14px_38px_-18px_rgba(15,23,42,0.55)] lg:col-span-4">
+          {/* Subtle atmospheric Cobalt ambient glow */}
+          <div
+            className="pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full bg-[#2563EB]/25 blur-3xl"
+            aria-hidden="true"
+          />
+
+          <div className="relative z-10 space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10">
+                  {topPlan ? (
+                    <Shield className="h-4 w-4 text-[#60A5FA]" />
+                  ) : (
+                    <ShieldCheck className="h-4 w-4 text-[#34D399]" />
+                  )}
+                </span>
+                <span className="text-xs font-semibold tracking-wide text-slate-300">
+                  {locale === "fr" ? "Protection Solary" : "Solary Risk Guard"}
+                </span>
+              </div>
+
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  topPlan ? "bg-red-500/20 text-red-300" : "bg-emerald-500/20 text-emerald-300"
+                }`}
+              >
+                {topPlan
+                  ? locale === "fr"
+                    ? `${recommendations.length} alerte${recommendations.length > 1 ? "s" : ""}`
+                    : `${recommendations.length} alert${recommendations.length > 1 ? "s" : ""}`
+                  : locale === "fr"
+                    ? "Sain"
+                    : "Healthy"}
+              </span>
+            </div>
+
+            {/* Key Live Risk Telemetry inside Obsidian Card */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+                <div className="text-[11px] font-medium text-slate-400">24h VaR (95%)</div>
+                <div className="mt-1 text-lg font-bold tracking-tight text-white tabular-nums">
+                  {analytics.varMetrics.var95Usd24h > 0.5
+                    ? `-${formatUsdCompact(analytics.varMetrics.var95Usd24h)}`
+                    : "$0"}
+                </div>
+                <div className="mt-0.5 text-[11px] text-slate-400 tabular-nums">
+                  {analytics.varMetrics.var95PctNw.toFixed(1)}% of total
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
+                <div className="text-[11px] font-medium text-slate-400">
+                  {locale === "fr" ? "Liq. proche" : "Closest Liq"}
+                </div>
+                <div
+                  className={`mt-1 text-lg font-bold tracking-tight tabular-nums ${
+                    closestLiq && closestLiq.absDistancePct < 15
+                      ? "text-red-400"
+                      : "text-emerald-400"
+                  }`}
+                >
+                  {closestLiq ? formatSignedPct(closestLiq.signedDistancePct, 1) : "Safe"}
+                </div>
+                <div className="mt-0.5 truncate text-[11px] text-slate-400">
+                  {closestLiq
+                    ? `${closestLiq.market} · ${formatPrice(closestLiq.liquidationPrice)}`
+                    : "No leverage"}
+                </div>
+              </div>
+            </div>
+
+            {/* Primary Human-Readable Action Insight */}
+            {topPlan ? (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-medium text-[#93C5FD]">
+                  {locale === "fr" ? "Action recommandée" : "Recommended action"}
+                </div>
+                <h2 className="text-[17px] font-bold leading-snug tracking-tight text-white">
+                  {topPlan.title}
+                </h2>
+                <p className="text-xs leading-relaxed text-slate-400">
+                  {analytics.bestVenueSwitch && topPlan.kind !== "phoenix_venue_switch"
+                    ? locale === "fr"
+                      ? `Économisez aussi ${formatUsdCompact(analytics.bestVenueSwitch.monthlySavingsUsd)}/mois en basculant sur Phoenix.`
+                      : `Also save ${formatUsdCompact(analytics.bestVenueSwitch.monthlySavingsUsd)}/mo by moving carry to Phoenix.`
+                    : topPlan.plainSummary}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <h2 className="text-[17px] font-bold leading-snug tracking-tight text-white">
+                  {copy.home.allGreen}
+                </h2>
+                <p className="text-xs leading-relaxed text-slate-400">
+                  {locale === "fr"
+                    ? "Toutes vos règles Playbook sont respectées. Simulez un choc de marché à tout moment."
+                    : "All Playbook guardrails are green. Run a market shock anytime in Simulate."}
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="relative z-10 mt-6">
+            {topPlan ? (
+              <button
+                type="button"
+                onClick={() => onOpenProtect(recommendations, 0)}
+                className="solary-press flex w-full items-center justify-center gap-2 rounded-full bg-[#2563EB] px-5 py-3 text-xs font-semibold text-white shadow-sm hover:bg-[#3B82F6]"
+              >
+                <span>{locale === "fr" ? "Protéger le portefeuille" : "Protect portfolio"}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => (onGoToSimulate ? onGoToSimulate() : onGoToPlaybook())}
+                className="solary-press flex w-full items-center justify-center gap-2 rounded-full bg-white px-5 py-3 text-xs font-semibold text-[#0F172A] hover:bg-slate-100"
+              >
+                <span>{locale === "fr" ? "Lancer un stress-test" : "Run stress-test"}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      {/* ====================================================================
+          MIDDLE ROW: CLEAN MODULAR BENTO KPI TILES
+         ==================================================================== */}
+      {enabledKpis.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between px-1">
+            <h2 className="text-sm font-semibold text-[var(--solary-ink)]">{copy.home.yourKpis}</h2>
+            <button
+              type="button"
+              onClick={onGoToPlaybook}
+              className="inline-flex items-center gap-1 text-xs font-medium text-[var(--solary-ink-2)] hover:text-[var(--solary-accent)]"
+            >
+              <span>{copy.home.customize}</span>
+              <ArrowRight className="h-3 w-3" />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+            {enabledKpis.map((kpiId) => {
+              const k = renderKpiDisplay(kpiId, analytics, locale);
+              const Icon = getKpiIcon(kpiId);
+              return (
+                <div key={kpiId} className="solary-card min-w-0 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="truncate text-xs font-medium text-[var(--solary-ink-2)]">
+                      {k.label}
+                    </span>
+                    <span
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${TONE_BADGE_CLASS[k.tone]}`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                    </span>
+                  </div>
+                  <div
+                    className={`mt-2.5 text-[22px] font-bold tracking-[-0.03em] tabular-nums ${TONE_VALUE_CLASS[k.tone]}`}
+                  >
+                    {k.value}
+                  </div>
+                  <div className="mt-1 truncate text-[11px] text-[var(--solary-ink-3)] tabular-nums">
+                    {k.sub}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* ====================================================================
+          BOTTOM BENTO SPLIT: HOLDINGS WITH AVATARS (LEFT) | ALLOCATION + INTEL (RIGHT)
+         ==================================================================== */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* Left (8 cols): Holdings List with AssetAvatars & MiniSparklines */}
+        <section className="solary-bento overflow-hidden lg:col-span-8">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--solary-divider)] px-5 py-4 sm:px-6">
+            <h2 className="text-[15px] font-bold tracking-tight text-[var(--solary-ink)]">
+              {copy.home.holdings}
+            </h2>
+
+            <div className="inline-flex items-center rounded-full bg-[var(--solary-soft)] p-0.5">
               {(
                 [
                   { id: "all", label: copy.home.filterAll },
@@ -470,20 +648,20 @@ export function PortfolioHomeView({
                     key={tab.id}
                     type="button"
                     onClick={() => setFilter(tab.id)}
-                    className={`relative py-0.5 text-xs transition-colors ${
+                    className={`relative rounded-full px-3 py-1 text-xs transition-colors ${
                       active
                         ? "font-semibold text-[var(--solary-ink)]"
-                        : "font-medium text-[var(--solary-ink-3)] hover:text-[var(--solary-ink)]"
+                        : "font-medium text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
                     }`}
                   >
-                    {tab.label}
                     {active && (
                       <motion.span
                         layoutId="holdings-filter-tab"
-                        transition={{ type: "spring", stiffness: 520, damping: 38 }}
-                        className="absolute inset-x-0 -bottom-1 h-[2px] bg-[var(--solary-accent)]"
+                        transition={{ type: "spring", stiffness: 500, damping: 36 }}
+                        className="absolute inset-0 rounded-full bg-[var(--solary-surface)] shadow-2xs"
                       />
                     )}
+                    <span className="relative z-10">{tab.label}</span>
                   </button>
                 );
               })}
@@ -491,7 +669,7 @@ export function PortfolioHomeView({
           </div>
 
           <div className="divide-y divide-[var(--solary-divider)]">
-            {/* Perps: strict 2 lines per row */}
+            {/* Perps */}
             {(filter === "all" || filter === "perps") &&
               analytics.perps.map((p) => {
                 const isLong = p.side === "LONG";
@@ -502,40 +680,50 @@ export function PortfolioHomeView({
                     key={p.id}
                     type="button"
                     onClick={() => onOpenPerpDetail(p)}
-                    className="solary-press flex w-full items-center justify-between gap-3 px-6 py-4 text-left hover:bg-[var(--solary-ground)]"
+                    className="flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[var(--solary-ground)]/70 sm:px-6"
                   >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-bold">{p.market}</span>
-                        <span
-                          className={`font-mono-num text-xs font-semibold ${
-                            isLong ? "text-[var(--solary-green)]" : "text-[var(--solary-red)]"
-                          }`}
-                        >
-                          {isLong ? copy.home.long : copy.home.short}{" "}
-                          {Number.isFinite(p.effectiveLeverage)
-                            ? `${p.effectiveLeverage.toFixed(1)}×`
-                            : ""}
-                        </span>
-                      </div>
-                      <div className="mt-0.5 text-xs text-[var(--solary-ink-3)] tabular-nums">
-                        {p.venue === "jupiter" ? "Jupiter" : "Phoenix"}
-                        {p.signedDistanceToLiqPct !== null && (
-                          <span
-                            className={liqDanger ? " font-semibold text-[var(--solary-red)]" : ""}
-                          >
-                            {" "}
-                            · Liq {formatSignedPct(p.signedDistanceToLiqPct, 1)}
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <AssetAvatar symbol={p.asset} kind="perp" venue={p.venue} />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-semibold text-[var(--solary-ink)]">
+                            {p.market}
                           </span>
-                        )}
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                              isLong
+                                ? "bg-[var(--solary-green-soft)] text-[var(--solary-green)]"
+                                : "bg-[var(--solary-red-soft)] text-[var(--solary-red)]"
+                            }`}
+                          >
+                            {isLong ? copy.home.long : copy.home.short}{" "}
+                            {Number.isFinite(p.effectiveLeverage)
+                              ? `${p.effectiveLeverage.toFixed(1)}×`
+                              : ""}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-xs text-[var(--solary-ink-3)] tabular-nums">
+                          {p.venue === "jupiter" ? "Jupiter" : "Phoenix"}
+                          {p.signedDistanceToLiqPct !== null && (
+                            <span
+                              className={liqDanger ? " font-semibold text-[var(--solary-red)]" : ""}
+                            >
+                              {" "}
+                              · Liq {formatSignedPct(p.signedDistanceToLiqPct, 1)}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
-                      <div className="font-mono-num text-right">
-                        <div className="text-sm font-semibold">{formatUsdCompact(p.equityUsd)}</div>
+                    <div className="flex shrink-0 items-center gap-4">
+                      <MiniSparkline seed={p.id} trend={pnlUp ? "up" : "down"} />
+                      <div className="text-right tabular-nums">
+                        <div className="text-sm font-semibold text-[var(--solary-ink)]">
+                          {formatUsdCompact(p.equityUsd)}
+                        </div>
                         <div
-                          className={`text-xs ${
+                          className={`text-xs font-medium ${
                             pnlUp ? "text-[var(--solary-green)]" : "text-[var(--solary-red)]"
                           }`}
                         >
@@ -548,7 +736,7 @@ export function PortfolioHomeView({
                 );
               })}
 
-            {/* Predictions: strict 2 lines per row */}
+            {/* Predictions */}
             {(filter === "all" || filter === "predictions") &&
               analytics.predictions.map((pr) => {
                 const isExpired = pr.status !== "open";
@@ -560,38 +748,52 @@ export function PortfolioHomeView({
                     key={pr.id}
                     type="button"
                     onClick={() => onOpenPredictionDetail(pr)}
-                    className={`solary-press flex w-full items-center justify-between gap-3 px-6 py-4 text-left hover:bg-[var(--solary-ground)] ${
+                    className={`flex w-full items-center justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[var(--solary-ground)]/70 sm:px-6 ${
                       isExpired ? "opacity-60" : ""
                     }`}
                   >
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-semibold">{pr.question}</div>
-                      <div className="mt-0.5 text-xs text-[var(--solary-ink-3)] tabular-nums">
-                        {isExpired ? (
-                          <span className="text-[var(--solary-red)]">{copy.home.expired} · $0</span>
-                        ) : (
-                          <>
-                            <span
-                              className={`font-semibold ${
-                                isYes ? "text-[var(--solary-green)]" : "text-[var(--solary-red)]"
-                              }`}
-                            >
-                              {pr.outcome} {probPct}%
+                    <div className="flex min-w-0 flex-1 items-center gap-3.5">
+                      <AssetAvatar
+                        symbol="PRED"
+                        kind="prediction"
+                        venue={pr.venue}
+                        muted={isExpired}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-sm font-semibold text-[var(--solary-ink)]">
+                          {pr.question}
+                        </div>
+                        <div className="mt-0.5 flex items-center gap-2 text-xs text-[var(--solary-ink-3)] tabular-nums">
+                          {isExpired ? (
+                            <span className="rounded-full bg-[var(--solary-red-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--solary-red)]">
+                              {copy.home.expired} · $0
                             </span>
-                            {" · "}
-                            {formatShortDate(pr.resolutionDateIso)}
-                          </>
-                        )}
+                          ) : (
+                            <>
+                              <span
+                                className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                  isYes
+                                    ? "bg-[var(--solary-green-soft)] text-[var(--solary-green)]"
+                                    : "bg-[var(--solary-red-soft)] text-[var(--solary-red)]"
+                                }`}
+                              >
+                                {pr.outcome} {probPct}%
+                              </span>
+                              <span>{formatShortDate(pr.resolutionDateIso)}</span>
+                            </>
+                          )}
+                        </div>
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
-                      <div className="font-mono-num text-right">
-                        <div className="text-sm font-semibold">
+                    <div className="flex shrink-0 items-center gap-4">
+                      {!isExpired && <MiniSparkline seed={pr.id} trend={pnlUp ? "up" : "down"} />}
+                      <div className="text-right tabular-nums">
+                        <div className="text-sm font-semibold text-[var(--solary-ink)]">
                           {formatUsdCompact(pr.markValueUsd)}
                         </div>
                         <div
-                          className={`text-xs ${
+                          className={`text-xs font-medium ${
                             pnlUp ? "text-[var(--solary-green)]" : "text-[var(--solary-red)]"
                           }`}
                         >
@@ -604,24 +806,37 @@ export function PortfolioHomeView({
                 );
               })}
 
-            {/* Spot & Cash: strict 2 lines per row */}
+            {/* Spot & Cash */}
             {(filter === "all" || filter === "spot") &&
               snapshot.spotAssets.map((s) => (
                 <div
                   key={`${s.walletAddress}-${s.mint}`}
-                  className="flex items-center justify-between gap-3 px-6 py-3.5"
+                  className="flex items-center justify-between gap-3 px-5 py-3.5 sm:px-6"
                 >
-                  <div className="min-w-0">
-                    <div className="text-sm font-semibold">{s.symbol}</div>
-                    <div className="text-xs text-[var(--solary-ink-3)] tabular-nums">
-                      {s.isStablecoin ? copy.home.freeCash : copy.home.spotToken} ·{" "}
-                      {s.amount.toLocaleString("en-US", { maximumFractionDigits: 3 })}
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <AssetAvatar symbol={s.symbol} kind="spot" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-semibold text-[var(--solary-ink)]">
+                        {s.symbol}
+                      </div>
+                      <div className="text-xs text-[var(--solary-ink-3)] tabular-nums">
+                        {s.isStablecoin ? copy.home.freeCash : copy.home.spotToken} ·{" "}
+                        {s.amount.toLocaleString("en-US", { maximumFractionDigits: 3 })}
+                      </div>
                     </div>
                   </div>
-                  <div className="font-mono-num text-right">
-                    <div className="text-sm font-semibold">{formatUsdCompact(s.valueUsd)}</div>
-                    <div className="text-xs text-[var(--solary-ink-3)]">
-                      {formatPrice(s.priceUsd)}
+                  <div className="flex shrink-0 items-center gap-4">
+                    <MiniSparkline
+                      seed={`${s.symbol}-${s.mint}`}
+                      trend={s.isStablecoin ? "flat" : "up"}
+                    />
+                    <div className="text-right tabular-nums">
+                      <div className="text-sm font-semibold text-[var(--solary-ink)]">
+                        {formatUsdCompact(s.valueUsd)}
+                      </div>
+                      <div className="text-xs text-[var(--solary-ink-3)]">
+                        {formatPrice(s.priceUsd)}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -630,116 +845,96 @@ export function PortfolioHomeView({
             {analytics.perps.length === 0 &&
               analytics.predictions.length === 0 &&
               snapshot.spotAssets.length === 0 && (
-                <div className="px-6 py-10 text-center text-xs text-[var(--solary-ink-3)]">
+                <div className="px-6 py-12 text-center text-xs text-[var(--solary-ink-3)]">
                   {copy.home.noPositions}
                 </div>
               )}
           </div>
         </section>
-      </div>
 
-      {/* ====================================================================
-          KEY METRICS STRIP (Calm, breathable 1px cells — zero K01 codes)
-         ==================================================================== */}
-      <section className="bg-[var(--solary-surface)]">
-        <div className="flex items-center justify-between border-b border-[var(--solary-border)] px-6 py-3.5 sm:px-8">
-          <h2 className="text-sm font-bold text-[var(--solary-ink)]">{copy.home.yourKpis}</h2>
-          <button
-            type="button"
-            onClick={onGoToPlaybook}
-            className="text-xs font-medium text-[var(--solary-ink-2)] hover:text-[var(--solary-accent)]"
-          >
-            {copy.home.customize} →
-          </button>
-        </div>
+        {/* Right (4 cols): Allocation Donut Card + Live Market Intel Card */}
+        <div className="space-y-5 lg:col-span-4">
+          {/* Allocation Ring Bento Card */}
+          <section className="solary-bento p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-[15px] font-bold tracking-tight text-[var(--solary-ink)]">
+                {locale === "fr" ? "Répartition" : "Allocation"}
+              </h2>
+              <span className="text-xs font-medium text-[var(--solary-ink-3)] tabular-nums">
+                {formatUsdCompact(analytics.trueNetWorthUsd)}
+              </span>
+            </div>
+            <AllocationDonut
+              spotUsd={analytics.spotTotalUsd}
+              perpUsd={analytics.perpEquityUsd}
+              predictionUsd={analytics.predictionMarkValueUsd}
+              locale={locale}
+            />
+          </section>
 
-        {enabledKpis.length === 0 ? (
-          <p className="px-6 py-6 text-xs text-[var(--solary-ink-3)]">{copy.home.noKpisSelected}</p>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
-            {enabledKpis.map((kpiId) => {
-              const k = renderKpiDisplay(kpiId, analytics, locale);
-              return (
-                <div
-                  key={kpiId}
-                  className="min-w-0 border-r border-b border-[var(--solary-divider)] px-6 py-5 last:border-r-0"
+          {/* Live Market Intel Bento Card */}
+          <section className="solary-bento overflow-hidden">
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--solary-divider)] px-5 py-4">
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-[var(--solary-accent)]" />
+                <h2 className="text-[15px] font-bold tracking-tight text-[var(--solary-ink)]">
+                  {copy.home.intelPreviewTitle}
+                </h2>
+              </div>
+              {onGoToIntel && (
+                <button
+                  type="button"
+                  onClick={onGoToIntel}
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-semibold text-[var(--solary-accent)] hover:opacity-80"
                 >
-                  <div className="truncate text-xs text-[var(--solary-ink-2)]">{k.label}</div>
-                  <div
-                    className={`mt-1.5 text-2xl font-bold tracking-[-0.03em] tabular-nums ${TONE_CLASS[k.tone]}`}
+                  <span>{copy.home.openFullFeed}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
+            {intelLoading && intelPreview.length === 0 ? (
+              <div className="space-y-3 p-5">
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-12 animate-pulse rounded-xl bg-[var(--solary-soft)]" />
+                ))}
+              </div>
+            ) : intelPreview.length === 0 ? (
+              <p className="px-5 py-6 text-xs text-[var(--solary-ink-3)]">
+                {copy.home.intelPreviewEmpty}
+              </p>
+            ) : (
+              <div className="divide-y divide-[var(--solary-divider)]">
+                {intelPreview.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onGoToIntel?.()}
+                    className="flex w-full items-start justify-between gap-3 px-5 py-3.5 text-left transition-colors hover:bg-[var(--solary-ground)]/70"
                   >
-                    {k.value}
-                  </div>
-                  <div className="mt-1 truncate text-xs text-[var(--solary-ink-3)] tabular-nums">
-                    {k.sub}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </section>
-
-      {/* ====================================================================
-          QUIET LIVE INTEL PREVIEW (3 clean lines, zero category box noise)
-         ==================================================================== */}
-      <section className="bg-[var(--solary-surface)]">
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--solary-border)] px-6 py-3.5 sm:px-8">
-          <div className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-[var(--solary-accent)]" />
-            <h2 className="text-sm font-bold text-[var(--solary-ink)]">
-              {copy.home.intelPreviewTitle}
-            </h2>
-          </div>
-          {onGoToIntel && (
-            <button
-              type="button"
-              onClick={onGoToIntel}
-              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-medium text-[var(--solary-ink-2)] hover:text-[var(--solary-accent)]"
-            >
-              <span>{copy.home.openFullFeed}</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </button>
-          )}
+                    <div className="min-w-0 flex-1">
+                      <div className="line-clamp-2 text-[13px] font-medium leading-snug text-[var(--solary-ink)]">
+                        {item.title}
+                      </div>
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <span className="text-[11px] text-[var(--solary-ink-3)]">
+                          {item.source}
+                        </span>
+                        {item.metricBadge && (
+                          <span className="rounded-full bg-[var(--solary-accent-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--solary-accent)] tabular-nums">
+                            {item.metricBadge}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <ChevronRight className="mt-0.5 h-4 w-4 shrink-0 text-[var(--solary-ink-3)]" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
         </div>
-
-        {intelLoading && intelPreview.length === 0 ? (
-          <div className="divide-y divide-[var(--solary-divider)]">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-14 animate-pulse bg-[var(--solary-soft)]/40" />
-            ))}
-          </div>
-        ) : intelPreview.length === 0 ? (
-          <p className="px-6 py-6 text-xs text-[var(--solary-ink-3)]">
-            {copy.home.intelPreviewEmpty}
-          </p>
-        ) : (
-          <div className="divide-y divide-[var(--solary-divider)]">
-            {intelPreview.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onGoToIntel?.()}
-                className="solary-press flex w-full items-center justify-between gap-4 px-6 py-3.5 text-left hover:bg-[var(--solary-ground)] sm:px-8"
-              >
-                <div className="min-w-0">
-                  <div className="truncate text-sm font-medium text-[var(--solary-ink)]">
-                    {item.title}
-                  </div>
-                  <div className="mt-0.5 text-xs text-[var(--solary-ink-3)]">{item.source}</div>
-                </div>
-                {item.metricBadge ? (
-                  <span className="font-mono-num shrink-0 text-xs font-semibold text-[var(--solary-accent)]">
-                    {item.metricBadge}
-                  </span>
-                ) : (
-                  <ChevronRight className="h-4 w-4 shrink-0 text-[var(--solary-ink-3)]" />
-                )}
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
+      </div>
     </div>
   );
 }

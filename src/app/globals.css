@@ -1,88 +1,91 @@
 @import "tailwindcss";
 
 /* ============================================================================
-   SOLARY SWISS INSTRUMENT DESIGN SYSTEM — DEEP TEAL EDITION
-   Warm Alabaster Paper (#F4F2EC) × Anodized Obsidian (#09090B)
-   Signature Brand Accent: Deep Teal (#0F766E Light / #2DD4BF Dark)
-   175° opposite to Trading Red (#DC2626) — zero chromatic clash.
+   SOLARY NEO-BANK FINTECH DESIGN SYSTEM
+   Inspired by Revolut × Mercury × Finary × Coinbase
+   Cool Alabaster Canvas (#F5F7FA) × Obsidian Slate (#090B0F)
+   Primary Ink Actions + Electric FinTech Cobalt (#2563EB Light / #3B82F6 Dark)
    ============================================================================ */
 
 :root {
-  --solary-ground: #f4f2ec;
-  --solary-surface: #faf9f5;
+  --solary-ground: #f5f7fa;
+  --solary-surface: #ffffff;
   --solary-surface-elevated: #ffffff;
-  --solary-soft: #eae6dc;
-  --solary-border: #d5d0c3;
-  --solary-divider: #e3dfd3;
+  --solary-soft: #eef2f6;
+  --solary-border: rgba(15, 23, 42, 0.08);
+  --solary-divider: rgba(15, 23, 42, 0.06);
 
-  --solary-ink: #0a0a0b;
-  --solary-on-ink: #f4f2ec;
-  --solary-ink-2: #4e4f54;
-  --solary-ink-3: #83848a;
-  --solary-brand-bg: #0a0a0b;
+  --solary-ink: #0f172a;
+  --solary-on-ink: #ffffff;
+  --solary-ink-2: #475569;
+  --solary-ink-3: #94a3b8;
+  --solary-brand-bg: #0f172a;
 
-  /* Signature Brand Accent: Deep Teal — calm, institutional, zero clash with Trading Red */
-  --solary-accent: #0f766e;
-  --solary-accent-vivid: #0d9488;
+  /* Signature FinTech Cobalt Blue — zero chromatic clash with Trading Emerald / Coral Red */
+  --solary-accent: #2563eb;
+  --solary-accent-vivid: #3b82f6;
   --solary-on-accent: #ffffff;
-  --solary-accent-soft: rgba(15, 118, 110, 0.1);
+  --solary-accent-soft: rgba(37, 99, 235, 0.09);
 
-  /* Trading Green — strictly reserved for profit / bullish / positive PnL */
-  --solary-green: #15803d;
-  --solary-green-vivid: #16a34a;
-  --solary-green-soft: rgba(22, 163, 74, 0.1);
+  /* Trading Emerald — profit, bullish odds, safe buffers */
+  --solary-green: #059669;
+  --solary-green-vivid: #10b981;
+  --solary-green-soft: rgba(16, 185, 129, 0.11);
 
-  /* Trading Red — strictly reserved for loss / liquidation / critical risk */
+  /* Trading Coral Red — losses, liquidation danger, 5% VaR tail */
   --solary-red: #dc2626;
   --solary-red-vivid: #ef4444;
-  --solary-red-soft: rgba(220, 38, 38, 0.09);
+  --solary-red-soft: rgba(239, 68, 68, 0.1);
 
-  /* Caution / Highlight — mapped cleanly to Deep Teal / Slate Amber without orange-red clash */
-  --solary-amber: #0f766e;
-  --solary-amber-vivid: #0d9488;
-  --solary-amber-soft: rgba(15, 118, 110, 0.1);
+  /* Caution / Highlight — clean Cobalt tint without red-orange friction */
+  --solary-amber: #2563eb;
+  --solary-amber-vivid: #3b82f6;
+  --solary-amber-soft: rgba(37, 99, 235, 0.09);
 
-  --solary-slider-track: #cfc9ba;
-  --solary-slider-thumb: #0f766e;
-  --solary-slider-thumb-border: #0f766e;
+  --solary-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 28px -16px rgba(15, 23, 42, 0.08);
+  --solary-slider-track: #dde3ec;
+  --solary-slider-thumb: #ffffff;
+  --solary-slider-thumb-border: #2563eb;
   color-scheme: light;
 }
 
-/* Dark Chassis: Anodized Obsidian + Crisp Luminous Teal (#2DD4BF) */
+/* Dark Mode: Deep FinTech Obsidian + Crisp Luminous Cobalt (#3B82F6) */
 html[data-theme="dark"] {
-  --solary-ground: #090a0c;
-  --solary-surface: #111317;
-  --solary-surface-elevated: #15181e;
-  --solary-soft: #1b1f27;
-  --solary-border: #262b35;
-  --solary-divider: #1d212a;
+  --solary-ground: #090b0f;
+  --solary-surface: #11151d;
+  --solary-surface-elevated: #161b26;
+  --solary-soft: #1c2230;
+  --solary-border: rgba(255, 255, 255, 0.08);
+  --solary-divider: rgba(255, 255, 255, 0.06);
 
-  --solary-ink: #f3f1ea;
-  --solary-on-ink: #090a0c;
-  --solary-ink-2: #a0a6b3;
-  --solary-ink-3: #6a707e;
-  --solary-brand-bg: #161920;
+  --solary-ink: #f8fafc;
+  --solary-on-ink: #090b0f;
+  --solary-ink-2: #94a3b8;
+  --solary-ink-3: #64748b;
+  --solary-brand-bg: #161b26;
 
-  --solary-accent: #2dd4bf;
-  --solary-accent-vivid: #14b8a6;
-  --solary-on-accent: #042f2e;
-  --solary-accent-soft: rgba(45, 212, 191, 0.14);
+  --solary-accent: #3b82f6;
+  --solary-accent-vivid: #60a5fa;
+  --solary-on-accent: #ffffff;
+  --solary-accent-soft: rgba(59, 130, 246, 0.16);
 
-  --solary-green: #4ade80;
-  --solary-green-vivid: #22c55e;
-  --solary-green-soft: rgba(34, 197, 94, 0.13);
+  --solary-green: #34d399;
+  --solary-green-vivid: #10b981;
+  --solary-green-soft: rgba(16, 185, 129, 0.14);
 
   --solary-red: #f87171;
   --solary-red-vivid: #ef4444;
   --solary-red-soft: rgba(239, 68, 68, 0.15);
 
-  --solary-amber: #2dd4bf;
-  --solary-amber-vivid: #14b8a6;
-  --solary-amber-soft: rgba(45, 212, 191, 0.14);
+  --solary-amber: #60a5fa;
+  --solary-amber-vivid: #3b82f6;
+  --solary-amber-soft: rgba(59, 130, 246, 0.16);
 
-  --solary-slider-track: #2b313e;
-  --solary-slider-thumb: #2dd4bf;
-  --solary-slider-thumb-border: #2dd4bf;
+  --solary-card-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 32px -16px rgba(0, 0, 0, 0.55);
+  --solary-slider-track: #273042;
+  --solary-slider-thumb: #f8fafc;
+  --solary-slider-thumb-border: #3b82f6;
   color-scheme: dark;
 }
 
@@ -101,14 +104,16 @@ body {
     var(--font-solary-sans),
     -apple-system,
     BlinkMacSystemFont,
-    "Helvetica Neue",
+    "SF Pro Display",
+    "Segoe UI",
     system-ui,
     sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition:
-    background-color 150ms ease,
-    color 150ms ease;
+    background-color 180ms ease,
+    color 180ms ease;
 }
 
 ::selection {
@@ -121,48 +126,62 @@ body {
 }
 
 .font-mono-num {
+  font-family:
+    var(--font-solary-sans),
+    -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.font-code {
   font-family: var(--font-solary-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
 }
 
 .font-tech-label {
-  font-family: var(--font-solary-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
+}
+
+/* Signature FinTech Elevated Bento Surface */
+.solary-bento {
+  background-color: var(--solary-surface);
+  border: 1px solid var(--solary-border);
+  border-radius: 22px;
+  box-shadow: var(--solary-card-shadow);
 }
 
 .solary-card {
   background-color: var(--solary-surface);
   border: 1px solid var(--solary-border);
-}
-
-.solary-hero-card {
-  background-color: var(--solary-surface-elevated);
-  border: 1px solid var(--solary-border);
+  border-radius: 18px;
+  box-shadow: var(--solary-card-shadow);
 }
 
 .solary-press {
   transition:
-    transform 100ms cubic-bezier(0.22, 1, 0.36, 1),
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease,
-    opacity 120ms ease;
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .solary-press:active {
-  transform: translateY(1px);
+  transform: scale(0.985);
 }
 
-/* Tactile hardware slider */
+/* Tactile iOS / Revolut rounded range slider */
 .solary-slider {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 2px;
-  border-radius: 0;
+  height: 6px;
+  border-radius: 999px;
   background: var(--solary-slider-track);
   outline: none;
 }
@@ -170,30 +189,43 @@ body {
 .solary-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 14px;
-  height: 22px;
-  border-radius: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
   background: var(--solary-slider-thumb);
-  border: 1px solid var(--solary-slider-thumb-border);
+  border: 2.5px solid var(--solary-slider-thumb-border);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
   cursor: ew-resize;
   transition: transform 120ms ease;
 }
 
 .solary-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.08);
+  transform: scale(1.1);
+}
+
+.solary-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--solary-slider-thumb);
+  border: 2.5px solid var(--solary-slider-thumb-border);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+  cursor: ew-resize;
 }
 
 @keyframes solaryFadeIn {
   from {
     opacity: 0;
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
+    transform: translateY(0);
   }
 }
 
 .solary-fade-in {
-  animation: solaryFadeIn 160ms ease-out both;
+  animation: solaryFadeIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

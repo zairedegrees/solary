@@ -1,28 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 
 import { SolaryProviders } from "@/components/providers/SolaryProviders";
 
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
+const inter = Inter({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-solary-sans",
   display: "swap",
 });
 
-const ibmPlexMono = IBM_Plex_Mono({
+const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["500", "600", "700"],
   variable: "--font-solary-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Solary — Solana Perps & Prediction Wealth Instrument",
+  title: "Solary — Solana Wealth, Perps & Prediction Risk",
   description:
-    "Swiss-precision risk instrument for Solana Spot, Perps & Prediction Markets. Audit hidden carry, scrub live liquidation horizons, and hedge non-custodially.",
+    "Modern non-custodial wealth & risk app for Solana Spot, Perps & Prediction Markets. Track true net worth, preview liquidation horizons, and protect positions in one tap.",
   manifest: "/manifest.json",
   icons: {
     icon: "/icon.svg",
@@ -41,14 +41,14 @@ export const viewport: Viewport = {
   maximumScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F4F2EC" },
-    { media: "(prefers-color-scheme: dark)", color: "#0A0A0B" },
+    { media: "(prefers-color-scheme: light)", color: "#F5F7FA" },
+    { media: "(prefers-color-scheme: dark)", color: "#090B0F" },
   ],
 };
 
 /**
- * Root application layout for Solary Swiss Instrument PWA.
- * Self-hosts Space Grotesk (display/UI) and IBM Plex Mono (precision telemetry) via next/font.
+ * Root application layout for Solary Consumer FinTech PWA.
+ * Self-hosts Inter (UI/balances) and JetBrains Mono (precision numerals) via next/font.
  */
 export default function RootLayout({
   children,
@@ -58,7 +58,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${spaceGrotesk.variable} ${ibmPlexMono.variable}`}
+      className={`${inter.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-[var(--solary-ground)] text-[var(--solary-ink)]">
