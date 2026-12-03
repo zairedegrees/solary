@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 /* ============================================================================
-   SOLARY SWISS INSTRUMENT DESIGN SYSTEM
-   Dieter Rams (Braun) × Teenage Engineering × Leica × Swiss Private Bank
-   Zero floating card-itis. 1px architectural grid. International Solar Orange.
+   SOLARY SWISS INSTRUMENT DESIGN SYSTEM — DEEP TEAL EDITION
+   Warm Alabaster Paper (#F4F2EC) × Anodized Obsidian (#09090B)
+   Signature Brand Accent: Deep Teal (#0F766E Light / #2DD4BF Dark)
+   175° opposite to Trading Red (#DC2626) — zero chromatic clash.
    ============================================================================ */
 
 :root {
@@ -20,79 +21,68 @@
   --solary-ink-3: #83848a;
   --solary-brand-bg: #0a0a0b;
 
-  /* Signature International Solar Orange (Braun / Teenage Engineering / Leica) */
-  --solary-accent: #ff4d00;
+  /* Signature Brand Accent: Deep Teal — calm, institutional, zero clash with Trading Red */
+  --solary-accent: #0f766e;
+  --solary-accent-vivid: #0d9488;
   --solary-on-accent: #ffffff;
-  --solary-accent-soft: rgba(255, 77, 0, 0.1);
+  --solary-accent-soft: rgba(15, 118, 110, 0.1);
 
-  --solary-green: #007d43;
-  --solary-green-vivid: #009e54;
-  --solary-green-soft: rgba(0, 158, 84, 0.1);
+  /* Trading Green — strictly reserved for profit / bullish / positive PnL */
+  --solary-green: #15803d;
+  --solary-green-vivid: #16a34a;
+  --solary-green-soft: rgba(22, 163, 74, 0.1);
 
-  --solary-red: #cf2018;
-  --solary-red-vivid: #e52920;
-  --solary-red-soft: rgba(229, 41, 32, 0.1);
+  /* Trading Red — strictly reserved for loss / liquidation / critical risk */
+  --solary-red: #dc2626;
+  --solary-red-vivid: #ef4444;
+  --solary-red-soft: rgba(220, 38, 38, 0.09);
 
-  --solary-amber: #ff4d00;
-  --solary-amber-vivid: #ff4d00;
-  --solary-amber-soft: rgba(255, 77, 0, 0.1);
-
-  --solary-hatch: repeating-linear-gradient(
-    -45deg,
-    rgba(229, 41, 32, 0.14),
-    rgba(229, 41, 32, 0.14) 3px,
-    transparent 3px,
-    transparent 7px
-  );
+  /* Caution / Highlight — mapped cleanly to Deep Teal / Slate Amber without orange-red clash */
+  --solary-amber: #0f766e;
+  --solary-amber-vivid: #0d9488;
+  --solary-amber-soft: rgba(15, 118, 110, 0.1);
 
   --solary-slider-track: #cfc9ba;
-  --solary-slider-thumb: #0a0a0b;
-  --solary-slider-thumb-border: #0a0a0b;
+  --solary-slider-thumb: #0f766e;
+  --solary-slider-thumb-border: #0f766e;
   color-scheme: light;
 }
 
-/* Dark Chassis: Anodized Black Instrument (Teenage Engineering OP-1 / Leica Monochrom) */
+/* Dark Chassis: Anodized Obsidian + Crisp Luminous Teal (#2DD4BF) */
 html[data-theme="dark"] {
-  --solary-ground: #09090b;
-  --solary-surface: #101114;
-  --solary-surface-elevated: #141519;
-  --solary-soft: #1a1c21;
-  --solary-border: #26282f;
-  --solary-divider: #1d1f25;
+  --solary-ground: #090a0c;
+  --solary-surface: #111317;
+  --solary-surface-elevated: #15181e;
+  --solary-soft: #1b1f27;
+  --solary-border: #262b35;
+  --solary-divider: #1d212a;
 
   --solary-ink: #f3f1ea;
-  --solary-on-ink: #09090b;
-  --solary-ink-2: #a0a2aa;
-  --solary-ink-3: #686b74;
-  --solary-brand-bg: #16181d;
+  --solary-on-ink: #090a0c;
+  --solary-ink-2: #a0a6b3;
+  --solary-ink-3: #6a707e;
+  --solary-brand-bg: #161920;
 
-  --solary-accent: #ff5500;
-  --solary-on-accent: #09090b;
-  --solary-accent-soft: rgba(255, 85, 0, 0.14);
+  --solary-accent: #2dd4bf;
+  --solary-accent-vivid: #14b8a6;
+  --solary-on-accent: #042f2e;
+  --solary-accent-soft: rgba(45, 212, 191, 0.14);
 
-  --solary-green: #22c55e;
-  --solary-green-vivid: #16a34a;
+  --solary-green: #4ade80;
+  --solary-green-vivid: #22c55e;
   --solary-green-soft: rgba(34, 197, 94, 0.13);
 
   --solary-red: #f87171;
   --solary-red-vivid: #ef4444;
   --solary-red-soft: rgba(239, 68, 68, 0.15);
 
-  --solary-amber: #ff6b1a;
-  --solary-amber-vivid: #ff5500;
-  --solary-amber-soft: rgba(255, 85, 0, 0.14);
+  --solary-amber: #2dd4bf;
+  --solary-amber-vivid: #14b8a6;
+  --solary-amber-soft: rgba(45, 212, 191, 0.14);
 
-  --solary-hatch: repeating-linear-gradient(
-    -45deg,
-    rgba(239, 68, 68, 0.22),
-    rgba(239, 68, 68, 0.22) 3px,
-    transparent 3px,
-    transparent 7px
-  );
-
-  --solary-slider-track: #2b2e37;
-  --solary-slider-thumb: #ff5500;
-  --solary-slider-thumb-border: #ff5500;
+  --solary-slider-track: #2b313e;
+  --solary-slider-thumb: #2dd4bf;
+  --solary-slider-thumb-border: #2dd4bf;
   color-scheme: dark;
 }
 
@@ -117,13 +107,13 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   transition:
-    background-color 140ms ease,
-    color 140ms ease;
+    background-color 150ms ease,
+    color 150ms ease;
 }
 
 ::selection {
   background-color: var(--solary-accent);
-  color: #ffffff;
+  color: var(--solary-on-accent);
 }
 
 .tabular-nums {
@@ -139,11 +129,10 @@ body {
   font-family: var(--font-solary-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10px;
   font-weight: 600;
-  letter-spacing: 0.13em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
-/* Swiss 1px architectural framing (no soft SaaS shadows, crisp mechanical contrast) */
 .solary-card {
   background-color: var(--solary-surface);
   border: 1px solid var(--solary-border);
@@ -167,7 +156,7 @@ body {
   transform: translateY(1px);
 }
 
-/* Tactile Braun / Dieter Rams hardware slider */
+/* Tactile hardware slider */
 .solary-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -187,40 +176,11 @@ body {
   background: var(--solary-slider-thumb);
   border: 1px solid var(--solary-slider-thumb-border);
   cursor: ew-resize;
-  transition:
-    transform 120ms ease,
-    background-color 120ms ease;
+  transition: transform 120ms ease;
 }
 
 .solary-slider::-webkit-slider-thumb:hover {
-  background: var(--solary-accent);
-  border-color: var(--solary-accent);
-}
-
-.solary-slider::-webkit-slider-thumb:active {
-  transform: scaleY(1.1);
-  background: var(--solary-accent);
-}
-
-/* Precision vernier tick ruler background */
-.solary-vernier-rule {
-  background-image: linear-gradient(to right, var(--solary-border) 1px, transparent 1px);
-  background-size: 10% 100%;
-}
-
-@keyframes solarySheetIn {
-  from {
-    transform: translateY(18px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-.solary-sheet-in {
-  animation: solarySheetIn 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  transform: scale(1.08);
 }
 
 @keyframes solaryFadeIn {
@@ -236,24 +196,8 @@ body {
   animation: solaryFadeIn 160ms ease-out both;
 }
 
-@keyframes solaryBlinkLed {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.35;
-  }
-}
-
-.solary-live-dot {
-  animation: solaryBlinkLed 1.8s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .solary-sheet-in,
-  .solary-fade-in,
-  .solary-live-dot {
+  .solary-fade-in {
     animation: none;
   }
 }

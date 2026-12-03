@@ -11,9 +11,20 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  Area,
+  AreaChart,
+  ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
-import { formatUsdCompact, formatUsdExact } from "@/lib/format";
+import { SolaryDrawer } from "@/components/ui/SolaryDrawer";
+import { formatSignedPct, formatUsdCompact, formatUsdExact } from "@/lib/format";
 import {
   buildBeforeAfterCurve,
   buildBinaryPayoffComparison,
@@ -44,7 +55,55 @@ interface ProtectSheetProps {
 }
 
 /**
+ * Custom Swiss tabular tooltip for the Recharts Before/After protection impact curve.
+ */
+function ProtectCurveTooltip({
+  active,
+  payload,
+  assetLabel,
+}: {
+  active?: boolean;
+  payload?: ReadonlyArray<{ payload: CurveComparisonPoint }>;
+  assetLabel: string;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const pt = payload[0]?.payload;
+  if (!pt) return null;
+
+  const saved = pt.afterNetWorthUsd - pt.beforeNetWorthUsd;
+
+  return (
+    <div className="font-mono-num border border-[var(--solary-border)] bg-[var(--solary-surface-elevated)] px-2.5 py-2 text-[11px]">
+      <div className="font-bold text-[var(--solary-ink)]">
+        {assetLabel} {formatSignedPct(pt.shockPct, 0)}
+      </div>
+      <div className="mt-1 space-y-0.5">
+        <div className="flex justify-between gap-4 text-[var(--solary-red)]">
+          <span>Before</span>
+          <span>{formatUsdCompact(pt.beforeNetWorthUsd)}</span>
+        </div>
+        <div className="flex justify-between gap-4 text-[var(--solary-accent)]">
+          <span>After</span>
+          <span className="font-bold">{formatUsdCompact(pt.afterNetWorthUsd)}</span>
+        </div>
+        {Math.abs(saved) >= 1 && (
+          <div
+            className={`flex justify-between gap-4 border-t border-[var(--solary-divider)] pt-0.5 font-bold ${
+              saved >= 0 ? "text-[var(--solary-green)]" : "text-[var(--solary-ink-2)]"
+            }`}
+          >
+            <span>Delta</span>
+            <span>{formatUsdCompact(saved, true)}</span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
  * Tactile Slide-to-Confirm control for mobile touch screens (prevents fat-finger signing).
+ * Marked `data-vaul-no-drag` so horizontal confirmation never fights Vaul's vertical dismiss gesture.
  */
 function SlideToConfirm({
   label,
@@ -101,6 +160,7 @@ function SlideToConfirm({
   return (
     <div
       ref={trackRef}
+      data-vaul-no-drag
       className="relative flex h-13 w-full select-none items-center overflow-hidden border border-[var(--solary-ink)] bg-[var(--solary-ink)] touch-none"
     >
       <div
@@ -126,12 +186,12 @@ function SlideToConfirm({
 }
 
 /**
- * Honest Pre-Signature Protection Sheet:
+ * Honest Pre-Signature Protection Drawer (Vaul + Recharts + Motion):
  * - Supports switching between contextual remedies
- * - Shows Before/After Stress-Test curve (continuous) OR 2-column Binary Payoff table (YES/NO)
+ * - Shows interactive Recharts Before/After curve (continuous) OR 2-column Binary Payoff table (YES/NO)
  * - Clearly discloses upfront cost, USDC collateral locked, and whether liquidation is prevented
  * - Watch-Only Guard prevents misleading signing when no wallet is connected
- * - Renders a persistent shareable "Solary Protected Receipt Card" after execution
+ * - Renders a spring-animated Deep Teal Collector Receipt Certificate after execution
  */
 export function ProtectSheet({
   plans,
@@ -221,92 +281,93 @@ export function ProtectSheet({
           ? "World.xyz"
           : "Jupiter Perps";
 
-  const curveSvg = (() => {
+  const curveChart = (() => {
     if (!curvePoints || curvePoints.length < 2) return null;
-    const w = 340;
-    const h = 108;
-    const padX = 8;
-    const padY = 14;
     const all = curvePoints.flatMap((c) => [c.beforeNetWorthUsd, c.afterNetWorthUsd]);
-    const min = Math.min(...all);
-    const max = Math.max(...all);
-    const span = max - min || 1;
-    const toCoords = (selector: (c: CurveComparisonPoint) => number) =>
-      curvePoints.map((c, i) => ({
-        x: padX + (i / (curvePoints.length - 1)) * (w - padX * 2),
-        y: h - padY - ((selector(c) - min) / span) * (h - padY * 2),
-      }));
-
-    const beforeCoords = toCoords((c) => c.beforeNetWorthUsd);
-    const afterCoords = toCoords((c) => c.afterNetWorthUsd);
-    const toPath = (coords: Array<{ x: number; y: number }>) =>
-      coords
-        .map((pt, i) => `${i === 0 ? "M" : "L"}${pt.x.toFixed(1)},${pt.y.toFixed(1)}`)
-        .join(" ");
-
-    // Filled polygon between Before & After curves to visually highlight risk delta
-    const bandPolygon = `${toPath(afterCoords)} ${[...beforeCoords]
-      .reverse()
-      .map((pt) => `L${pt.x.toFixed(1)},${pt.y.toFixed(1)}`)
-      .join(" ")} Z`;
-
+    const minVal = Math.min(...all);
+    const maxVal = Math.max(...all);
+    const pad = Math.max(50, (maxVal - minVal) * 0.08);
     const m20 = curvePoints.find((c) => c.shockPct === -20);
     const p20 = curvePoints.find((c) => c.shockPct === 20);
+    const assetLabel = plan.targetAsset ?? "Asset";
 
     return (
       <div className="space-y-2.5 border border-[var(--solary-border)] bg-[var(--solary-ground)] p-3.5">
         <div className="font-mono-num flex items-center justify-between text-[10px] font-bold uppercase">
-          <span className="text-[var(--solary-ink-2)]">
-            NET WORTH ({plan.targetAsset} -30%..+20%)
-          </span>
+          <span className="text-[var(--solary-ink-2)]">NET WORTH ({assetLabel} -30%..+20%)</span>
           <div className="flex items-center gap-3">
             <span className="text-[var(--solary-red)]">--- BEFORE</span>
             <span className="text-[var(--solary-accent)]">— AFTER</span>
           </div>
         </div>
-        <svg viewBox={`0 0 ${w} ${h}`} className="h-[112px] w-full">
-          <path d={bandPolygon} fill="var(--solary-accent)" fillOpacity="0.16" />
-          <path
-            d={toPath(beforeCoords)}
-            fill="none"
-            stroke="var(--solary-red-vivid)"
-            strokeWidth="1.8"
-            strokeDasharray="4 4"
-          />
-          <path
-            d={toPath(afterCoords)}
-            fill="none"
-            stroke="var(--solary-accent)"
-            strokeWidth="2.5"
-          />
-          <text
-            x={padX}
-            y={h - 1}
-            fontSize="9.5"
-            fontFamily="var(--font-solary-mono), monospace"
-            fill="var(--solary-ink-3)"
+
+        <div className="h-[126px] w-full">
+          <ResponsiveContainer
+            width="100%"
+            height={126}
+            initialDimension={{ width: 340, height: 126 }}
           >
-            -30%
-          </text>
-          <text
-            x={w / 2 - 10}
-            y={h - 1}
-            fontSize="9.5"
-            fontFamily="var(--font-solary-mono), monospace"
-            fill="var(--solary-ink-3)"
-          >
-            0%
-          </text>
-          <text
-            x={w - 30}
-            y={h - 1}
-            fontSize="9.5"
-            fontFamily="var(--font-solary-mono), monospace"
-            fill="var(--solary-ink-3)"
-          >
-            +20%
-          </text>
-        </svg>
+            <AreaChart data={curvePoints} margin={{ top: 8, right: 6, left: 6, bottom: 0 }}>
+              <defs>
+                <linearGradient id="solaryProtectAfterFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--solary-accent)" stopOpacity={0.22} />
+                  <stop offset="100%" stopColor="var(--solary-accent)" stopOpacity={0.01} />
+                </linearGradient>
+              </defs>
+
+              <XAxis
+                dataKey="shockPct"
+                type="number"
+                domain={[-30, 20]}
+                ticks={[-30, -15, 0, 20]}
+                tickFormatter={(v: number) => (v > 0 ? `+${v}%` : `${v}%`)}
+                tick={{
+                  fontSize: 9.5,
+                  fill: "var(--solary-ink-3)",
+                  fontFamily: "var(--font-solary-mono), monospace",
+                }}
+                axisLine={{ stroke: "var(--solary-border)" }}
+                tickLine={false}
+              />
+              <YAxis hide domain={[minVal - pad, maxVal + pad]} />
+
+              <Tooltip
+                content={<ProtectCurveTooltip assetLabel={assetLabel} />}
+                cursor={{
+                  stroke: "var(--solary-ink-2)",
+                  strokeWidth: 1,
+                  strokeDasharray: "2 2",
+                }}
+              />
+
+              <ReferenceLine
+                x={0}
+                stroke="var(--solary-border)"
+                strokeDasharray="2 2"
+                strokeWidth={1}
+              />
+
+              <Area
+                type="monotone"
+                dataKey="beforeNetWorthUsd"
+                stroke="var(--solary-red-vivid)"
+                strokeWidth={1.8}
+                strokeDasharray="4 4"
+                fill="transparent"
+                isAnimationActive={false}
+              />
+              <Area
+                type="monotone"
+                dataKey="afterNetWorthUsd"
+                stroke="var(--solary-accent)"
+                strokeWidth={2.5}
+                fill="url(#solaryProtectAfterFill)"
+                isAnimationActive={false}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+
         {m20 && p20 && (
           <div className="font-mono-num flex justify-between text-[11px] text-[var(--solary-ink-2)]">
             <span>
@@ -347,28 +408,29 @@ export function ProtectSheet({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/65 backdrop-blur-[2px] lg:items-center lg:p-4"
-      onClick={onClose}
+    <SolaryDrawer
+      open={Boolean(plan)}
+      onClose={onClose}
+      title="Protect portfolio"
+      description="Inspect risk reduction curve, transparent fees, and confirm non-custodial protection."
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Protect portfolio"
-        onClick={(e) => e.stopPropagation()}
-        className="solary-sheet-in max-h-[90vh] w-full overflow-y-auto border-t border-[var(--solary-border)] bg-[var(--solary-surface)] px-5 pt-4 pb-7 lg:max-w-lg lg:border"
-      >
+      <div className="px-5 pt-4 pb-7">
         {receipt ? (
-          /* Swiss Horological Engraved Collector Receipt Certificate (designed for X screenshots) */
-          <div className="space-y-4">
-            <div className="relative overflow-hidden border border-[#2C2E36] bg-[#0A0A0C] text-[#F3F1EA]">
-              {/* Top Orange Solaire Calibration Strip */}
-              <div className="h-[3px] w-full bg-[#FF4D00]" />
+          /* Swiss Horological Engraved Collector Receipt Certificate — Deep Teal Obsidian Edition */
+          <motion.div
+            initial={{ opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+            className="space-y-4"
+          >
+            <div className="relative overflow-hidden border border-[#262B35] bg-[#0A0A0C] text-[#F3F1EA]">
+              {/* Top Luminous Deep Teal Calibration Strip */}
+              <div className="h-[3px] w-full bg-[#2DD4BF]" />
 
               <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
                 <div className="font-mono-num flex items-center gap-2 text-[10px] font-bold tracking-[0.14em] uppercase">
-                  <span className="h-2 w-2 rounded-full bg-[#FF4D00]" />
-                  <span>SOLARY // CERT-01</span>
+                  <span className="h-2 w-2 rounded-full bg-[#2DD4BF]" />
+                  <span>SOLARY · PROTECTION CERT</span>
                 </div>
                 <span className="font-mono-num inline-flex items-center gap-1.5 border border-[#22C55E]/40 bg-[#22C55E]/10 px-2 py-0.5 text-[10px] font-bold tracking-[0.08em] text-[#22C55E] uppercase">
                   <CheckCircle2 className="h-3 w-3" />
@@ -413,7 +475,7 @@ export function ProtectSheet({
                       <span
                         key={i}
                         style={{ width: `${wBar * 2}px` }}
-                        className={`h-4 ${i % 5 === 0 ? "bg-[#FF4D00]" : "bg-white/40"}`}
+                        className={`h-4 ${i % 5 === 0 ? "bg-[#2DD4BF]" : "bg-white/40"}`}
                       />
                     ))}
                   </div>
@@ -424,7 +486,7 @@ export function ProtectSheet({
                         href={`https://solscan.io/tx/${receipt.signature}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1 font-bold text-[#FF5500] underline"
+                        className="inline-flex items-center gap-1 font-bold text-[#2DD4BF] underline"
                       >
                         <span>SOLSCAN TX</span>
                         <ExternalLink className="h-3 w-3" />
@@ -473,17 +535,17 @@ export function ProtectSheet({
             >
               Done
             </button>
-          </div>
+          </motion.div>
         ) : (
           <div className="space-y-4">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-md bg-[var(--solary-amber-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--solary-amber)]">
+                  <span className="bg-[var(--solary-accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--solary-accent)]">
                     {venueLabel}
                   </span>
                   <span
-                    className={`rounded-md px-2 py-0.5 text-[11px] font-semibold ${
+                    className={`px-2 py-0.5 text-[11px] font-semibold ${
                       plan.preventsLiquidation
                         ? "bg-[var(--solary-green-soft)] text-[var(--solary-green)]"
                         : "bg-[var(--solary-soft)] text-[var(--solary-ink-2)]"
@@ -502,7 +564,7 @@ export function ProtectSheet({
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--solary-soft)] text-[var(--solary-ink-2)]"
+                className="solary-press flex h-8 w-8 shrink-0 items-center justify-center border border-[var(--solary-border)] bg-[var(--solary-ground)] text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -516,10 +578,10 @@ export function ProtectSheet({
                     key={item.id}
                     type="button"
                     onClick={() => setSelectedIdx(i)}
-                    className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                    className={`whitespace-nowrap border px-3 py-1.5 text-xs font-semibold transition-colors ${
                       i === selectedIdx
                         ? "border-[var(--solary-ink)] bg-[var(--solary-ink)] text-[var(--solary-on-ink)]"
-                        : "border-[var(--solary-border)] bg-[var(--solary-surface)] text-[var(--solary-ink-2)]"
+                        : "border-[var(--solary-border)] bg-[var(--solary-surface)] text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
                     }`}
                   >
                     {item.kind === "margin_topup"
@@ -541,16 +603,16 @@ export function ProtectSheet({
               {plan.plainSummary}
             </p>
 
-            {/* Honest Visualization: Continuous Curve OR 2-Column Binary Payoff Table */}
-            {curveSvg}
+            {/* Interactive Recharts Before/After Curve OR 2-Column Binary Payoff Table */}
+            {curveChart}
 
             {binaryPayoff && (
-              <div className="rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)] p-3.5 text-xs tabular-nums">
+              <div className="border border-[var(--solary-border)] bg-[var(--solary-ground)] p-3.5 text-xs tabular-nums">
                 <div className="mb-2 font-semibold text-[var(--solary-ink-2)]">
                   Binary Outcome Payoff Comparison
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="rounded-xl bg-[var(--solary-surface)] p-3">
+                  <div className="border border-[var(--solary-border)] bg-[var(--solary-surface)] p-3">
                     <div className="font-semibold text-[var(--solary-green)]">If YES resolves</div>
                     <div className="mt-1 text-[var(--solary-ink-3)]">
                       Before: {formatUsdCompact(binaryPayoff.ifYesBeforeUsd)}
@@ -559,7 +621,7 @@ export function ProtectSheet({
                       After: {formatUsdCompact(binaryPayoff.ifYesAfterUsd)}
                     </div>
                   </div>
-                  <div className="rounded-xl bg-[var(--solary-surface)] p-3">
+                  <div className="border border-[var(--solary-border)] bg-[var(--solary-surface)] p-3">
                     <div className="font-semibold text-[var(--solary-red)]">If NO resolves</div>
                     <div className="mt-1 text-[var(--solary-ink-3)]">
                       Before: {formatUsdCompact(binaryPayoff.ifNoBeforeUsd)}
@@ -631,7 +693,7 @@ export function ProtectSheet({
             </div>
 
             {execError && (
-              <div className="rounded-xl bg-[var(--solary-red-soft)] px-3 py-2 text-xs text-[var(--solary-red)]">
+              <div className="border-l-4 border-[var(--solary-red)] bg-[var(--solary-red-soft)] px-3 py-2 text-xs text-[var(--solary-red)]">
                 {execError}
               </div>
             )}
@@ -684,6 +746,6 @@ export function ProtectSheet({
           </div>
         )}
       </div>
-    </div>
+    </SolaryDrawer>
   );
 }

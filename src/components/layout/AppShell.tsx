@@ -1,6 +1,7 @@
 "use client";
 
 import { Activity, ChevronDown, Home, Moon, Radio, SlidersHorizontal, Sun } from "lucide-react";
+import { motion } from "motion/react";
 
 import { getCopy, type AppLocale, type AppTheme } from "@/lib/i18n";
 import type { AppTabId } from "@/stores/workspaceStore";
@@ -43,7 +44,7 @@ function SolaryMark() {
 /**
  * Distilled Swiss Instrument Shell ("Less, but better"):
  * - Clean horizontal top bar without SaaS sidebar clutter or military index codes
- * - Single Solar Orange underline marks the active view
+ * - Physics-driven Deep Teal underline (`motion` layoutId) glides cleanly between views
  * - Centered max-w-[1180px] breathable frame with crisp 1px architectural rails
  */
 export function AppShell({
@@ -128,7 +129,11 @@ export function AppShell({
                     />
                   )}
                   {active && (
-                    <span className="absolute inset-x-4 bottom-0 h-[2px] bg-[var(--solary-accent)]" />
+                    <motion.span
+                      layoutId="solary-desktop-tab"
+                      transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                      className="absolute inset-x-4 bottom-0 h-[2px] bg-[var(--solary-accent)]"
+                    />
                   )}
                 </button>
               );
@@ -183,9 +188,14 @@ export function AppShell({
 
       {/* Centered Breathable Architectural Canvas */}
       <main className="mx-auto w-full max-w-[1180px] flex-1 pb-20 lg:border-x lg:border-[var(--solary-border)] lg:pb-0">
-        <div key={activeTab} className="solary-fade-in">
+        <motion.div
+          key={activeTab}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+        >
           {children}
-        </div>
+        </motion.div>
       </main>
 
       {/* Quiet Footer (Desktop) */}
@@ -202,7 +212,7 @@ export function AppShell({
         </div>
       </footer>
 
-      {/* Mobile Bottom Navigation (4 calm tabs, 2px Solar Orange top indicator) */}
+      {/* Mobile Bottom Navigation (4 calm tabs, spring-gliding Deep Teal top indicator) */}
       <nav
         aria-label="Mobile navigation"
         className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--solary-border)] bg-[var(--solary-surface)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm lg:hidden"
@@ -219,7 +229,11 @@ export function AppShell({
               }`}
             >
               {active && (
-                <span className="absolute inset-x-4 top-0 h-[2px] bg-[var(--solary-accent)]" />
+                <motion.span
+                  layoutId="solary-mobile-tab"
+                  transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                  className="absolute inset-x-4 top-0 h-[2px] bg-[var(--solary-accent)]"
+                />
               )}
               <span className="relative">
                 <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.2 : 1.75} />

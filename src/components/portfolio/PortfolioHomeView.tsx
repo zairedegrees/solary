@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, ChevronRight, Shield, ShieldCheck } from "lucide-react";
+import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 
 import { RollingNumber } from "@/components/charts/RollingNumber";
@@ -477,7 +478,11 @@ export function PortfolioHomeView({
                   >
                     {tab.label}
                     {active && (
-                      <span className="absolute inset-x-0 -bottom-1 h-[2px] bg-[var(--solary-accent)]" />
+                      <motion.span
+                        layoutId="holdings-filter-tab"
+                        transition={{ type: "spring", stiffness: 520, damping: 38 }}
+                        className="absolute inset-x-0 -bottom-1 h-[2px] bg-[var(--solary-accent)]"
+                      />
                     )}
                   </button>
                 );

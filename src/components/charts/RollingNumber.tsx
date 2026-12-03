@@ -1,65 +1,64 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import NumberFlow, { type Format } from "@number-flow/react";
+import { useEffect, useState } from "react";
 
 interface RollingNumberProps {
+  /** Numeric value to display and smoothly roll toward on change. */
   value: number;
+  /** Deterministic string formatter used during SSR and non-WAAPI environments. */
   formatter: (v: number) => string;
+  /** Optional Intl.NumberFormat specification passed to NumberFlow (defaults to exact USD). */
+  format?: Format;
   className?: string;
 }
 
+const DEFAULT_USD_FORMAT: Format = {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+};
+
 /**
- * Smooth 60fps interpolated financial readout (inspired by Teenage Engineering / Robinhood).
- * Interpolates numeric transitions quickly (~140ms ease-out) without DOM thrashing and
- * respects `prefers-reduced-motion` (and jsdom test environments) by snapping immediately.
+ * Mechanical odometer financial readout powered by `@number-flow/react`.
+ * Falls back cleanly to deterministic formatted text on SSR and jsdom test runners
+ * where CustomElements / Web Animations API are unavailable.
  */
-export function RollingNumber({ value, formatter, className }: RollingNumberProps) {
-  const [displayValue, setDisplayValue] = useState(value);
-  const currentRef = useRef(value);
+export function RollingNumber({
+  value,
+  formatter,
+  format = DEFAULT_USD_FORMAT,
+  className,
+}: RollingNumberProps) {
+  const [odometerReady, setOdometerReady] = useState(false);
 
   useEffect(() => {
-    const startVal = currentRef.current;
-    const diff = value - startVal;
-    if (Math.abs(diff) < 0.005) {
-      currentRef.current = value;
-      setDisplayValue(value);
-      return;
-    }
-
-    const reducedMotion =
+    // POURQUOI: NumberFlow utilise un CustomElement + WAAPI (absents de SSR et jsdom).
+    // Activer l'odomètre après montage garantit zéro hydration mismatch et des tests Vitest stables.
+    const supported =
       typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (reducedMotion || typeof requestAnimationFrame !== "function") {
-      currentRef.current = value;
-      setDisplayValue(value);
-      return;
+      "customElements" in window &&
+      typeof HTMLElement !== "undefined" &&
+      typeof HTMLElement.prototype.animate === "function";
+    if (supported) {
+      setOdometerReady(true);
     }
+  }, []);
 
-    let rafId = 0;
-    const durationMs = 150;
-    const startMs = performance.now();
+  if (!odometerReady || !Number.isFinite(value)) {
+    return <span className={className}>{formatter(value)}</span>;
+  }
 
-    const step = (now: number) => {
-      const elapsed = now - startMs;
-      const t = Math.min(1, elapsed / durationMs);
-      // Cubic ease-out for crisp mechanical settle
-      const eased = 1 - Math.pow(1 - t, 3);
-      const next = startVal + diff * eased;
-      currentRef.current = next;
-      setDisplayValue(next);
-      if (t < 1) {
-        rafId = requestAnimationFrame(step);
-      } else {
-        currentRef.current = value;
-        setDisplayValue(value);
-      }
-    };
-
-    rafId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(rafId);
-  }, [value]);
-
-  return <span className={className}>{formatter(displayValue)}</span>;
+  return (
+    <NumberFlow
+      value={value}
+      locales="en-US"
+      format={format}
+      transformTiming={{ duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
+      spinTiming={{ duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }}
+      opacityTiming={{ duration: 180, easing: "ease-out" }}
+      className={className}
+    />
+  );
 }
