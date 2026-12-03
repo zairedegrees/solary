@@ -1,4 +1,5 @@
 import type { PortfolioAnalytics } from "@/lib/quant/metrics";
+import { predictionSensitivity } from "@/lib/quant/var";
 import type { PortfolioSnapshot, PredictionOutcome } from "@/types/portfolio";
 
 export type PredictionOutcomeOverride = "mark" | PredictionOutcome;
@@ -131,6 +132,9 @@ export function runStressTest(
     const shock = getShockForAsset(input.priceShocksPct, p.asset);
     const simMark = Math.max(0, p.markPrice * (1 + shock / 100));
     const sign = p.side === "LONG" ? 1 : -1;
+    // Jupiter sizes at entry notional, Phoenix at mark notional.
+    const sizePrice = p.venue === "jupiter" ? p.entryPrice : p.markPrice;
+    const quantity = sizePrice > 0 ? p.sizeUsd / sizePrice : 0;
 
     // POURQUOI: Un Margin Top-Up transfère du cash libre vers le collatéral de la position,
     // ce qui repousse réellement le prix de liquidation (à la différence d'une Event Insurance).
@@ -144,8 +148,8 @@ export function runStressTest(
     ) {
       topUpCashUsedUsd += overlay.topUpUsd;
       effectiveCollateral += overlay.topUpUsd;
-      if (p.sizeUsd > 0 && p.markPrice > 0 && p.liquidationPrice > 0) {
-        const liqPriceShift = (overlay.topUpUsd / p.sizeUsd) * p.markPrice;
+      if (quantity > 0 && p.liquidationPrice > 0) {
+        const liqPriceShift = overlay.topUpUsd / quantity;
         effectiveLiqPrice =
           p.side === "LONG"
             ? Math.max(0, p.liquidationPrice - liqPriceShift)
@@ -155,10 +159,7 @@ export function runStressTest(
 
     const extraCarryFee = p.dailyCarryUsd * daysForward;
     const totalCarryPaid = p.accruedFeeUsd + extraCarryFee;
-    const simRawPnl =
-      p.entryPrice > 0
-        ? sign * p.sizeUsd * ((simMark - p.entryPrice) / p.entryPrice)
-        : p.unrealizedPnlUsd;
+    const simRawPnl = p.unrealizedPnlUsd + sign * quantity * (simMark - p.markPrice);
     const rawEquity = effectiveCollateral + simRawPnl - totalCarryPaid;
 
     const hitPriceLiq =
@@ -199,8 +200,11 @@ export function runStressTest(
     } else if (pr.correlatedAsset && pr.correlationBeta) {
       const shock = getShockForAsset(input.priceShocksPct, pr.correlatedAsset);
       const adjMark = Math.max(
-        0.01,
-        Math.min(0.99, pr.markPrice + (shock / 100) * 0.8 * pr.correlationBeta)
+        0,
+        Math.min(
+          1,
+          pr.markPrice + (shock / 100) * predictionSensitivity(pr.markPrice) * pr.correlationBeta
+        )
       );
       simPredUsd += pr.shares * adjMark;
     } else {

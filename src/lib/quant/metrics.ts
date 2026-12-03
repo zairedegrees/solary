@@ -1,4 +1,4 @@
-import { computePortfolioVaR } from "@/lib/quant/var";
+import { computePortfolioVaR, predictionSensitivity } from "@/lib/quant/var";
 import type {
   KpiId,
   PerpPosition,
@@ -77,6 +77,7 @@ export interface AssetDeltaExposure {
 }
 
 export interface PortfolioAnalytics {
+  asOfMs: number;
   trueNetWorthUsd: number;
   spotTotalUsd: number;
   stablecoinCashUsd: number;
@@ -227,16 +228,24 @@ export function analyzePerpPosition(
 
   // POURQUOI: Distance signée par rapport au prix actuel — négative pour un LONG
   // (baisse requise pour liquider) et positive pour un SHORT (hausse requise pour liquider).
+  // Une position déjà au-delà de sa liquidation est à distance 0, sans inversion de signe.
   let signedDistanceToLiqPct: number | null = null;
   let absDistanceToLiqPct: number | null = null;
+  let bufferPct: number | null = null;
   if (pos.liquidationPrice > 0 && pos.markPrice > 0) {
-    signedDistanceToLiqPct = ((pos.liquidationPrice - pos.markPrice) / pos.markPrice) * 100;
+    bufferPct = sign * ((pos.markPrice - pos.liquidationPrice) / pos.markPrice) * 100;
+    signedDistanceToLiqPct = bufferPct > 0 ? -sign * bufferPct : 0;
     absDistanceToLiqPct = Math.abs(signedDistanceToLiqPct);
   }
 
+  // Jupiter sizes at entry notional (quantity = size / entry), Phoenix at mark notional.
+  const markNotionalUsd =
+    pos.venue === "jupiter" && pos.entryPrice > 0
+      ? (pos.sizeUsd * pos.markPrice) / pos.entryPrice
+      : pos.sizeUsd;
   const marginTopUpTo25PctUsd =
-    absDistanceToLiqPct !== null && absDistanceToLiqPct < targetSafeLiqPct
-      ? pos.sizeUsd * ((targetSafeLiqPct - absDistanceToLiqPct) / 100)
+    bufferPct !== null && bufferPct < targetSafeLiqPct
+      ? markNotionalUsd * ((targetSafeLiqPct - bufferPct) / 100)
       : 0;
 
   const marginBufferUsd = Math.max(0, equityUsd - pos.maintenanceMarginUsd);
@@ -496,7 +505,7 @@ export function analyzePortfolio(
   for (const pr of openPredictions) {
     if (!pr.correlatedAsset || !pr.correlationBeta) continue;
     const entry = ensureAsset(pr.correlatedAsset);
-    entry.pred += pr.correlationBeta * pr.shares * (1 - pr.markPrice);
+    entry.pred += pr.correlationBeta * pr.shares * predictionSensitivity(pr.markPrice);
   }
 
   const assetDeltas: AssetDeltaExposure[] = [];
@@ -548,6 +557,7 @@ export function analyzePortfolio(
   const varMetrics = computePortfolioVaR(snapshot, perps, predictions, trueNetWorthUsd);
 
   return {
+    asOfMs: nowMs,
     trueNetWorthUsd,
     spotTotalUsd,
     stablecoinCashUsd,

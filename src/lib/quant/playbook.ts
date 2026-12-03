@@ -3,8 +3,9 @@ import type {
   AnalyzedPredictionPosition,
   PortfolioAnalytics,
 } from "@/lib/quant/metrics";
-import { SMART_PRESET_KPIS } from "@/lib/quant/metrics";
+import { analyzePerpPosition, SMART_PRESET_KPIS } from "@/lib/quant/metrics";
 import { STRESS_CURVE_SHOCKS_PCT, type SimulatedHedgeOverlay } from "@/lib/quant/stressTest";
+import { computePortfolioVaR } from "@/lib/quant/var";
 import type { PredictionCatalogMarket } from "@/services/solana/jupiterPrediction";
 import type {
   HedgeRecommendation,
@@ -18,6 +19,8 @@ import type {
 const CONSERVATIVE_HEDGE_LEVERAGE = 3; // 3x hedge margin for Phoenix Delta Shield
 const PHOENIX_TAKER_RATE = 0.00035; // 3.5 bps
 const MAX_INSURANCE_FRACTION_OF_FREE_CASH = 0.1; // Quarter-Kelly / 10% free cash safety cap
+const MIN_INSURANCE_HOURS_TO_EXPIRY = 72;
+const OFF_JUPITER_NOTE = " Place it on World.xyz: Solary routes orders to Jupiter Prediction only.";
 
 export interface DetailedHedgePlan extends HedgeRecommendation {
   /** Exact asset or event targeted (never hardcoded to SOL). */
@@ -159,16 +162,20 @@ function buildEventInsurancePlan(params: {
   freeCashUsd: number;
   netWorthUsd: number;
   catalog: PredictionCatalogMarket[];
+  nowMs: number;
 }): DetailedHedgePlan | null {
   const isLongExposed = params.netDeltaUsd > 0;
   const neededBeta = isLongExposed ? -1 : 1;
   const minShockPct = Math.min(...STRESS_CURVE_SHOCKS_PCT);
   const maxShockPct = Math.max(...STRESS_CURVE_SHOCKS_PCT);
 
-  // Strike from market titles like "↓ 40", "↑ 70,000" or "56,000"; anything else stays unknown.
+  // Strike from market titles like "↓ 40", "↑ 70,000" or "56,000"; anything else stays unknown,
+  // as do percentages and values 10x away from the mark (index or dominance markets).
   const strikeOf = (m: PredictionCatalogMarket) => {
     const match = /^[↑↓]?\s*\$?(\d[\d,]*(?:\.\d+)?)$/.exec(m.marketTitle.trim());
-    return match ? Number(match[1]!.replace(/,/g, "")) : undefined;
+    const strike = match && !m.eventTitle.includes("%") ? Number(match[1]!.replace(/,/g, "")) : 0;
+    const ratio = params.markPrice ? strike / params.markPrice : 0;
+    return ratio >= 0.1 && ratio <= 10 ? strike : undefined;
   };
   const triggerOf = (m: PredictionCatalogMarket) => {
     const strike = strikeOf(m);
@@ -184,26 +191,29 @@ function buildEventInsurancePlan(params: {
       m.correlatedAsset === params.asset &&
       m.correlationBeta === neededBeta &&
       m.buyYesPrice >= 0.05 &&
-      m.buyYesPrice <= 0.45
+      m.buyYesPrice <= 0.45 &&
+      m.closeTimeIso !== null &&
+      Date.parse(m.closeTimeIso) - params.nowMs >= MIN_INSURANCE_HOURS_TO_EXPIRY * 3_600_000
   );
   const matched = candidates.find((m) => isInStressRange(triggerOf(m))) ?? candidates[0];
   const strike = matched ? strikeOf(matched) : undefined;
   const triggerShockPct = matched ? triggerOf(matched) : undefined;
   const triggersInRange = isInStressRange(triggerShockPct);
 
-  const sharePrice = matched ? matched.buyYesPrice : 0.18;
+  const sharePrice = matched?.buyYesPrice ?? 0;
   const targetLossOffset = Math.abs(params.netDeltaUsd) * 0.15;
   const rawShares = targetLossOffset / (1 - sharePrice);
   const maxSpendUsd = Math.max(25, params.freeCashUsd * MAX_INSURANCE_FRACTION_OF_FREE_CASH);
   const cappedShares = Math.min(rawShares, maxSpendUsd / sharePrice);
-  const shares = Math.max(10, Math.floor(cappedShares));
+  const shares = matched ? Math.max(10, Math.floor(cappedShares)) : 0;
   const upfrontCostUsd = shares * sharePrice;
   const maxPayoutUsd = shares;
   const efficiencyRatio = upfrontCostUsd > 0 ? maxPayoutUsd / upfrontCostUsd : 0;
 
+  const direction = isLongExposed ? "downside" : "upside";
   const question = matched
     ? `${matched.eventTitle} (${matched.marketTitle})`
-    : `${params.asset} ${isLongExposed ? "downside" : "upside"} event (simulated)`;
+    : `No live ${params.asset} ${direction} contract`;
 
   const costPct = params.netWorthUsd > 0 ? (upfrontCostUsd / params.netWorthUsd) * 100 : 0;
   const payoutTerms =
@@ -218,8 +228,12 @@ function buildEventInsurancePlan(params: {
     targetAsset: params.asset,
     severity: "warning",
     venue: "jupiter-prediction",
-    title: `Event Insurance: ${params.asset} ${isLongExposed ? "Downside" : "Upside"} Put`,
-    plainSummary: `Pay $${upfrontCostUsd.toFixed(0)} USDC (${costPct.toFixed(1)}% of Net Worth) for ${shares} YES shares on "${question}". ${payoutTerms}; max loss is $${upfrontCostUsd.toFixed(0)}. Cushions drawdown without preventing perp liquidation.`,
+    title: matched
+      ? `Event Insurance: ${params.asset} ${isLongExposed ? "Downside" : "Upside"} Put`
+      : `Event Insurance: no live ${params.asset} contract`,
+    plainSummary: matched
+      ? `Pay $${upfrontCostUsd.toFixed(0)} USDC (${costPct.toFixed(1)}% of Net Worth) for ${shares} YES shares on "${question}". ${payoutTerms}; max loss is $${upfrontCostUsd.toFixed(0)}. Cushions drawdown without preventing perp liquidation.`
+      : `No live Jupiter Prediction contract on ${params.asset} ${direction} closes ${MIN_INSURANCE_HOURS_TO_EXPIRY / 24}+ days out right now, so there is nothing to buy and no payout is modelled.`,
     upfrontCostUsd,
     collateralRequiredUsd: 0,
     projectedProtectionUsd: maxPayoutUsd - upfrontCostUsd,
@@ -327,10 +341,46 @@ export function evaluatePlaybook(
         netDeltaUsd: dominantAsset.netDeltaUsd,
         hedgeFraction: excessRatio,
       });
+      const order = plan.linearOrder!;
+      const hedgePerp = analyzePerpPosition(
+        {
+          id: plan.id,
+          walletAddress: "",
+          venue: "phoenix",
+          market: order.market,
+          asset: dominantAsset.asset,
+          side: order.side,
+          sizeUsd: order.sizeUsd,
+          collateralUsd: order.collateralRequiredUsd,
+          entryPrice: 1,
+          markPrice: 1,
+          liquidationPrice: 0,
+          unrealizedPnlUsd: 0,
+          accruedFeeUsd: 0,
+          openCloseFeeEstUsd: 0,
+          hourlyCarryRate: 0,
+          maintenanceMarginUsd: 0,
+        },
+        []
+      );
+      const varAfterPct = snapshot
+        ? computePortfolioVaR(
+            snapshot,
+            [...analytics.perps, hedgePerp],
+            analytics.predictions,
+            analytics.trueNetWorthUsd
+          ).var95PctNw
+        : undefined;
+      const hedgeEffect =
+        varAfterPct === undefined
+          ? `cuts the ${dominantAsset.asset} price risk in it`
+          : varAfterPct < rules.varCapGuard.threshold
+            ? `brings daily VaR back under target (${varAfterPct.toFixed(1)}% NW)`
+            : `only brings daily VaR to ${varAfterPct.toFixed(1)}% NW, still above the ${rules.varCapGuard.threshold}% cap`;
       plans.push({
         ...plan,
         title: `24h VaR (${analytics.varMetrics.var95PctNw.toFixed(1)}% NW) exceeds ${rules.varCapGuard.threshold}% cap`,
-        plainSummary: `1-in-20 day downside is -$${Math.round(analytics.varMetrics.var95Usd24h).toLocaleString("en-US")} (CVaR -$${Math.round(analytics.varMetrics.cvar95Usd24h).toLocaleString("en-US")}). Hedging ${Math.round(excessRatio * 100)}% of ${dominantAsset.asset} on Phoenix Perps brings daily VaR back under target.`,
+        plainSummary: `1-in-20 day downside is -$${Math.round(analytics.varMetrics.var95Usd24h).toLocaleString("en-US")} (CVaR -$${Math.round(analytics.varMetrics.cvar95Usd24h).toLocaleString("en-US")}). Hedging ${Math.round(excessRatio * 100)}% of ${dominantAsset.asset} on Phoenix Perps ${hedgeEffect}.`,
       });
     }
   }
@@ -378,6 +428,7 @@ export function evaluatePlaybook(
         freeCashUsd: analytics.freeCashUsd,
         netWorthUsd: analytics.trueNetWorthUsd,
         catalog,
+        nowMs: analytics.asOfMs,
       });
       if (insPlan) plans.push(insPlan);
     }
@@ -424,6 +475,7 @@ export function evaluatePlaybook(
       const opposingPrice = Math.max(0.05, Math.min(0.95, 1 - pr.markPrice));
       const hedgeShares = Math.max(10, Math.round(pr.shares * 0.35));
       const costUsd = hedgeShares * opposingPrice;
+      const onJupiter = pr.venue === "jupiter-prediction";
 
       plans.push({
         id: `res-soon-${pr.id}`,
@@ -433,20 +485,22 @@ export function evaluatePlaybook(
         severity: "info",
         venue: pr.venue,
         title: `Resolves in ${Math.max(1, Math.ceil(pr.daysUntilResolution))}d: hedge or trim`,
-        plainSummary: `"${pr.question}" resolves soon ($${pr.markValueUsd.toFixed(0)} at stake). Buy ${hedgeShares} ${opposingOutcome} shares at $${opposingPrice.toFixed(2)} ($${costUsd.toFixed(0)}) or trim before resolution volatility.`,
+        plainSummary: `"${pr.question}" resolves soon ($${pr.markValueUsd.toFixed(0)} at stake). Buy ${hedgeShares} ${opposingOutcome} shares at $${opposingPrice.toFixed(2)} ($${costUsd.toFixed(0)}) or trim before resolution volatility.${onJupiter ? "" : OFF_JUPITER_NOTE}`,
         upfrontCostUsd: costUsd,
         collateralRequiredUsd: 0,
         projectedProtectionUsd: hedgeShares - costUsd,
         preventsLiquidation: false,
         insuranceEfficiencyRatio: costUsd > 0 ? hedgeShares / costUsd : 0,
-        matchedMarket: {
-          marketId: pr.marketId,
-          question: pr.question,
-          outcome: opposingOutcome,
-          pricePerShare: opposingPrice,
-          shares: hedgeShares,
-          maxPayoutUsd: hedgeShares,
-        },
+        matchedMarket: onJupiter
+          ? {
+              marketId: pr.marketId,
+              question: pr.question,
+              outcome: opposingOutcome,
+              pricePerShare: opposingPrice,
+              shares: hedgeShares,
+              maxPayoutUsd: hedgeShares,
+            }
+          : undefined,
         stressOverlay: {
           kind: "event_insurance",
           targetPredictionId: pr.id,
@@ -537,6 +591,7 @@ export function getPositionContextualRemedies(
       freeCashUsd: analytics.freeCashUsd,
       netWorthUsd: analytics.trueNetWorthUsd,
       catalog,
+      nowMs: analytics.asOfMs,
     });
     if (ins) {
       remedies.push({ ...ins, id: `ctx-ins-${p.id}`, targetPositionId: p.id });
@@ -572,6 +627,7 @@ export function getPositionContextualRemedies(
   const opposingPrice = Math.max(0.05, Math.min(0.95, 1 - pr.markPrice));
   const hedgeShares = Math.max(1, Math.round(pr.shares * 0.4));
   const costUsd = hedgeShares * opposingPrice;
+  const onJupiter = pr.venue === "jupiter-prediction";
 
   remedies.push({
     id: `ctx-pred-hedge-${pr.id}`,
@@ -581,20 +637,22 @@ export function getPositionContextualRemedies(
     severity: "warning",
     venue: pr.venue,
     title: `Buy ${hedgeShares} ${opposingOutcome} shares ($${costUsd.toFixed(0)})`,
-    plainSummary: `Counter-hedge at $${opposingPrice.toFixed(2)}/share. Pays $${hedgeShares} if outcome resolves ${opposingOutcome}.`,
+    plainSummary: `Counter-hedge at $${opposingPrice.toFixed(2)}/share. Pays $${hedgeShares} if outcome resolves ${opposingOutcome}.${onJupiter ? "" : OFF_JUPITER_NOTE}`,
     upfrontCostUsd: costUsd,
     collateralRequiredUsd: 0,
     projectedProtectionUsd: hedgeShares - costUsd,
     preventsLiquidation: false,
     insuranceEfficiencyRatio: costUsd > 0 ? hedgeShares / costUsd : 0,
-    matchedMarket: {
-      marketId: pr.marketId,
-      question: pr.question,
-      outcome: opposingOutcome,
-      pricePerShare: opposingPrice,
-      shares: hedgeShares,
-      maxPayoutUsd: hedgeShares,
-    },
+    matchedMarket: onJupiter
+      ? {
+          marketId: pr.marketId,
+          question: pr.question,
+          outcome: opposingOutcome,
+          pricePerShare: opposingPrice,
+          shares: hedgeShares,
+          maxPayoutUsd: hedgeShares,
+        }
+      : undefined,
     stressOverlay: {
       kind: "event_insurance",
       targetPredictionId: pr.id,

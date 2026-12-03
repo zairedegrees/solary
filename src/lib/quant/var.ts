@@ -1,7 +1,7 @@
 import type { AnalyzedPerpPosition, AnalyzedPredictionPosition } from "@/lib/quant/metrics";
 import type { PortfolioSnapshot, PortfolioVaRMetrics } from "@/types/portfolio";
 
-const SCENARIO_COUNT = 512;
+const SCENARIO_COUNT = 2048;
 const CRYPTO_MARKET_CORR = 0.78; // Common crypto beta across BTC/SOL/ETH/alts
 const MARKET_FACTOR_WEIGHT = Math.sqrt(CRYPTO_MARKET_CORR);
 const IDIO_FACTOR_WEIGHT = Math.sqrt(1 - CRYPTO_MARKET_CORR);
@@ -19,8 +19,6 @@ const DAILY_VOLATILITY_BY_ASSET: Record<string, number> = {
   WIF: 0.085,
 };
 const DEFAULT_ALT_DAILY_VOL = 0.062;
-
-const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71];
 
 function normalizeAsset(symbol: string): string {
   const upper = symbol.toUpperCase();
@@ -48,6 +46,23 @@ function halton(index: number, base: number): number {
     f /= base;
   }
   return Math.min(1 - 1e-9, Math.max(1e-9, result));
+}
+
+/** Uniform (0, 1) stream seeded by a stable id, so a draw never depends on position order. */
+function seededUniforms(key: string): () => number {
+  let state = 2166136261;
+  for (let i = 0; i < key.length; i += 1) state = Math.imul(state ^ key.charCodeAt(i), 16777619);
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return (((t ^ (t >>> 14)) >>> 0) + 0.5) / 4294967296;
+  };
+}
+
+/** Binary price move per 100% move of its correlated asset (logistic slope, 1 at p = 0.5). */
+export function predictionSensitivity(markPrice: number): number {
+  return 4 * markPrice * (1 - markPrice);
 }
 
 /**
@@ -84,8 +99,8 @@ function summarizeTailRisk(pnls: number[], capUsd: number): { var95: number; cva
  * Computes institutional-grade 24h 95% Value at Risk (VaR) and Conditional VaR (CVaR)
  * across Spot, Leveraged Perps (with exact liquidation loss floors), and open Prediction Markets.
  *
- * Uses a deterministic 512-scenario quasi-Monte Carlo simulation (Halton + correlated crypto
- * factor model) so cross-asset hedges (e.g. BTC Short vs SOL Long) genuinely reduce VaR while
+ * Uses a deterministic 2048-scenario simulation (Halton market factor + seeded per-asset draws)
+ * so cross-asset hedges (e.g. BTC Short vs SOL Long) genuinely reduce VaR while
  * liquidation non-linearities and binary prediction tails are modeled honestly.
  *
  * @param snapshot - Normalized portfolio snapshot.
@@ -100,7 +115,7 @@ export function computePortfolioVaR(
   predictions: AnalyzedPredictionPosition[],
   trueNetWorthUsd: number
 ): PortfolioVaRMetrics {
-  // POURQUOI: Simulation quasi-Monte Carlo déterministe (512 scénarios Halton) plutôt
+  // POURQUOI: Simulation Monte Carlo déterministe (2048 scénarios) plutôt
   // qu'une simple VaR linéaire Δ·σ afin de modéliser réellement la troncature de liquidation
   // des Perps, la réduction de risque des hedges corrélés (Short BTC vs Long SOL) et le risque binaire.
   const openPredictions = predictions.filter((p) => p.status === "open" && p.markValueUsd > 0);
@@ -133,6 +148,8 @@ export function computePortfolioVaR(
     }
   }
   const assets = [...assetSet];
+  const idioDraws = new Map(assets.map((a) => [a, seededUniforms(`asset:${a}`)]));
+  const oddsDraws = openPredictions.map((pr) => seededUniforms(`prediction:${pr.id}`));
 
   const totalPnls: number[] = new Array(SCENARIO_COUNT);
   const cryptoPnls: number[] = new Array(SCENARIO_COUNT);
@@ -141,15 +158,12 @@ export function computePortfolioVaR(
   for (let sIdx = 0; sIdx < SCENARIO_COUNT; sIdx += 1) {
     const n = sIdx + 1;
     // Common crypto market factor Z_m ~ N(0, 1)
-    const zMarket = boxMuller(halton(n, PRIMES[0]!), halton(n, PRIMES[1]!));
+    const zMarket = boxMuller(halton(n, 2), halton(n, 3));
 
     // Per-asset 24h arithmetic returns (bounded above -95% so prices stay positive)
     const assetReturns = new Map<string, number>();
-    for (let aIdx = 0; aIdx < assets.length; aIdx += 1) {
-      const asset = assets[aIdx]!;
-      const p1 = PRIMES[(2 + aIdx * 2) % PRIMES.length]!;
-      const p2 = PRIMES[(3 + aIdx * 2) % PRIMES.length]!;
-      const zIdio = boxMuller(halton(n + aIdx * 17, p1), halton(n + aIdx * 31, p2));
+    for (const [asset, draw] of idioDraws) {
+      const zIdio = boxMuller(draw(), draw());
       const zAsset = MARKET_FACTOR_WEIGHT * zMarket + IDIO_FACTOR_WEIGHT * zIdio;
       const sigma = getDailyVolatility(asset);
       // Log-normal 1-day return: exp(-0.5*sigma^2 + sigma*Z) - 1
@@ -189,14 +203,14 @@ export function computePortfolioVaR(
       const pr = openPredictions[pIdx]!;
       if (pr.correlatedAsset && pr.correlationBeta) {
         const ret = assetReturns.get(normalizeAsset(pr.correlatedAsset)) ?? 0;
-        const sensitivity = 2.2;
+        const sensitivity = predictionSensitivity(pr.markPrice);
         const shockedProb = Math.max(
           0,
           Math.min(1, pr.markPrice + pr.correlationBeta * ret * sensitivity)
         );
         predPnl += pr.shares * shockedProb - pr.markValueUsd;
       } else {
-        const uDraw = halton(n + (pIdx + 1) * 53, PRIMES[(10 + pIdx) % PRIMES.length]!);
+        const uDraw = oddsDraws[pIdx]!();
         const days = pr.daysUntilResolution;
         if (days !== null && days <= 2) {
           // Near-term binary event can resolve to $0 or $1 within 24–48h
@@ -204,7 +218,7 @@ export function computePortfolioVaR(
           predPnl += (wins ? pr.shares : 0) - pr.markValueUsd;
         } else {
           // Longer-dated binary contract: 24h implied-probability mark-to-market volatility
-          const u2 = halton(n + (pIdx + 1) * 79, PRIMES[(13 + pIdx) % PRIMES.length]!);
+          const u2 = oddsDraws[pIdx]!();
           const zOdds = boxMuller(uDraw, u2);
           const oddsVol = Math.min(0.22, Math.sqrt(pr.markPrice * (1 - pr.markPrice)) * 0.45);
           const shockedProb = Math.max(0, Math.min(1, pr.markPrice + zOdds * oddsVol));
