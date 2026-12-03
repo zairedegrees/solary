@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  ArrowUpRight,
-  Flame,
-  Newspaper,
-  Radio,
-  RefreshCw,
-  Sparkles,
-  TrendingUp,
-} from "lucide-react";
+import { ArrowUpRight, Radio, RefreshCw } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { getCopy, type AppLocale } from "@/lib/i18n";
@@ -37,30 +29,15 @@ function formatRelativeTime(iso: string, copy: ReturnType<typeof getCopy>["intel
   return copy.daysAgo(Math.floor(diffHr / 24));
 }
 
-function CategoryIcon({ category }: { category: IntelCategory }) {
-  if (category === "funding") {
-    return <TrendingUp className="h-3.5 w-3.5 text-[var(--solary-amber)]" />;
-  }
-  if (category === "prediction") {
-    return <Flame className="h-3.5 w-3.5 text-[var(--solary-green)]" />;
-  }
-  return <Newspaper className="h-3.5 w-3.5 text-[var(--solary-ink-2)]" />;
-}
-
-function impactBadgeClasses(impact: IntelItem["impact"]): string {
-  if (impact === "bullish") {
-    return "bg-[var(--solary-green-soft)] text-[var(--solary-green)]";
-  }
-  if (impact === "bearish" || impact === "alert") {
-    return "bg-[var(--solary-red-soft)] text-[var(--solary-red)]";
-  }
-  return "bg-[var(--solary-soft)] text-[var(--solary-ink-2)]";
+function impactTone(impact: IntelItem["impact"]): string {
+  if (impact === "bullish") return "text-[var(--solary-green)] border-[var(--solary-green)]/40";
+  if (impact === "bearish" || impact === "alert")
+    return "text-[var(--solary-red)] border-[var(--solary-red)]/40";
+  return "text-[var(--solary-ink-2)] border-[var(--solary-border)]";
 }
 
 /**
- * Full Live Market Intel tab: combines live Phoenix vs Jupiter Perps carry spreads,
- * Jupiter Prediction crypto catalysts, and public Solana/Crypto RSS headlines filtered
- * against the active portfolio's held assets.
+ * Swiss Instrument Live Market Intel Tape — borderless 1px newsroom grid.
  */
 export function IntelFeedView({
   feed,
@@ -105,15 +82,18 @@ export function IntelFeedView({
   ];
 
   return (
-    <div className="space-y-5">
-      {/* Header & Active Holdings Strip */}
-      <section className="solary-hero-card rounded-[28px] p-5">
+    <div className="divide-y divide-[var(--solary-border)] bg-[var(--solary-surface)]">
+      {/* Header Band */}
+      <section className="bg-[var(--solary-surface-elevated)] px-5 py-6 sm:px-7">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
+          <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="solary-live-dot h-2 w-2 rounded-full bg-[var(--solary-amber-vivid)]" />
-              <Radio className="h-4 w-4 text-[var(--solary-amber-vivid)]" />
-              <h1 className="text-lg font-extrabold tracking-tight">{copy.intel.heading}</h1>
+              <span className="font-mono-num text-[10px] font-bold text-[var(--solary-accent)]">
+                03
+              </span>
+              <span className="solary-live-dot h-2 w-2 rounded-full bg-[var(--solary-accent)]" />
+              <Radio className="h-3.5 w-3.5 text-[var(--solary-accent)]" />
+              <h1 className="text-xl font-bold tracking-tight">{copy.intel.heading}</h1>
             </div>
             <p className="max-w-2xl text-xs leading-relaxed text-[var(--solary-ink-2)]">
               {copy.intel.subtitle}
@@ -124,15 +104,15 @@ export function IntelFeedView({
             type="button"
             onClick={onRefresh}
             disabled={isFetching}
-            className="solary-press inline-flex items-center gap-1.5 rounded-full border border-[var(--solary-border)] bg-[var(--solary-ground)] px-3 py-1.5 text-xs font-semibold text-[var(--solary-ink)] hover:bg-[var(--solary-soft)] disabled:opacity-50"
+            className="solary-press font-mono-num inline-flex items-center gap-1.5 border border-[var(--solary-border)] bg-[var(--solary-ground)] px-3 py-1.5 text-[10px] font-bold tracking-[0.1em] uppercase hover:bg-[var(--solary-soft)] disabled:opacity-40"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3 w-3 ${isFetching ? "animate-spin" : ""}`} />
             <span>{locale === "fr" ? "Actualiser" : "Refresh"}</span>
           </button>
         </div>
 
-        {/* Filter Chips */}
-        <div className="mt-4 flex flex-wrap items-center gap-1.5">
+        {/* Architectural Filter Strip */}
+        <div className="mt-5 flex flex-wrap items-center gap-4 border-t border-[var(--solary-divider)] pt-3">
           {filterTabs.map((tab) => {
             const active = filter === tab.id;
             return (
@@ -140,90 +120,90 @@ export function IntelFeedView({
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`font-mono-num relative inline-flex items-center gap-1.5 py-1 text-[11px] font-bold tracking-[0.08em] uppercase transition-colors ${
                   active
-                    ? "bg-[var(--solary-ink)] text-[var(--solary-on-ink)]"
-                    : "bg-[var(--solary-soft)] text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
+                    ? "text-[var(--solary-ink)]"
+                    : "text-[var(--solary-ink-3)] hover:text-[var(--solary-ink)]"
                 }`}
               >
                 <span>{tab.label}</span>
-                <span className="opacity-75 tabular-nums">{tab.count}</span>
+                <span className="text-[10px] opacity-70">[{tab.count}]</span>
+                {active && (
+                  <span className="absolute inset-x-0 -bottom-1 h-[2px] bg-[var(--solary-accent)]" />
+                )}
               </button>
             );
           })}
         </div>
 
-        {/* Tracked Assets + Sources footer */}
-        <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--solary-divider)] pt-3 text-[11px] text-[var(--solary-ink-3)]">
+        <div className="font-mono-num mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] tracking-[0.06em] text-[var(--solary-ink-3)] uppercase">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span>{copy.intel.filterHoldings}:</span>
-            {heldAssets.length > 0 ? (
-              heldAssets.slice(0, 6).map((asset) => (
+            <span>TRACKING:</span>
+            {(heldAssets.length > 0 ? heldAssets.slice(0, 6) : ["SOL", "BTC", "MACRO"]).map(
+              (asset) => (
                 <span
                   key={asset}
-                  className="rounded-md bg-[var(--solary-soft)] px-1.5 py-0.5 font-semibold text-[var(--solary-ink-2)]"
+                  className="border border-[var(--solary-border)] bg-[var(--solary-ground)] px-1.5 py-0.2 font-bold text-[var(--solary-ink-2)]"
                 >
                   {asset}
                 </span>
-              ))
-            ) : (
-              <span>SOL, BTC, MACRO</span>
+              )
             )}
           </div>
           {feed && feed.sourcesActive.length > 0 && (
-            <span className="truncate">
-              {copy.intel.sourcesActive}: {feed.sourcesActive.join(" · ")}
-            </span>
+            <span>FEEDS: {feed.sourcesActive.join(" · ")}</span>
           )}
         </div>
       </section>
 
       {error && (
-        <div className="rounded-2xl border border-[var(--solary-red)]/25 bg-[var(--solary-red-soft)] px-4 py-3 text-xs font-medium text-[var(--solary-red)]">
+        <div className="border-l-4 border-[var(--solary-red)] bg-[var(--solary-red-soft)] px-5 py-3 text-xs font-semibold text-[var(--solary-red)]">
           {error}
         </div>
       )}
 
       {isLoading ? (
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 lg:grid-cols-2">
           {[0, 1, 2, 3].map((idx) => (
             <div
               key={idx}
-              className="h-28 animate-pulse rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)]"
+              className="h-32 animate-pulse border-r border-b border-[var(--solary-divider)] bg-[var(--solary-soft)]/40"
             />
           ))}
         </div>
       ) : visibleItems.length === 0 ? (
-        <div className="rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)] px-6 py-10 text-center text-xs text-[var(--solary-ink-2)]">
+        <div className="px-6 py-12 text-center text-xs text-[var(--solary-ink-2)]">
           {filter === "holdings" ? copy.intel.emptyHoldings : copy.intel.emptyCategory}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 lg:grid-cols-2">
           {visibleItems.map((item) => (
             <article
               key={item.id}
-              className="solary-card flex flex-col justify-between rounded-3xl p-4 transition-colors hover:border-[var(--solary-ink-3)]/45"
+              className="flex flex-col justify-between border-b border-[var(--solary-divider)] p-5 transition-colors hover:bg-[var(--solary-ground)]/60 lg:odd:border-r lg:odd:border-[var(--solary-border)]"
             >
               <div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[var(--solary-ink-2)]">
-                    <CategoryIcon category={item.category} />
-                    <span>{item.source}</span>
-                    <span className="text-[var(--solary-ink-3)]">·</span>
-                    <span className="font-normal text-[var(--solary-ink-3)]">
-                      {formatRelativeTime(item.publishedAtIso, copy.intel)}
+                <div className="font-mono-num flex flex-wrap items-center justify-between gap-2 text-[10px] tracking-[0.06em] uppercase">
+                  <div className="flex items-center gap-2 text-[var(--solary-ink-3)]">
+                    <span className="border border-[var(--solary-border)] bg-[var(--solary-ground)] px-1.5 py-0.2 font-bold text-[var(--solary-ink-2)]">
+                      {item.category === "funding"
+                        ? "CARRY"
+                        : item.category === "prediction"
+                          ? "ODDS"
+                          : "NEWS"}
                     </span>
+                    <span className="font-semibold text-[var(--solary-ink-2)]">{item.source}</span>
+                    <span>· {formatRelativeTime(item.publishedAtIso, copy.intel)}</span>
                   </div>
 
                   {item.matchesPortfolio && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--solary-amber-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--solary-amber)]">
-                      <Sparkles className="h-2.5 w-2.5" />
-                      {copy.intel.matchingBadge}
+                    <span className="font-bold text-[var(--solary-accent)]">
+                      ● {copy.intel.matchingBadge}
                     </span>
                   )}
                 </div>
 
-                <h2 className="mt-2 text-sm font-semibold leading-snug text-[var(--solary-ink)]">
+                <h2 className="mt-2.5 text-sm font-bold leading-snug text-[var(--solary-ink)]">
                   {item.title}
                 </h2>
                 <p className="mt-1.5 text-xs leading-relaxed text-[var(--solary-ink-2)]">
@@ -231,11 +211,11 @@ export function IntelFeedView({
                 </p>
               </div>
 
-              <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--solary-divider)] pt-3">
-                <div className="flex flex-wrap items-center gap-1.5">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--solary-divider)] pt-3">
+                <div className="font-mono-num flex flex-wrap items-center gap-1.5">
                   {item.metricBadge && (
                     <span
-                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold tabular-nums ${impactBadgeClasses(item.impact)}`}
+                      className={`border px-2 py-0.5 text-[10px] font-bold uppercase ${impactTone(item.impact)}`}
                     >
                       {item.metricBadge}
                     </span>
@@ -243,7 +223,7 @@ export function IntelFeedView({
                   {item.assets.slice(0, 3).map((asset) => (
                     <span
                       key={asset}
-                      className="rounded-md bg-[var(--solary-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--solary-ink-2)]"
+                      className="bg-[var(--solary-soft)] px-1.5 py-0.5 text-[10px] font-bold text-[var(--solary-ink-2)]"
                     >
                       {asset}
                     </span>
@@ -255,7 +235,7 @@ export function IntelFeedView({
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--solary-ink)] hover:opacity-75"
+                    className="font-mono-num inline-flex items-center gap-1 text-[10px] font-bold tracking-[0.08em] text-[var(--solary-ink)] uppercase hover:text-[var(--solary-accent)]"
                   >
                     <span>{copy.intel.readSource}</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />

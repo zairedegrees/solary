@@ -34,6 +34,12 @@ describe("Solary UI Modules (Home, Simulate, Protect)", () => {
     expect(screen.getByText("BTC-PERP")).toBeTruthy();
     expect(screen.getByText("Fed cuts 25 bps at next FOMC")).toBeTruthy();
     expect(screen.getAllByText("USDC").length).toBeGreaterThanOrEqual(1);
+
+    // Verify The Solar Horizon proprietary risk instrument & Braun overlay toggle
+    expect(screen.getByText(/SOLAR HORIZON/i)).toBeTruthy();
+    const overlaySwitch = screen.getByRole("switch", { name: /OVERLAY HEDGE/i });
+    fireEvent.click(overlaySwitch);
+    expect(screen.getByRole("switch", { name: /PROTECTED ON/i })).toBeTruthy();
   });
 
   it("renders interactive YES/NO switches and Resolution Calendar in SimulateView", () => {

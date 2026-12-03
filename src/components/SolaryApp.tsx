@@ -128,13 +128,13 @@ export function SolaryApp() {
         }}
       >
         {error && (
-          <div className="mb-4 rounded-2xl border border-[var(--solary-red)]/25 bg-[var(--solary-red-soft)] px-4 py-3 text-xs font-medium text-[var(--solary-red)]">
+          <div className="border-b border-[var(--solary-red)]/30 border-l-4 border-l-[var(--solary-red)] bg-[var(--solary-red-soft)] px-5 py-3 text-xs font-semibold text-[var(--solary-red)]">
             {error}
           </div>
         )}
 
         {warnings.length > 0 && (
-          <div className="mb-4 rounded-2xl border border-[var(--solary-amber)]/25 bg-[var(--solary-amber-soft)] px-4 py-2.5 text-xs text-[var(--solary-amber)]">
+          <div className="border-b border-[var(--solary-accent)]/30 border-l-4 border-l-[var(--solary-accent)] bg-[var(--solary-accent-soft)] px-5 py-2.5 text-xs text-[var(--solary-accent)]">
             Partial live feed notice: {warnings[0]}
           </div>
         )}
@@ -155,13 +155,13 @@ export function SolaryApp() {
             onRefresh={() => void intelQuery.refetch()}
           />
         ) : isLoading || !analytics || !snapshot ? (
-          <div className="space-y-4">
-            <div className="h-56 animate-pulse rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)]" />
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="divide-y divide-[var(--solary-border)]">
+            <div className="h-72 animate-pulse bg-[var(--solary-surface)]" />
+            <div className="grid grid-cols-2 lg:grid-cols-4">
               {[0, 1, 2, 3].map((i) => (
                 <div
                   key={i}
-                  className="h-24 animate-pulse rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-surface)]"
+                  className="h-24 animate-pulse border-r border-[var(--solary-border)] bg-[var(--solary-surface)] last:border-r-0"
                 />
               ))}
             </div>

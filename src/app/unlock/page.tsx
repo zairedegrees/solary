@@ -8,27 +8,19 @@ import { sanitizeReturnPath } from "@/lib/accessGate";
 import { getCopy } from "@/lib/i18n";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
-function SolarySunMark() {
+function SolaryReticleMark() {
   return (
-    <svg
-      width="32"
-      height="32"
-      viewBox="0 0 28 28"
-      fill="none"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <circle cx="14" cy="14" r="6" fill="#D97706" />
-      <g stroke="#D97706" strokeWidth="2.1" strokeLinecap="round">
-        <line x1="14" y1="2.2" x2="14" y2="5.1" />
-        <line x1="14" y1="22.9" x2="14" y2="25.8" />
-        <line x1="2.2" y1="14" x2="5.1" y2="14" />
-        <line x1="22.9" y1="14" x2="25.8" y2="14" />
-        <line x1="5.65" y1="5.65" x2="7.7" y2="7.7" />
-        <line x1="20.3" y1="20.3" x2="22.35" y2="22.35" />
-        <line x1="22.35" y1="5.65" x2="20.3" y2="7.7" />
-        <line x1="7.7" y1="20.3" x2="5.65" y2="22.35" />
-      </g>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.5" fill="var(--solary-accent)" />
+      <circle
+        cx="12"
+        cy="12"
+        r="9.5"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeOpacity="0.45"
+      />
+      <path d="M12 0.5V4M12 20V23.5M0.5 12H4M20 12H23.5" stroke="currentColor" strokeWidth="1.4" />
     </svg>
   );
 }
@@ -85,87 +77,97 @@ function UnlockForm() {
 
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-[var(--solary-ground)] px-4 py-10 text-[var(--solary-ink)]">
-      <div className="mb-3 flex w-full max-w-md items-center justify-end gap-2">
-        <button
-          type="button"
-          onClick={toggleLocale}
-          aria-label={copy.nav.toggleLocaleAria}
-          className="rounded-full border border-[var(--solary-border)] bg-[var(--solary-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--solary-ink-2)] transition-colors hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)]"
-        >
-          {locale === "en" ? "FR" : "EN"}
-        </button>
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={copy.nav.toggleThemeAria}
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-[var(--solary-border)] bg-[var(--solary-surface)] text-[var(--solary-ink-2)] transition-colors hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)]"
-        >
-          {theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-        </button>
-      </div>
-
-      <div className="w-full max-w-md rounded-3xl border border-[var(--solary-border)] bg-[var(--solary-surface)] p-6 shadow-xs sm:p-8">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <SolarySunMark />
+      <div className="w-full max-w-md border border-[var(--solary-border)] bg-[var(--solary-surface)]">
+        {/* Top Instrument Strip */}
+        <div className="flex items-stretch justify-between border-b border-[var(--solary-border)]">
+          <div className="flex items-center gap-2.5 px-5 py-3.5">
+            <SolaryReticleMark />
             <div>
-              <span className="block text-base font-bold tracking-tight">Solary</span>
-              <span className="block text-[11px] font-medium text-[var(--solary-ink-3)]">
-                {copy.nav.tagline}
+              <span className="block text-sm font-bold tracking-[0.14em] uppercase">SOLARY</span>
+              <span className="font-mono-num block text-[10px] text-[var(--solary-ink-3)] uppercase">
+                MAINNET // FRA1
               </span>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--solary-amber-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--solary-amber)]">
-            <Lock className="h-3 w-3" />
-            {copy.unlock.privatePreview}
-          </span>
+
+          <div className="flex items-stretch">
+            <button
+              type="button"
+              onClick={toggleLocale}
+              aria-label={copy.nav.toggleLocaleAria}
+              className="solary-press font-mono-num border-l border-[var(--solary-border)] px-3 text-[11px] font-bold text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)]"
+            >
+              {locale.toUpperCase()}
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={copy.nav.toggleThemeAria}
+              className="solary-press flex w-10 items-center justify-center border-l border-[var(--solary-border)] text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)] hover:text-[var(--solary-ink)]"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-3.5 w-3.5 text-[var(--solary-accent)]" />
+              ) : (
+                <Moon className="h-3.5 w-3.5" />
+              )}
+            </button>
+          </div>
         </div>
 
-        <h1 className="mt-6 text-2xl font-bold tracking-tight">{copy.unlock.heading}</h1>
-        <p className="mt-1.5 text-sm leading-relaxed text-[var(--solary-ink-2)]">
-          {copy.unlock.subtitle}
-        </p>
-
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <label
-              htmlFor="solary-access-code"
-              className="block text-xs font-semibold text-[var(--solary-ink-2)]"
-            >
-              {copy.unlock.codeLabel}
-            </label>
-            <input
-              id="solary-access-code"
-              type="password"
-              autoComplete="current-password"
-              autoFocus
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder={copy.unlock.codePlaceholder}
-              className="mt-1.5 w-full rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)] px-4 py-3 text-sm font-medium tracking-wide text-[var(--solary-ink)] transition-colors outline-none placeholder:text-[var(--solary-ink-3)] focus:border-[var(--solary-ink)] focus:bg-[var(--solary-surface)]"
-            />
+        {/* Body */}
+        <div className="p-6 sm:p-7">
+          <div className="font-mono-num inline-flex items-center gap-1.5 border border-[var(--solary-accent)] bg-[var(--solary-accent-soft)] px-2.5 py-0.5 text-[10px] font-bold tracking-[0.1em] text-[var(--solary-accent)] uppercase">
+            <Lock className="h-3 w-3" />
+            <span>{copy.unlock.privatePreview}</span>
           </div>
 
-          {error && (
-            <div
-              role="alert"
-              className="rounded-2xl border border-[var(--solary-red)]/25 bg-[var(--solary-red-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--solary-red)]"
-            >
-              {error}
+          <h1 className="mt-4 text-2xl font-bold tracking-tight">{copy.unlock.heading}</h1>
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--solary-ink-2)]">
+            {copy.unlock.subtitle}
+          </p>
+
+          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <div>
+              <label
+                htmlFor="solary-access-code"
+                className="font-tech-label block text-[var(--solary-ink-2)]"
+              >
+                {copy.unlock.codeLabel}
+              </label>
+              <input
+                id="solary-access-code"
+                type="password"
+                autoComplete="current-password"
+                autoFocus
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                placeholder={copy.unlock.codePlaceholder}
+                className="font-mono-num mt-2 w-full border border-[var(--solary-border)] bg-[var(--solary-ground)] px-3.5 py-3 text-sm font-medium tracking-[0.08em] text-[var(--solary-ink)] outline-none placeholder:text-[var(--solary-ink-3)] focus:border-[var(--solary-accent)] focus:bg-[var(--solary-surface-elevated)]"
+              />
             </div>
-          )}
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--solary-ink)] px-4 py-3 text-sm font-semibold text-[var(--solary-on-ink)] transition-opacity hover:opacity-90 disabled:opacity-50"
-          >
-            <span>{isSubmitting ? copy.unlock.verifying : copy.unlock.submitBtn}</span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
-        </form>
+            {error && (
+              <div
+                role="alert"
+                className="border-l-4 border-[var(--solary-red)] bg-[var(--solary-red-soft)] px-3.5 py-2.5 text-xs font-semibold text-[var(--solary-red)]"
+              >
+                {error}
+              </div>
+            )}
 
-        <div className="mt-6 flex items-start gap-2.5 rounded-2xl border border-[var(--solary-divider)] bg-[var(--solary-ground)] p-3.5 text-xs leading-relaxed text-[var(--solary-ink-2)]">
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="solary-press font-mono-num flex w-full items-center justify-center gap-2 bg-[var(--solary-accent)] px-4 py-3.5 text-xs font-bold tracking-[0.12em] text-[var(--solary-on-accent)] uppercase hover:opacity-90 disabled:opacity-50"
+            >
+              <span>{isSubmitting ? copy.unlock.verifying : copy.unlock.submitBtn}</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          </form>
+        </div>
+
+        {/* Footer note */}
+        <div className="flex items-start gap-2.5 border-t border-[var(--solary-border)] bg-[var(--solary-ground)]/60 px-6 py-4 text-xs leading-relaxed text-[var(--solary-ink-2)]">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--solary-green)]" />
           <span>
             <strong className="font-semibold text-[var(--solary-ink)]">
@@ -180,14 +182,14 @@ function UnlockForm() {
 }
 
 /**
- * Invite-only preview unlock screen shown when `SOLARY_ACCESS_CODE` is enabled.
+ * Invite-only Swiss Instrument unlock screen shown when `SOLARY_ACCESS_CODE` is enabled.
  */
 export default function UnlockPage() {
   return (
     <Suspense
       fallback={
-        <main className="flex min-h-dvh items-center justify-center bg-[var(--solary-ground)] text-sm text-[var(--solary-ink-3)]">
-          Loading Solary...
+        <main className="font-mono-num flex min-h-dvh items-center justify-center bg-[var(--solary-ground)] text-xs uppercase tracking-[0.12em] text-[var(--solary-ink-3)]">
+          INITIALIZING SOLARY...
         </main>
       }
     >

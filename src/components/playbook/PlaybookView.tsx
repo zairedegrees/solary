@@ -46,19 +46,20 @@ const RULE_BOUNDS: ReadonlyArray<{
   { id: "deltaNeutralizer", min: 25, max: 100, step: 5 },
 ];
 
-function ToggleSwitch({
+/**
+ * Braun / Dieter Rams rectangular hardware rocker switch.
+ */
+function HardwareSwitch({
   checked,
-  tone = "ink",
+  accent = false,
   label,
   onToggle,
 }: {
   checked: boolean;
-  tone?: "ink" | "green";
+  accent?: boolean;
   label: string;
   onToggle: () => void;
 }) {
-  const activeBg = tone === "green" ? "bg-[var(--solary-green)]" : "bg-[var(--solary-ink)]";
-  const thumbBg = checked && tone === "ink" ? "bg-[var(--solary-on-ink)]" : "bg-white";
   return (
     <button
       type="button"
@@ -66,13 +67,18 @@ function ToggleSwitch({
       aria-checked={checked}
       aria-label={label}
       onClick={onToggle}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${
-        checked ? activeBg : "bg-[var(--solary-border)]"
+      className={`solary-press font-mono-num flex h-7 w-14 shrink-0 items-center justify-between border px-1.5 text-[9px] font-bold tracking-[0.06em] uppercase transition-colors ${
+        checked
+          ? accent
+            ? "border-[var(--solary-accent)] bg-[var(--solary-accent)] text-[var(--solary-on-accent)]"
+            : "border-[var(--solary-ink)] bg-[var(--solary-ink)] text-[var(--solary-on-ink)]"
+          : "border-[var(--solary-border)] bg-[var(--solary-ground)] text-[var(--solary-ink-3)]"
       }`}
     >
+      <span>{checked ? "ON" : "OFF"}</span>
       <span
-        className={`absolute top-[3px] left-[3px] h-[22px] w-[22px] rounded-full shadow-sm transition-transform ${thumbBg} ${
-          checked ? "translate-x-5" : "translate-x-0"
+        className={`h-3.5 w-2 ${
+          checked ? "bg-[var(--solary-on-ink)]" : "bg-[var(--solary-border)]"
         }`}
       />
     </button>
@@ -80,9 +86,8 @@ function ToggleSwitch({
 }
 
 /**
- * Modular Playbook view: lets any user switch between 3 Smart Presets in 1 tap,
- * toggle exactly which KPIs (including 24h 95% VaR) appear on Portfolio Home,
- * and calibrate their own non-custodial Hedge Rules & thresholds.
+ * Swiss Instrument Modular Playbook:
+ * Smart Presets strip + 2-column 1px matrix for 11 KPIs and 6 calibrated non-custodial guardrails.
  */
 export function PlaybookView({ recommendations, recommendedPreset }: PlaybookViewProps) {
   const config = useWorkspaceStore((s) => s.config);
@@ -96,26 +101,31 @@ export function PlaybookView({ recommendations, recommendedPreset }: PlaybookVie
   const copy = getCopy(locale);
 
   return (
-    <div className="space-y-6">
-      {/* Smart Presets */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
+    <div className="divide-y divide-[var(--solary-border)] bg-[var(--solary-surface)]">
+      {/* Header + 3 Smart Presets stitched into a 1px strip */}
+      <section className="bg-[var(--solary-surface-elevated)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-6 sm:px-7">
           <div>
-            <h1 className="text-lg font-bold tracking-tight">{copy.playbook.heading}</h1>
-            <p className="text-xs text-[var(--solary-ink-2)]">{copy.playbook.subtitle}</p>
+            <div className="flex items-center gap-2">
+              <span className="font-mono-num text-[10px] font-bold text-[var(--solary-accent)]">
+                04
+              </span>
+              <h1 className="text-xl font-bold tracking-tight">{copy.playbook.heading}</h1>
+            </div>
+            <p className="mt-1 text-xs text-[var(--solary-ink-2)]">{copy.playbook.subtitle}</p>
           </div>
           <button
             type="button"
             onClick={resetWorkspace}
-            className="flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--solary-ink-2)] hover:bg-[var(--solary-soft)]"
+            className="solary-press font-mono-num flex items-center gap-1.5 border border-[var(--solary-border)] bg-[var(--solary-ground)] px-3 py-1.5 text-[10px] font-bold tracking-[0.08em] text-[var(--solary-ink-2)] uppercase hover:text-[var(--solary-ink)]"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3 w-3" />
             <span>{copy.playbook.resetDefaults}</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-          {PRESET_IDS.map((presetId) => {
+        <div className="grid grid-cols-1 border-t border-[var(--solary-border)] sm:grid-cols-3">
+          {PRESET_IDS.map((presetId, idx) => {
             const active = config.activePreset === presetId;
             const isSuggested = recommendedPreset === presetId;
             const meta = copy.playbook.presetLabels[presetId];
@@ -124,19 +134,25 @@ export function PlaybookView({ recommendations, recommendedPreset }: PlaybookVie
                 key={presetId}
                 type="button"
                 onClick={() => applySmartPreset(presetId)}
-                className={`rounded-2xl border p-3.5 text-left transition-colors ${
+                className={`solary-press relative border-b border-[var(--solary-border)] p-4 text-left transition-colors sm:border-r sm:border-b-0 sm:last:border-r-0 ${
                   active
-                    ? "border-[var(--solary-ink)] bg-[var(--solary-ink)] text-[var(--solary-on-ink)]"
-                    : "border-[var(--solary-border)] bg-[var(--solary-surface)] text-[var(--solary-ink)] hover:bg-[var(--solary-soft)]"
+                    ? "bg-[var(--solary-ink)] text-[var(--solary-on-ink)]"
+                    : "bg-[var(--solary-surface)] text-[var(--solary-ink)] hover:bg-[var(--solary-ground)]"
                 }`}
               >
+                {active && (
+                  <span className="absolute inset-x-0 top-0 h-[3px] bg-[var(--solary-accent)]" />
+                )}
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-semibold">{meta.name}</span>
+                  <span className="text-sm font-bold">
+                    <span className="font-mono-num mr-1.5 text-[10px] opacity-60">P{idx + 1}</span>
+                    {meta.name}
+                  </span>
                   {isSuggested && (
                     <span
-                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                      className={`font-mono-num px-1.5 py-0.5 text-[9px] font-bold uppercase ${
                         active
-                          ? "bg-[var(--solary-on-ink)]/15 text-[var(--solary-on-ink)]"
+                          ? "bg-[var(--solary-accent)] text-[var(--solary-on-accent)]"
                           : "bg-[var(--solary-green-soft)] text-[var(--solary-green)]"
                       }`}
                     >
@@ -145,7 +161,9 @@ export function PlaybookView({ recommendations, recommendedPreset }: PlaybookVie
                   )}
                 </div>
                 <p
-                  className={`mt-1 text-xs ${active ? "opacity-80" : "text-[var(--solary-ink-3)]"}`}
+                  className={`mt-1.5 text-xs ${
+                    active ? "opacity-80" : "text-[var(--solary-ink-3)]"
+                  }`}
                 >
                   {meta.desc}
                 </p>
@@ -155,38 +173,45 @@ export function PlaybookView({ recommendations, recommendedPreset }: PlaybookVie
         </div>
       </section>
 
-      {/* Two-column layout on Desktop */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Modular KPIs (11 metrics incl. 24h 95% VaR) */}
-        <section className="solary-card rounded-3xl lg:col-span-6">
-          <div className="flex items-center justify-between border-b border-[var(--solary-divider)] px-5 py-4">
+      {/* Two-Column 1px Matrix: KPIs | Guardrails */}
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        {/* Left: Modular KPIs */}
+        <section className="lg:col-span-6 lg:border-r lg:border-[var(--solary-border)]">
+          <div className="flex items-center justify-between border-b border-[var(--solary-border)] px-5 py-3.5">
             <div>
-              <h2 className="text-sm font-semibold">{copy.playbook.kpisTitle}</h2>
-              <p className="text-xs text-[var(--solary-ink-3)]">{copy.playbook.kpisSubtitle}</p>
+              <h2 className="font-tech-label text-[var(--solary-ink)]">
+                {copy.playbook.kpisTitle}
+              </h2>
+              <p className="mt-0.5 text-[11px] text-[var(--solary-ink-3)]">
+                {copy.playbook.kpisSubtitle}
+              </p>
             </div>
-            <span className="text-xs font-semibold text-[var(--solary-ink-2)] tabular-nums">
-              {config.enabledKpis.length} / {KPI_IDS.length}
+            <span className="font-mono-num text-xs font-bold text-[var(--solary-ink-2)]">
+              [{config.enabledKpis.length}/{KPI_IDS.length}]
             </span>
           </div>
 
           <div className="divide-y divide-[var(--solary-divider)]">
-            {KPI_IDS.map((kpiId) => {
+            {KPI_IDS.map((kpiId, idx) => {
               const checked = config.enabledKpis.includes(kpiId);
               const meta = copy.kpi[kpiId];
               return (
                 <div key={kpiId} className="flex items-center justify-between gap-3 px-5 py-3.5">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-sm font-medium">
+                    <div className="flex items-center gap-2 text-sm font-semibold">
+                      <span className="font-mono-num text-[10px] text-[var(--solary-ink-3)]">
+                        K{String(idx + 1).padStart(2, "0")}
+                      </span>
                       <span>{meta.label}</span>
                       {kpiId === "var95" && (
-                        <span className="rounded bg-[var(--solary-amber-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--solary-amber)]">
-                          VaR
+                        <span className="font-mono-num bg-[var(--solary-accent-soft)] px-1.5 py-0.2 text-[9px] font-bold text-[var(--solary-accent)]">
+                          VAR
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-[var(--solary-ink-3)]">{meta.desc}</div>
+                    <div className="mt-0.5 text-xs text-[var(--solary-ink-3)]">{meta.desc}</div>
                   </div>
-                  <ToggleSwitch
+                  <HardwareSwitch
                     checked={checked}
                     label={meta.label}
                     onToggle={() => toggleKpi(kpiId)}
@@ -197,33 +222,42 @@ export function PlaybookView({ recommendations, recommendedPreset }: PlaybookVie
           </div>
         </section>
 
-        {/* Right: Modular Hedge Rules (6 guardrails incl. VaR Cap) */}
-        <section className="solary-card rounded-3xl lg:col-span-6">
-          <div className="flex items-center justify-between border-b border-[var(--solary-divider)] px-5 py-4">
+        {/* Right: Modular Hedge Guardrails */}
+        <section className="border-t border-[var(--solary-border)] lg:col-span-6 lg:border-t-0">
+          <div className="flex items-center justify-between border-b border-[var(--solary-border)] px-5 py-3.5">
             <div>
-              <h2 className="text-sm font-semibold">{copy.playbook.rulesTitle}</h2>
-              <p className="text-xs text-[var(--solary-ink-3)]">{copy.playbook.rulesSubtitle}</p>
+              <h2 className="font-tech-label text-[var(--solary-ink)]">
+                {copy.playbook.rulesTitle}
+              </h2>
+              <p className="mt-0.5 text-[11px] text-[var(--solary-ink-3)]">
+                {copy.playbook.rulesSubtitle}
+              </p>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--solary-green-soft)] px-2.5 py-1 text-[11px] font-semibold text-[var(--solary-green)]">
-              <ShieldCheck className="h-3.5 w-3.5" />
+            <span className="font-mono-num inline-flex shrink-0 items-center gap-1 border border-[var(--solary-green)]/40 bg-[var(--solary-green-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--solary-green)] uppercase">
+              <ShieldCheck className="h-3 w-3" />
               {copy.playbook.selectedCount(recommendations.length)}
             </span>
           </div>
 
           <div className="divide-y divide-[var(--solary-divider)]">
-            {RULE_BOUNDS.map((rule) => {
+            {RULE_BOUNDS.map((rule, idx) => {
               const current = config.hedgeRules[rule.id] ?? DEFAULT_HEDGE_RULES[rule.id];
               const meta = copy.playbook.ruleMeta[rule.id];
               return (
                 <div key={rule.id} className="space-y-3 px-5 py-4">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="text-sm font-medium">{meta.name}</div>
-                      <div className="text-xs text-[var(--solary-ink-3)]">{meta.desc}</div>
+                      <div className="flex items-center gap-2 text-sm font-semibold">
+                        <span className="font-mono-num text-[10px] text-[var(--solary-ink-3)]">
+                          R{String(idx + 1).padStart(2, "0")}
+                        </span>
+                        <span>{meta.name}</span>
+                      </div>
+                      <div className="mt-0.5 text-xs text-[var(--solary-ink-3)]">{meta.desc}</div>
                     </div>
-                    <ToggleSwitch
+                    <HardwareSwitch
                       checked={current.enabled}
-                      tone="green"
+                      accent
                       label={meta.name}
                       onToggle={() => toggleHedgeRule(rule.id)}
                     />
@@ -241,7 +275,7 @@ export function PlaybookView({ recommendations, recommendedPreset }: PlaybookVie
                         aria-label={`${meta.name} ${copy.playbook.thresholdLabel}`}
                         className="solary-slider flex-1"
                       />
-                      <span className="w-28 shrink-0 text-right text-xs font-semibold text-[var(--solary-ink)] tabular-nums">
+                      <span className="font-mono-num w-28 shrink-0 text-right text-xs font-bold text-[var(--solary-ink)]">
                         {current.threshold} {meta.unit}
                       </span>
                     </div>
