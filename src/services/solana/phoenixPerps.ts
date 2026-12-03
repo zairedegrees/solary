@@ -9,7 +9,7 @@ const PHOENIX_TAKER_FEE_BPS = 3.5; // Phoenix Perps standard taker fee (~3.5 bps
 const QUOTE_LOTS_TO_USD = 1_000_000;
 
 const phoenixRatesCache = new TtlCache<VenueCarryRate[]>(30_000);
-const phoenixMarksCache = new TtlCache<Record<string, number>>(20_000);
+const phoenixLotDecimalsCache = new TtlCache<Record<string, number>>(600_000);
 
 type PhoenixClient = ReturnType<typeof createPhoenixClient>;
 
@@ -75,36 +75,34 @@ export function parsePhoenixFundingRate(
 }
 
 /**
- * Fetches live Phoenix Perps hourly funding rates and latest mark prices for SOL, BTC, and ETH.
+ * Fetches live Phoenix Perps hourly funding rates for SOL, BTC, and ETH.
  *
  * @returns Normalized carry rates for LONG and SHORT sides on Phoenix Perps.
  */
 export async function fetchPhoenixCarryRates(): Promise<VenueCarryRate[]> {
   return phoenixRatesCache.getOrSet("phoenix-carry-rates", async () => {
     const client = getPhoenixClient();
-    const markMap: Record<string, number> = {};
 
     const results = await Promise.all(
       PHOENIX_TRACKED_ASSETS.map(async (symbol) => {
         const overview = (await client.api.funding().getFundingOverviewBySymbol(symbol)) as {
-          points?: Array<{ fundingRate?: string; markPrice?: string }>;
+          points?: Array<{ fundingRate?: string }>;
         };
         const points = overview.points ?? [];
         const latest = points[points.length - 1];
         const fundingBps = toNum(latest?.fundingRate, 0);
-        const mark = toNum(latest?.markPrice, 0);
-        if (mark > 0) {
-          markMap[symbol] = mark;
-        }
         return parsePhoenixFundingRate(symbol, fundingBps);
       })
     );
 
-    if (Object.keys(markMap).length > 0) {
-      await phoenixMarksCache.getOrSet("phoenix-marks", async () => markMap, 20_000);
-    }
-
     return results.flat();
+  });
+}
+
+function fetchPhoenixLotDecimals(): Promise<Record<string, number>> {
+  return phoenixLotDecimalsCache.getOrSet("phoenix-lot-decimals", async () => {
+    const markets = await getPhoenixClient().api.markets().getMarkets();
+    return Object.fromEntries(markets.map((m) => [m.symbol, m.baseLotsDecimals]));
   });
 }
 
@@ -121,47 +119,40 @@ export async function fetchPhoenixPositions(
   preloadedRates?: VenueCarryRate[]
 ): Promise<{ positions: PerpPosition[]; restingOrders: RestingOrder[] }> {
   const client = getPhoenixClient();
-  const [rates, snapshotResponse] = await Promise.all([
+  const [rates, snapshotResponse, lotDecimals] = await Promise.all([
     preloadedRates ? Promise.resolve(preloadedRates) : fetchPhoenixCarryRates(),
     client.api.traders().getTraderStateSnapshot(walletAddress),
+    fetchPhoenixLotDecimals(),
   ]);
-
-  const marks = await phoenixMarksCache
-    .getOrSet("phoenix-marks", async () => ({}) as Record<string, number>, 1_000)
-    .catch(() => ({}) as Record<string, number>);
 
   const subaccounts = snapshotResponse.snapshot?.subaccounts ?? [];
   const positions: PerpPosition[] = [];
   const restingOrders: RestingOrder[] = [];
 
   for (const sub of subaccounts) {
-    const subCollateral = toNum(sub.margin?.effectiveCollateral ?? sub.collateral, 0);
-    const totalPositions = sub.positions.length;
+    const subPositions: PerpPosition[] = [];
 
     for (const pos of sub.positions) {
-      const units = toNum(pos.basePositionUnits ?? pos.basePositionLots, 0);
-      if (units === 0) continue;
+      const lots = toNum(pos.basePositionLots, 0);
+      if (lots === 0) continue;
+      const decimals = lotDecimals[pos.symbol];
+      if (decimals === undefined)
+        throw new Error(`Phoenix market config missing for ${pos.symbol}`);
 
+      const units = lots / 10 ** decimals;
       const side: PositionSide = units > 0 ? "LONG" : "SHORT";
-      const absUnits = Math.abs(units);
       const entryPrice = toNum(pos.entryPriceUsd, 0);
       const marginInfo = sub.margin?.positions?.[pos.symbol];
       const positionValue = toNum(marginInfo?.positionValue, 0);
-      const markPrice =
-        marks[pos.symbol] ??
-        (positionValue > 0 && absUnits > 0 ? Math.abs(positionValue) / absUnits : entryPrice);
-      const sizeUsd = positionValue > 0 ? Math.abs(positionValue) : absUnits * markPrice;
-      const sign = side === "LONG" ? 1 : -1;
+      const markPrice = positionValue !== 0 ? Math.abs(positionValue / units) : entryPrice;
+      const sizeUsd = Math.abs(units) * markPrice;
       const unrealizedPnlUsd =
-        entryPrice > 0 ? sign * sizeUsd * ((markPrice - entryPrice) / entryPrice) : 0;
+        units * markPrice + toNum(pos.virtualQuotePositionLots, 0) / QUOTE_LOTS_TO_USD;
 
-      const accumulatedFundingUsd =
-        (toNum(pos.accumulatedFundingQuoteLots, 0) + toNum(pos.unsettledFundingQuoteLots, 0)) /
+      const fundingPaidUsd =
+        -(toNum(pos.accumulatedFundingQuoteLots, 0) + toNum(pos.unsettledFundingQuoteLots, 0)) /
         QUOTE_LOTS_TO_USD;
 
-      const collateralUsd =
-        toNum(marginInfo?.positionInitialMargin, 0) ||
-        (totalPositions > 0 ? subCollateral / totalPositions : subCollateral);
       const maintenanceMarginUsd = toNum(marginInfo?.maintenanceMargin, sizeUsd * 0.025);
       const liquidationPrice = toNum(marginInfo?.liquidationPrice, 0);
 
@@ -169,7 +160,7 @@ export async function fetchPhoenixPositions(
         (r) => r.venue === "phoenix" && r.asset === pos.symbol && r.side === side
       );
 
-      positions.push({
+      subPositions.push({
         id: `phx-${walletAddress.slice(0, 6)}-${sub.subaccountIndex}-${pos.symbol}`,
         walletAddress,
         venue: "phoenix",
@@ -177,17 +168,35 @@ export async function fetchPhoenixPositions(
         asset: pos.symbol,
         side,
         sizeUsd,
-        collateralUsd,
+        collateralUsd: 0,
         entryPrice,
         markPrice,
         liquidationPrice,
         unrealizedPnlUsd,
-        accruedFeeUsd: accumulatedFundingUsd,
+        accruedFeeUsd: fundingPaidUsd,
         openCloseFeeEstUsd: sizeUsd * (PHOENIX_TAKER_FEE_BPS / 10_000) * 2,
         hourlyCarryRate: rateEntry?.hourlyRate ?? 0,
         maintenanceMarginUsd,
       });
     }
+
+    // POURQUOI: Marge croisée — chaque perte est couverte, puis la portfolioValue restante est
+    // répartie au prorata du notionnel, pour que Σ(collatéral + PnL net) = portfolioValue.
+    const portfolioValue = toNum(
+      sub.margin?.portfolioValue,
+      toNum(sub.collateral, 0) / QUOTE_LOTS_TO_USD
+    );
+    const spareEquityUsd = subPositions.reduce(
+      (sum, p) => sum - Math.max(0, p.unrealizedPnlUsd - p.accruedFeeUsd),
+      portfolioValue
+    );
+    const totalSizeUsd = subPositions.reduce((sum, p) => sum + p.sizeUsd, 0);
+    for (const p of subPositions) {
+      p.collateralUsd =
+        Math.max(0, p.accruedFeeUsd - p.unrealizedPnlUsd) +
+        (totalSizeUsd > 0 ? (spareEquityUsd * p.sizeUsd) / totalSizeUsd : 0);
+    }
+    positions.push(...subPositions);
 
     for (const orderGroup of sub.orders) {
       const marginForOrders = toNum(
