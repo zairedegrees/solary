@@ -101,7 +101,7 @@ Install, typecheck, tests and build need no variable; reading mainnet needs the 
 
 ```bash
 pnpm typecheck
-pnpm test           # 216 Vitest tests in 24 files
+pnpm test           # 272 Vitest tests in 28 files
 pnpm format:check
 pnpm build          # pages / and /unlock, 8 API routes, the middleware
 ```
