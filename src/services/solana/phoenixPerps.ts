@@ -197,11 +197,43 @@ export async function fetchPhoenixPositions(
       sub.margin?.portfolioValue,
       toNum(sub.collateral, 0) / QUOTE_LOTS_TO_USD
     );
+
+    // Order margin and idle collateral are part of the same portfolioValue: each dollar once.
+    const subOrders: RestingOrder[] = [];
+    for (const orderGroup of sub.orders) {
+      const marginForOrders = toNum(
+        sub.margin?.positions?.[orderGroup.symbol]?.limitOrderMargin,
+        0
+      );
+      if (marginForOrders > 0.01) {
+        subOrders.push({
+          id: `phx-ord-${sub.subaccountIndex}-${orderGroup.symbol}`,
+          walletAddress,
+          venue: "phoenix",
+          label: `Phoenix ${orderGroup.symbol} limit orders (${orderGroup.orders.length})`,
+          lockedUsd: marginForOrders,
+        });
+      }
+    }
+    const positionsEquityUsd = portfolioValue - subOrders.reduce((sum, o) => sum + o.lockedUsd, 0);
+    if (subPositions.length === 0 && positionsEquityUsd > 0.01) {
+      subOrders.push({
+        id: `phx-idle-${sub.subaccountIndex}`,
+        walletAddress,
+        venue: "phoenix",
+        label: sub.positions.some((p) => toNum(p.basePositionLots, 0) !== 0)
+          ? "Phoenix account equity (positions unavailable)"
+          : "Phoenix collateral (idle)",
+        lockedUsd: positionsEquityUsd,
+      });
+    }
+    restingOrders.push(...subOrders);
+
     const gainsUsd = subPositions.reduce(
       (sum, p) => sum + Math.max(0, p.unrealizedPnlUsd - p.accruedFeeUsd),
       0
     );
-    const spareEquityUsd = portfolioValue - gainsUsd;
+    const spareEquityUsd = positionsEquityUsd - gainsUsd;
     const totalSizeUsd = subPositions.reduce((sum, p) => sum + p.sizeUsd, 0);
     for (const p of subPositions) {
       const weight =
@@ -213,22 +245,6 @@ export async function fetchPhoenixPositions(
       p.collateralUsd = Math.max(0, p.accruedFeeUsd - p.unrealizedPnlUsd) + spareEquityUsd * weight;
     }
     positions.push(...subPositions);
-
-    for (const orderGroup of sub.orders) {
-      const marginForOrders = toNum(
-        sub.margin?.positions?.[orderGroup.symbol]?.limitOrderMargin,
-        0
-      );
-      if (marginForOrders > 0.01) {
-        restingOrders.push({
-          id: `phx-ord-${sub.subaccountIndex}-${orderGroup.symbol}`,
-          walletAddress,
-          venue: "phoenix",
-          label: `Phoenix ${orderGroup.symbol} limit orders (${orderGroup.orders.length})`,
-          lockedUsd: marginForOrders,
-        });
-      }
-    }
   }
 
   if (skippedSymbols.length > 0) {

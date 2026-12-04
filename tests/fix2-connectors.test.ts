@@ -414,7 +414,11 @@ describe("D4 Phoenix reader robustness", () => {
     const { fetchPhoenixPositions } = await phoenixReader(() => 503);
     const result = await fetchPhoenixPositions(PERP_WALLET, []);
     expect(result.warnings.join(" ")).toMatch(/market/i);
-    expect(result.restingOrders).toEqual([]);
+    // Positions cannot be sized without lot decimals, but the account's equity is still known.
+    expect(result.positions).toEqual([]);
+    expect(result.restingOrders).toHaveLength(1);
+    expect(result.restingOrders[0]?.label).toBe("Phoenix account equity (positions unavailable)");
+    expect(result.restingOrders[0]?.lockedUsd).toBeCloseTo(1100, 2);
   });
 
   it("keeps summed equity at portfolioValue when winners' PnL exceeds it", async () => {
