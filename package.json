@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "Risk view and hedge builder for Solana perps and prediction markets: Jupiter, Phoenix, wallet-signed transactions.",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",

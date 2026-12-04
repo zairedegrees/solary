@@ -111,7 +111,7 @@ Install, typecheck, tests and build need no variable. `vercel.json` pins the fun
 
 ```bash
 pnpm typecheck
-pnpm test           # 275 Vitest tests in 28 files
+pnpm test           # 277 Vitest tests in 28 files
 pnpm format:check
 pnpm build          # pages / and /unlock, 8 API routes, the middleware
 ```
@@ -124,3 +124,7 @@ pnpm build          # pages / and /unlock, 8 API routes, the middleware
 - **World**: the documented positions API the World connector targets.
 - **Solflare** and **Phantom**: the wallets Solary asks to sign.
 - Open-source components: Next.js, React, `@solana/web3.js`, the Solana wallet adapter, `@ellipsis-labs/rise`, TanStack Query, Zustand, Zod, Recharts, Vaul, Motion, NumberFlow, Lucide, Tailwind CSS, Vitest, Testing Library. Fonts: DM Sans and JetBrains Mono (SIL OFL, self-hosted, licences in `src/app/fonts/`); Satoshi (ITF Free Font License) is served by the Fontshare API and is not redistributed in this repository.
+
+## License
+
+[MIT](LICENSE). The fonts keep their own licences, listed above.
