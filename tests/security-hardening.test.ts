@@ -183,7 +183,6 @@ describe("RSS hardening (security-7)", () => {
       const started = performance.now();
       parseRssXml(xml, "Hostile", 7);
       const elapsed = performance.now() - started;
-      console.log(`RSS_HOSTILE ${name} bytes=${xml.length} ${elapsed.toFixed(1)}ms`);
       expect(elapsed, name).toBeLessThan(300);
     }
   });

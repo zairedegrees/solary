@@ -2,7 +2,6 @@ import { z } from "zod";
 
 const serverEnvSchema = z.object({
   ORBITFLARE_RPC_URL: z.string().url("ORBITFLARE_RPC_URL must be a valid URL"),
-  ORBITFLARE_WS_URL: z.string().url().optional().or(z.literal("")),
   JUPITER_API_KEY: z.string().min(1, "JUPITER_API_KEY is required"),
   PHOENIX_API_URL: z.string().url().default("https://perp-api.phoenix.trade"),
   WORLD_API_KEY: z.string().optional(),
@@ -29,7 +28,6 @@ export function getServerEnv(env: Record<string, string | undefined> = process.e
   // a missing or malformed key without ever exposing secrets client-side.
   const parsed = serverEnvSchema.safeParse({
     ORBITFLARE_RPC_URL: env.ORBITFLARE_RPC_URL,
-    ORBITFLARE_WS_URL: env.ORBITFLARE_WS_URL,
     JUPITER_API_KEY: env.JUPITER_API_KEY,
     PHOENIX_API_URL: env.PHOENIX_API_URL || "https://perp-api.phoenix.trade",
     WORLD_API_KEY: env.WORLD_API_KEY?.trim() || undefined,

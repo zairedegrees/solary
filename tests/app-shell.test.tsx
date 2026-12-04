@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import type { Adapter } from "@solana/wallet-adapter-base";
@@ -20,7 +20,7 @@ const STORE_KEY = "solary-workspace-v1";
 const ADDRESS = "Hdf9eaWg7YwRGDY55yg6px3prWzChgMN9x72no9WiXf6";
 const ROOT = path.resolve(__dirname, "..");
 
-// Wallet Standard mock (same shape as tests/fix-wallet-connect.test.tsx) with a connect we resolve by hand.
+// Wallet Standard mock (same shape as tests/wallet-connect.test.tsx) with a connect we resolve by hand.
 const CHAINS = ["solana:mainnet", "solana:devnet", "solana:testnet"];
 const account = {
   address: ADDRESS,
@@ -357,8 +357,8 @@ describe("F3 accessibility", () => {
   });
 });
 
-describe("F4 fonts are self-hosted", () => {
-  it("loads no font from next/font/google and ships the OFL text beside the files", () => {
+describe("F4 fonts respect their licences", () => {
+  it("self-hosts the OFL fonts with their licence text and loads no Google font", () => {
     const layout = readFileSync(path.join(ROOT, "src/app/layout.tsx"), "utf8");
     expect(layout).not.toMatch(/next\/font\/google/);
     for (const file of [
@@ -370,6 +370,14 @@ describe("F4 fonts are self-hosted", () => {
       expect(existsSync(path.join(ROOT, "src/app/fonts", file))).toBe(true);
       expect(layout.includes(file) || file.startsWith("OFL")).toBe(true);
     }
+  });
+
+  it("never commits Satoshi, whose licence forbids redistribution: Fontshare serves it", () => {
+    const layout = readFileSync(path.join(ROOT, "src/app/layout.tsx"), "utf8");
+    expect(layout).toMatch(/api\.fontshare\.com\/v2\/css\?f\[\]=satoshi/);
+    expect(readdirSync(path.join(ROOT, "src/app/fonts")).filter((f) => /satoshi/i.test(f))).toEqual(
+      []
+    );
   });
 });
 

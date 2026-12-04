@@ -580,7 +580,7 @@ const EN_COPY: SolaryCopy = {
     presetLabels: {
       wealth: {
         name: "Wealth 360°",
-        desc: "Balanced Finary view: 24h VaR, carry bleed, liq guard & diversification",
+        desc: "Balanced wealth view: 24h VaR, carry bleed, liq guard & diversification",
       },
       perp: {
         name: "Perp Risk Desk",
@@ -1010,7 +1010,7 @@ const FR_COPY: SolaryCopy = {
     presetLabels: {
       wealth: {
         name: "Patrimoine 360°",
-        desc: "Vue équilibrée Finary : VaR 24h, carry, garde liq & diversification",
+        desc: "Vue équilibrée patrimoine : VaR 24h, carry, garde liq & diversification",
       },
       perp: {
         name: "Desk Risque Perps",
