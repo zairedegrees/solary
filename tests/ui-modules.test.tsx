@@ -72,7 +72,7 @@ describe("Solary UI Modules (Home, Simulate, Protect)", () => {
     render(
       <ProtectSheet
         plans={recs}
-        initialIndex={0}
+        initialIndex={recs.findIndex((r) => r.kind === "phoenix_delta_hedge")}
         snapshot={snapshot}
         analytics={analytics}
         isWatchOnly={true}

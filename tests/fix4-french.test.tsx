@@ -399,16 +399,11 @@ const SURFACES: Surface[] = [
       "Target",
       "25% buf.",
       "Execution route",
-      "Pre-flight simulation",
-      "Runs on OrbitFlare Mainnet before signing",
-      "SOL debited (fee + rent)",
-      "From simulation before signing",
+      "Guidance only: act on the venue that holds the position. Solary does not sign this.",
       "Net Worth (SOL -30% to +20%)",
       "--- Before",
       "— After",
       "At -20%:",
-      "Connect Solflare or Phantom to execute",
-      "Preview confirmation & Receipt Card (Demo mode)",
       { button: "Margin Top-Up" },
       { button: "Phoenix Switch" },
       { button: "Phoenix Delta" },
@@ -424,16 +419,11 @@ const SURFACES: Surface[] = [
       "Cible",
       "25% marge",
       "Route d'exécution",
-      "Simulation préalable",
-      "Exécutée sur OrbitFlare Mainnet avant signature",
-      "SOL débité (frais + loyer)",
-      "Issu de la simulation avant signature",
+      "Conseil uniquement : agissez sur la plateforme de la position. Solary ne signe pas cette action.",
       "Patrimoine (SOL de -30% à +20%)",
       "--- Avant",
       "— Après",
       "À -20% :",
-      "Connectez Solflare ou Phantom pour exécuter",
-      "Aperçu de la confirmation & du reçu (mode démo)",
       { button: "Ajout de marge" },
       { button: "Bascule Phoenix" },
       { button: "Delta Phoenix" },
@@ -447,7 +437,7 @@ const SURFACES: Surface[] = [
     name: "Protect sheet (signing, quote and on-chain receipt)",
     show: async () => {
       let finish: (v: { signature: string; mode: "mainnet" }) => void = () => undefined;
-      renderSheet("liq-topup-sample-jup-sol", false, {
+      renderSheet("var-cap-sol", false, {
         onExecutePlan: (_plan, onBuilt) => {
           onBuilt?.(built);
           return new Promise((resolve) => {
@@ -486,8 +476,26 @@ const SURFACES: Surface[] = [
   {
     name: "Protect sheet (Phoenix delta hedge)",
     show: () => renderSheet("var-cap-sol", true),
-    en: ["Cushions drawdown · Does not prevent perp liq", "Delta After"],
-    fr: ["Amortit la baisse · N'évite pas la liq perp", "Delta après"],
+    en: [
+      "Cushions drawdown · Does not prevent perp liq",
+      "Delta After",
+      "Pre-flight simulation",
+      "Runs on OrbitFlare Mainnet before signing",
+      "SOL debited (fee + rent)",
+      "From simulation before signing",
+      "Connect Solflare or Phantom to execute",
+      "Preview confirmation & Receipt Card (Demo mode)",
+    ],
+    fr: [
+      "Amortit la baisse · N'évite pas la liq perp",
+      "Delta après",
+      "Simulation préalable",
+      "Exécutée sur OrbitFlare Mainnet avant signature",
+      "SOL débité (frais + loyer)",
+      "Issu de la simulation avant signature",
+      "Connectez Solflare ou Phantom pour exécuter",
+      "Aperçu de la confirmation & du reçu (mode démo)",
+    ],
   },
   {
     name: "Protect sheet (venue switch notice)",
@@ -577,7 +585,7 @@ const SURFACES: Surface[] = [
   {
     name: "Receipt (demo preview)",
     show: async () => {
-      renderSheet("liq-topup-sample-jup-sol", true);
+      renderSheet("var-cap-sol", true);
       fireEvent.click(
         screen.getByText(
           locale() === "fr"

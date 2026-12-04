@@ -40,6 +40,11 @@ export function hasLiveInsuranceMarket(
   return plan.matchedMarket?.marketId.startsWith("SIM-") === false;
 }
 
+export function isSignablePlan(plan: DetailedHedgePlan): boolean {
+  if (plan.kind === "event_insurance") return hasLiveInsuranceMarket(plan);
+  return plan.kind === "phoenix_delta_hedge" && Boolean(plan.targetAsset && plan.linearOrder);
+}
+
 function base64ToBytes(b64: string): Uint8Array {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);

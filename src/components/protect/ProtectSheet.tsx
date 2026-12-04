@@ -26,6 +26,7 @@ import {
 import { SolaryDrawer } from "@/components/ui/SolaryDrawer";
 import {
   hasLiveInsuranceMarket,
+  isSignablePlan,
   predictionDepositUsd,
   type PhoenixOnboarding,
   type PhoenixOnboardingStep,
@@ -283,8 +284,9 @@ export function ProtectSheet({
   const [stepsDone, setStepsDone] = useState(0);
   const [stepState, setStepState] = useState<OnboardingStepState>({ status: "idle" });
   const [accountError, setAccountError] = useState<string | null>(null);
+  const [accountRetry, setAccountRetry] = useState(0);
   const inFlightRef = useRef(false);
-  const { protect: copy, nav } = getCopy(useWorkspaceStore((s) => s.locale));
+  const { protect: copy, nav, home } = getCopy(useWorkspaceStore((s) => s.locale));
 
   useEffect(() => {
     setSelectedIdx(initialIndex);
@@ -326,7 +328,7 @@ export function ProtectSheet({
     return () => {
       live = false;
     };
-  }, [plan, needsPhoenixAccount, phoenixOnboarding]);
+  }, [plan, needsPhoenixAccount, phoenixOnboarding, accountRetry]);
 
   const currentStep = Array.isArray(phoenixSteps) ? phoenixSteps[stepsDone] : undefined;
 
@@ -379,7 +381,7 @@ export function ProtectSheet({
 
   const figures = planFigures(plan, built?.quoteSummary);
   const headline = planHeadline(plan, copy);
-  const nothingToSign = plan.kind === "event_insurance" && !hasLiveInsuranceMarket(plan);
+  const signable = isSignablePlan(plan);
 
   const runConfirmation = async (demoPreview: boolean) => {
     if (inFlightRef.current) return;
@@ -861,7 +863,7 @@ export function ProtectSheet({
                 <span>{copy.executionRoute}</span>
                 <span className="font-semibold text-[var(--solary-ink)]">{venueLabel}</span>
               </div>
-              {plan.kind !== "phoenix_venue_switch" && !nothingToSign && (
+              {signable && (
                 <>
                   <div className="flex justify-between">
                     <span>{copy.preflight}</span>
@@ -976,13 +978,13 @@ export function ProtectSheet({
             )}
 
             {/* Watch-Only Guard vs Live Signing */}
-            {plan.kind === "phoenix_venue_switch" ? (
+            {!signable ? (
               <div className="rounded-xl bg-[var(--solary-soft)] px-3.5 py-2.5 text-xs text-[var(--solary-ink-2)]">
-                {copy.manualSwitch(venueLabel)}
-              </div>
-            ) : nothingToSign ? (
-              <div className="rounded-xl bg-[var(--solary-soft)] px-3.5 py-2.5 text-xs text-[var(--solary-ink-2)]">
-                {copy.nothingToSign}
+                {plan.kind === "phoenix_venue_switch"
+                  ? copy.manualSwitch(venueLabel)
+                  : plan.kind === "event_insurance"
+                    ? copy.nothingToSign
+                    : copy.adviceOnly}
               </div>
             ) : isWatchOnly ? (
               <div className="space-y-2.5 pt-1">
@@ -1006,6 +1008,14 @@ export function ProtectSheet({
                   {submitting ? copy.simulating : copy.previewDemo}
                 </button>
               </div>
+            ) : accountError ? (
+              <button
+                type="button"
+                onClick={() => setAccountRetry((n) => n + 1)}
+                className="solary-press w-full rounded-full bg-[var(--solary-ink)] py-3.5 text-xs font-semibold text-[var(--solary-on-ink)] hover:opacity-90"
+              >
+                {home.retry}
+              </button>
             ) : phoenixSteps === "checking" ? (
               <div className="rounded-xl bg-[var(--solary-soft)] px-3.5 py-2.5 text-xs text-[var(--solary-ink-2)]">
                 {copy.phoenixChecking}
