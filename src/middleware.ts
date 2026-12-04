@@ -13,7 +13,7 @@ const RATE_LIMIT_MAX_KEYS = 10_000;
 const RATE_LIMITS = [
   { prefix: "/api/auth/unlock", limit: 5 },
   { prefix: "/api/hedge/submit", limit: 10 },
-  { prefix: "/api/hedge/", limit: 10 },
+  { prefix: "/api/hedge/", limit: 30 },
   { prefix: "/api/", limit: 60 },
 ];
 // Best-effort: counters live in this instance's memory, not shared across Vercel isolates/regions.

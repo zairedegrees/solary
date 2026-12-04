@@ -412,11 +412,19 @@ export function ProtectSheet({
       setStepState({ status: "idle" });
       setStepsDone((n) => n + 1);
     } catch (err: unknown) {
-      setStepState((s) => ({
-        status: "error",
-        built: s.built,
-        message: err instanceof Error ? err.message : "Transaction failed or cancelled.",
-      }));
+      // The step may have landed although its answer was lost: the account state decides.
+      const state = await phoenixOnboarding.readAccount().catch(() => null);
+      const landed = state === "ready" || (currentStep === "register" && state === "no_collateral");
+      if (landed) {
+        setStepState({ status: "idle" });
+        setStepsDone((n) => n + 1);
+      } else {
+        setStepState((s) => ({
+          status: "error",
+          built: s.built,
+          message: err instanceof Error ? err.message : "Transaction failed or cancelled.",
+        }));
+      }
     } finally {
       inFlightRef.current = false;
     }

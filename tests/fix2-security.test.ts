@@ -104,8 +104,8 @@ describe("API rate limit in middleware (security-1, security-5)", () => {
     expect((await statuses("/", "198.51.100.1", 5)).includes(429)).toBe(false);
   });
 
-  it("limits /api/hedge/build and /api/hedge/submit to 10 per minute each", async () => {
-    const codes = await statuses("/api/hedge/build", "198.51.100.3", 10, "POST");
+  it("limits /api/hedge/build to 30 and /api/hedge/submit to 10 per minute", async () => {
+    const codes = await statuses("/api/hedge/build", "198.51.100.3", 30, "POST");
     expect(codes.includes(429)).toBe(false);
     expect((await hit("/api/hedge/build", "198.51.100.3", "POST")).status).toBe(429);
     expect((await hit("/api/rates", "198.51.100.3")).status).not.toBe(429);
