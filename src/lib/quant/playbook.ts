@@ -80,6 +80,9 @@ export const DEFAULT_HEDGE_RULES: Record<HedgeRuleId, HedgeRuleConfig> = {
  * @param preset - Preset id (`wealth`, `perp`, or `prediction`).
  * @returns Ready-to-persist `WorkspaceConfig`.
  */
+// Phoenix markets the hedge builder trades (mirrors PHOENIX_TRACKED_ASSETS in services).
+const PHOENIX_HEDGE_ASSETS = ["SOL", "BTC", "ETH"];
+
 export function createPresetWorkspace(preset: Exclude<SmartPresetId, "custom">): WorkspaceConfig {
   const rules: Record<HedgeRuleId, HedgeRuleConfig> = {
     liquidationGuard: { ...DEFAULT_HEDGE_RULES.liquidationGuard, enabled: preset !== "prediction" },
@@ -327,7 +330,7 @@ export function evaluatePlaybook(
     analytics.trueNetWorthUsd > 0 &&
     analytics.varMetrics.var95PctNw >= rules.varCapGuard.threshold
   ) {
-    const dominantAsset = analytics.assetDeltas[0];
+    const dominantAsset = analytics.assetDeltas.find((d) => PHOENIX_HEDGE_ASSETS.includes(d.asset));
     const excessRatio = Math.min(
       0.75,
       Math.max(
@@ -524,7 +527,7 @@ export function evaluatePlaybook(
 
   // 5. Delta Neutralizer -> Linear Phoenix Perp Hedge
   if (rules.deltaNeutralizer.enabled) {
-    const dominantAsset = analytics.assetDeltas[0];
+    const dominantAsset = analytics.assetDeltas.find((d) => PHOENIX_HEDGE_ASSETS.includes(d.asset));
     if (dominantAsset && Math.abs(dominantAsset.netDeltaUsd) >= 250) {
       plans.push(
         buildPhoenixDeltaPlan({

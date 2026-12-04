@@ -252,6 +252,19 @@ describe("Phoenix build quote and priority fee (C2, C4)", () => {
     ).toBe(true);
     expect(built.simulation.ok).toBe(true);
   });
+
+  it("refuses an order smaller than one Phoenix lot instead of building an empty one", async () => {
+    // 0.1 / 70.555 = 0.0014 SOL -> 0 lots of 0.01 SOL
+    await expect(
+      buildPhoenixDeltaHedgeTransaction({
+        ownerPubkey: ACTIVE_TRADER,
+        symbol: "SOL",
+        side: "SHORT",
+        sizeUsd: 0.1,
+      })
+    ).rejects.toThrow(/at least one Phoenix lot/);
+    expect(h.conn.simulateTransaction).not.toHaveBeenCalled();
+  });
 });
 
 describe("SOL debit from the simulation (C3)", () => {

@@ -456,6 +456,15 @@ describe("useHedgeExecution onboarding steps (O2, O4)", () => {
     });
 
     expect(h.buildDepositIxs).toHaveBeenCalledWith({ authority: OWNER, amount: 1_170_000n });
+    const simulated = h.conn.simulateTransaction!.mock.calls[0]![0] as VersionedTransaction;
+    const keys = simulated.message.staticAccountKeys;
+    expect(
+      simulated.message.compiledInstructions.some(
+        (ix) =>
+          keys[ix.programIdIndex]?.toBase58() === "ComputeBudget111111111111111111111111111111" &&
+          ix.data[0] === 3
+      )
+    ).toBe(true);
     expect(order).toEqual(["simulate", "sign"]);
     expect(calls.map((c) => c.url)).toEqual(["/api/hedge/build", "/api/hedge/submit"]);
     expect(h.conn.sendRawTransaction).toHaveBeenCalledTimes(1);

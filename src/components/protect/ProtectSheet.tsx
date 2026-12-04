@@ -295,7 +295,7 @@ export function ProtectSheet({
     if (!needsPhoenixAccount || !phoenixOnboarding) return;
     let live = true;
     setPhoenixSteps("checking");
-    phoenixOnboarding.readAccount().then(
+    phoenixOnboarding.readAccount(plan?.collateralRequiredUsd).then(
       (state) => {
         if (!live) return;
         setPhoenixSteps(
@@ -413,7 +413,9 @@ export function ProtectSheet({
       setStepsDone((n) => n + 1);
     } catch (err: unknown) {
       // The step may have landed although its answer was lost: the account state decides.
-      const state = await phoenixOnboarding.readAccount().catch(() => null);
+      const state = await phoenixOnboarding
+        .readAccount(plan?.collateralRequiredUsd)
+        .catch(() => null);
       const landed = state === "ready" || (currentStep === "register" && state === "no_collateral");
       if (landed) {
         setStepState({ status: "idle" });

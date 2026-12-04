@@ -1,6 +1,9 @@
+import { NextRequest } from "next/server";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import { GET as accountGet } from "@/app/api/hedge/phoenix-account/route";
 import { analyzePortfolio } from "@/lib/quant";
+import { readPhoenixAccountState } from "@/services/solana/hedgeBuilder";
 import { fetchPhoenixPositions } from "@/services/solana/phoenixPerps";
 
 // Shapes trimmed from raw `perp-api.phoenix.trade` trader-state captures (2026-12-03).
@@ -213,6 +216,30 @@ async function phoenixNetWorth(wallet: string) {
   });
   return { positions, restingOrders, warnings, netWorth: analytics.trueNetWorthUsd };
 }
+
+describe("Phoenix account state against the collateral a plan needs", () => {
+  it("is ready only when the collateral covers the requirement", async () => {
+    // ORDERS_WALLET holds $100 of collateral
+    await expect(readPhoenixAccountState(ORDERS_WALLET)).resolves.toBe("ready");
+    await expect(readPhoenixAccountState(ORDERS_WALLET, 50)).resolves.toBe("ready");
+    await expect(readPhoenixAccountState(ORDERS_WALLET, 100)).resolves.toBe("ready");
+    await expect(readPhoenixAccountState(ORDERS_WALLET, 400)).resolves.toBe("no_collateral");
+  });
+
+  it("is read through the route with the plan's requirement", async () => {
+    const state = async (query: string) =>
+      (
+        await accountGet(
+          new NextRequest(
+            `http://localhost/api/hedge/phoenix-account?owner=${ORDERS_WALLET}${query}`
+          )
+        )
+      ).json();
+    await expect(state("&requiredUsd=400")).resolves.toEqual({ state: "no_collateral" });
+    await expect(state("&requiredUsd=abc")).resolves.toEqual({ state: "ready" });
+    await expect(state("")).resolves.toEqual({ state: "ready" });
+  });
+});
 
 describe("Phoenix subaccount equity in net worth", () => {
   it("counts collateral that sits idle with no position (right after a deposit)", async () => {

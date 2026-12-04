@@ -47,7 +47,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(data, {
       status: 200,
       headers: {
-        "Cache-Control": "private, max-age=10, stale-while-revalidate=20",
+        "Cache-Control": isDemo
+          ? "public, s-maxage=15, stale-while-revalidate=30"
+          : "private, max-age=10, stale-while-revalidate=20",
       },
     });
   } catch (error: unknown) {

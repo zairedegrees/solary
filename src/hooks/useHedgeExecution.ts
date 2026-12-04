@@ -15,7 +15,7 @@ import type {
 export type PhoenixOnboardingStep = "register" | "deposit";
 
 export interface PhoenixOnboarding {
-  readAccount: () => Promise<PhoenixAccountState>;
+  readAccount: (requiredUsd?: number) => Promise<PhoenixAccountState>;
   prepare: (
     step: PhoenixOnboardingStep,
     plan: DetailedHedgePlan
@@ -209,8 +209,10 @@ export function useHedgeExecution() {
       );
 
     return {
-      readAccount: async () => {
-        const res = await fetch(`/api/hedge/phoenix-account?owner=${requireOwner()}`);
+      readAccount: async (requiredUsd) => {
+        const res = await fetch(
+          `/api/hedge/phoenix-account?owner=${requireOwner()}${requiredUsd ? `&requiredUsd=${requiredUsd}` : ""}`
+        );
         const body = await readJson<{ state?: PhoenixAccountState }>(
           res,
           "Phoenix account lookup returned an unreadable error"

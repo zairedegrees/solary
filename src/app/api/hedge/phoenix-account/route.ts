@@ -18,14 +18,18 @@ const registerSchema = z.object({
 });
 
 /**
- * GET /api/hedge/phoenix-account?owner=<wallet>
+ * GET /api/hedge/phoenix-account?owner=<wallet>[&requiredUsd=<collateral the plan needs>]
  *
  * Reads the wallet's Phoenix trader state: no_account, no_collateral or ready.
  */
 export async function GET(request: NextRequest) {
-  const owner = new URL(request.url).searchParams.get("owner") ?? "";
+  const params = new URL(request.url).searchParams;
+  const owner = params.get("owner") ?? "";
+  const requiredUsd = Number(params.get("requiredUsd"));
   try {
-    return NextResponse.json({ state: await readPhoenixAccountState(owner) });
+    return NextResponse.json({
+      state: await readPhoenixAccountState(owner, requiredUsd > 0 ? requiredUsd : 0),
+    });
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Could not read the Phoenix account.";
     return NextResponse.json(

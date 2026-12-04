@@ -291,6 +291,11 @@ export async function buildPhoenixDeltaHedgeTransaction(params: {
       priceLimitUsd:
         mid * (isBid ? 1 + DEFAULT_MARKET_ORDER_SLIPPAGE : 1 - DEFAULT_MARKET_ORDER_SLIPPAGE),
     });
+    if (Number(orderPacket.numBaseLots) <= 0) {
+      throw new Error(
+        `Positive sizeUsd of at least one Phoenix lot is required for ${params.symbol}.`
+      );
+    }
 
     const riseIx = await phoenix.ixs.buildPlaceMarketOrder({
       authority: owner as Parameters<typeof phoenix.ixs.buildPlaceMarketOrder>[0]["authority"],
@@ -325,20 +330,27 @@ export async function buildPhoenixDeltaHedgeTransaction(params: {
   }
 }
 
-function phoenixAccountState(snapshot: {
-  subaccounts: ReadonlyArray<{ subaccountIndex: number; collateral: string }>;
-}): PhoenixAccountState {
+function phoenixAccountState(
+  snapshot: { subaccounts: ReadonlyArray<{ subaccountIndex: number; collateral: string }> },
+  requiredUsd = 0
+): PhoenixAccountState {
   const crossMargin = snapshot.subaccounts.find((s) => s.subaccountIndex === 0);
   if (!crossMargin) return "no_account";
-  return Number(crossMargin.collateral) > 0 ? "ready" : "no_collateral";
+  const collateralMicroUsd = Number(crossMargin.collateral);
+  return collateralMicroUsd > 0 && collateralMicroUsd >= Math.round(requiredUsd * 1_000_000)
+    ? "ready"
+    : "no_collateral";
 }
 
-export async function readPhoenixAccountState(ownerPubkey: string): Promise<PhoenixAccountState> {
+export async function readPhoenixAccountState(
+  ownerPubkey: string,
+  requiredUsd = 0
+): Promise<PhoenixAccountState> {
   const owner = validateSolanaAddresses([ownerPubkey])[0]!;
   const phoenix = createPhoenixClient({ apiUrl: getServerEnvStatus().phoenixApiUrl });
   try {
     const { snapshot } = await phoenix.api.traders().getTraderStateSnapshot(owner);
-    return phoenixAccountState(snapshot);
+    return phoenixAccountState(snapshot, requiredUsd);
   } catch (error: unknown) {
     throw new Error(`Could not read the Phoenix account (${phoenixErrorReason(error)}).`);
   } finally {
@@ -426,10 +438,12 @@ export async function buildPhoenixDepositTransaction(params: {
       authority: owner as Parameters<typeof phoenix.ixs.buildDepositIxs>[0]["authority"],
       amount: BigInt(Math.round(params.amountUsd * 1_000_000)),
     });
-    return await compileAndSimulate(
-      owner,
-      instructions.map((ix) => kitIxToWeb3Ix(ix as unknown as KitInstructionLike))
-    );
+    return await compileAndSimulate(owner, [
+      ComputeBudgetProgram.setComputeUnitPrice({
+        microLamports: PHOENIX_PRIORITY_FEE_MICRO_LAMPORTS,
+      }),
+      ...instructions.map((ix) => kitIxToWeb3Ix(ix as unknown as KitInstructionLike)),
+    ]);
   } finally {
     await phoenix.dispose();
   }
