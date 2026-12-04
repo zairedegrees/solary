@@ -7,7 +7,7 @@ import { readPhoenixAccountState } from "@/services/solana/hedgeBuilder";
 import { fetchPhoenixPositions } from "@/services/solana/phoenixPerps";
 
 // Shapes trimmed from raw `perp-api.phoenix.trade` trader-state captures (2026-12-03).
-const IDLE_WALLET = "J7cQBzCzdfPmHS6iB1qwjbH1cFQTXzmFk1dMZiNMSk8v";
+const IDLE_WALLET = "J7cQBzPGC68ePJj2NCS6uQdg5t9yLmQp4zvNmsCZNbrH";
 const MIXED_WALLET = "9o1xKkKWLdkJpUGKAidqajyfs2yWEZC3rMdgWVbErv78";
 const ORDERS_WALLET = "1imt7zeK3mE17dvdfztuEDhfoCUwnK8RVcjRzxnXLba";
 
