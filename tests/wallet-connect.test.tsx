@@ -4,7 +4,7 @@ import { PublicKey } from "@solana/web3.js";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { WalletSwitcherSheet } from "@/components/wallet/WalletSwitcherSheet";
+import { orderWalletChoices, WalletSwitcherSheet } from "@/components/wallet/WalletSwitcherSheet";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 
 // Wallet Standard wallet trimmed from the browser mock used to reproduce the bug live.
@@ -145,5 +145,21 @@ describe("WalletSwitcherSheet wallet connection", () => {
 
     expect(await screen.findByText("MockWallet (Hdf9…iXf6)")).toBeTruthy();
     expect(calls).toEqual(["connect"]);
+  });
+});
+
+describe("wallet choices", () => {
+  it("keeps Solflare and Phantom on the list when four other wallets are installed first", () => {
+    const installed = ["Backpack", "Glow", "Coin98", "Trust", "Phantom", "Solflare"].map(
+      (name) => ({
+        adapter: { name },
+      })
+    );
+    expect(orderWalletChoices(installed).map((w) => w.adapter.name)).toEqual([
+      "Solflare",
+      "Phantom",
+      "Backpack",
+      "Glow",
+    ]);
   });
 });

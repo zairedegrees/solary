@@ -96,7 +96,7 @@ export function SolaryApp() {
   const demoPreset = LIVE_DEMO_PRESETS.find((p) => p.id === activeDemoPreset);
   const walletLabel =
     walletMode === "showcase"
-      ? "Showcase"
+      ? `Showcase · ${copy.nav.sampleBadge}`
       : walletMode === "connected" && connectedAddress
         ? `${connectedAddress.slice(0, 4)}…${connectedAddress.slice(-4)}`
         : walletMode === "watch" && watchWallets[0]

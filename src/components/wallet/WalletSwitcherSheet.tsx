@@ -16,6 +16,20 @@ interface WalletSwitcherSheetProps {
   onClose: () => void;
 }
 
+const SIGNING_WALLETS = ["Solflare", "Phantom"];
+const MAX_WALLET_CHOICES = 4;
+
+/** Wallets to offer, Solflare then Phantom first so other installed wallets never push them out. */
+export function orderWalletChoices<T extends { adapter: { name: string } }>(wallets: T[]): T[] {
+  const rank = (name: string) => {
+    const i = SIGNING_WALLETS.indexOf(name);
+    return i === -1 ? SIGNING_WALLETS.length : i;
+  };
+  return [...wallets]
+    .sort((a, b) => rank(a.adapter.name) - rank(b.adapter.name))
+    .slice(0, MAX_WALLET_CHOICES);
+}
+
 function shortenAddress(addr: string): string {
   return addr.length > 10 ? `${addr.slice(0, 4)}…${addr.slice(-4)}` : addr;
 }
@@ -139,7 +153,7 @@ export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps)
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-2">
-              {wallets.slice(0, 4).map((w) => (
+              {orderWalletChoices(wallets).map((w) => (
                 <button
                   key={w.adapter.name}
                   type="button"
