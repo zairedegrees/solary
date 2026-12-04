@@ -104,12 +104,16 @@ describe("API rate limit in middleware (security-1, security-5)", () => {
     expect((await statuses("/", "198.51.100.1", 5)).includes(429)).toBe(false);
   });
 
-  it("limits /api/hedge/build and /api/hedge/submit to 10 per minute", async () => {
+  it("limits /api/hedge/build and /api/hedge/submit to 10 per minute each", async () => {
     const codes = await statuses("/api/hedge/build", "198.51.100.3", 10, "POST");
     expect(codes.includes(429)).toBe(false);
     expect((await hit("/api/hedge/build", "198.51.100.3", "POST")).status).toBe(429);
-    expect((await hit("/api/hedge/submit", "198.51.100.3", "POST")).status).toBe(429);
     expect((await hit("/api/rates", "198.51.100.3")).status).not.toBe(429);
+
+    // Builds must not use up the budget of the submit that follows a wallet signature.
+    const submits = await statuses("/api/hedge/submit", "198.51.100.3", 10, "POST");
+    expect(submits.includes(429)).toBe(false);
+    expect((await hit("/api/hedge/submit", "198.51.100.3", "POST")).status).toBe(429);
   });
 
   it("limits unlock attempts to 5 per minute and resets after the window", async () => {

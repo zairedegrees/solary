@@ -12,6 +12,7 @@ const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_KEYS = 10_000;
 const RATE_LIMITS = [
   { prefix: "/api/auth/unlock", limit: 5 },
+  { prefix: "/api/hedge/submit", limit: 10 },
   { prefix: "/api/hedge/", limit: 10 },
   { prefix: "/api/", limit: 60 },
 ];
