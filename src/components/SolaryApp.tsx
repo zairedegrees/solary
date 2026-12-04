@@ -85,7 +85,7 @@ export function SolaryApp() {
     [intelItems]
   );
 
-  const { executePlan } = useHedgeExecution();
+  const { executePlan, phoenixOnboarding } = useHedgeExecution();
 
   const contextualRemedies = useMemo(() => {
     if (!selectedPosition || !analytics) return [];
@@ -233,6 +233,7 @@ export function SolaryApp() {
           onClose={() => setProtectModal(null)}
           onOpenWalletConnect={() => setWalletSheetOpen(true)}
           onExecutePlan={executePlan}
+          phoenixOnboarding={phoenixOnboarding}
         />
       )}
     </>

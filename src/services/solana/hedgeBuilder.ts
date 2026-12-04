@@ -1,5 +1,6 @@
 import {
   DEFAULT_MARKET_ORDER_SLIPPAGE,
+  PhoenixHttpError,
   Side,
   baseLotsToBaseUnits,
   createPhoenixClient,
@@ -22,6 +23,9 @@ const MIN_PREDICTION_DEPOSIT_MICRO_USD = 5_000_000; // $5.00 Jupiter minimum
 const PHOENIX_MARKET_ORDER_CU_LIMIT = 600_000; // one market order measured at ~325k-377k CU
 const PHOENIX_PRIORITY_FEE_MICRO_LAMPORTS = 100_000; // 0.00006 SOL at the CU limit
 const SUBMIT_CONFIRM_TIMEOUT_MS = 30_000; // inside /api/hedge/submit maxDuration
+const PHOENIX_MAX_POSITIONS = 128; // Phoenix default; build and send must agree
+
+export type PhoenixAccountState = "no_account" | "no_collateral" | "ready";
 
 export interface PreFlightSimulation {
   ok: boolean;
@@ -41,6 +45,11 @@ export interface BuiltHedgeTransaction {
     depositMintUsed?: string;
   };
 }
+
+export type BuiltOnboardingTransaction = Pick<
+  BuiltHedgeTransaction,
+  "transactionBase64" | "simulation"
+>;
 
 export interface KitInstructionLike {
   programAddress: string;
@@ -100,11 +109,16 @@ export async function simulateBase64Transaction(
       postLamports === undefined
         ? null
         : await conn.getBalance(payer, "processed").catch(() => null);
+    const programError = sim.value.logs
+      ?.find((line) => line.startsWith("Program log:") && /error/i.test(line))
+      ?.slice("Program log: ".length);
 
     return {
       ok: sim.value.err === null,
       unitsConsumed: sim.value.unitsConsumed ?? null,
-      error: sim.value.err ? JSON.stringify(sim.value.err) : null,
+      error: sim.value.err
+        ? `${JSON.stringify(sim.value.err)}${programError ? ` (${programError})` : ""}`
+        : null,
       solDebit:
         preLamports === null || postLamports === undefined
           ? null
@@ -117,6 +131,41 @@ export async function simulateBase64Transaction(
       error: error instanceof Error ? error.message : "Pre-flight simulation failed.",
     };
   }
+}
+
+async function compileAndSimulate(
+  payer: string,
+  instructions: TransactionInstruction[]
+): Promise<BuiltOnboardingTransaction> {
+  const { blockhash } = await getOrbitFlareConnection().getLatestBlockhash("confirmed");
+  const message = new TransactionMessage({
+    payerKey: new PublicKey(payer),
+    recentBlockhash: blockhash,
+    instructions,
+  }).compileToV0Message();
+  const transactionBase64 = Buffer.from(new VersionedTransaction(message).serialize()).toString(
+    "base64"
+  );
+  return { transactionBase64, simulation: await simulateBase64Transaction(transactionBase64) };
+}
+
+/** True when the payload deserializes as a VersionedTransaction carrying at least one signature. */
+export function isSignedTransaction(base64: string): boolean {
+  try {
+    return VersionedTransaction.deserialize(Buffer.from(base64, "base64")).signatures.some((sig) =>
+      sig.some((byte) => byte !== 0)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function phoenixErrorReason(error: unknown): string {
+  if (error instanceof PhoenixHttpError) {
+    const detail = typeof error.body?.message === "string" ? error.body.message : error.code;
+    return detail ? `${detail} (HTTP ${error.status})` : `HTTP ${error.status}`;
+  }
+  return error instanceof Error ? error.message : String(error);
 }
 
 interface JupiterOrderResponse {
@@ -221,10 +270,9 @@ export async function buildPhoenixDeltaHedgeTransaction(params: {
       phoenix.api.traders().getTraderStateSnapshot(owner),
       phoenix.api.orderbook().getOrderbook(params.symbol),
     ]);
-    const crossMargin = snapshot.subaccounts.find((s) => s.subaccountIndex === 0);
     if (
       !snapshot.capabilities.capabilities.placeMarketOrder.immediate ||
-      !(Number(crossMargin?.collateral) > 0)
+      phoenixAccountState(snapshot) !== "ready"
     ) {
       throw new Error(
         "A Phoenix account with deposited collateral is required for this hedge. Open and fund one on Phoenix, then retry."
@@ -250,25 +298,13 @@ export async function buildPhoenixDeltaHedgeTransaction(params: {
       orderPacket,
     });
 
-    const web3Ix = kitIxToWeb3Ix(riseIx as unknown as KitInstructionLike);
-    const conn = getOrbitFlareConnection();
-    const { blockhash } = await conn.getLatestBlockhash("confirmed");
-
-    const messageV0 = new TransactionMessage({
-      payerKey: new PublicKey(owner),
-      recentBlockhash: blockhash,
-      instructions: [
-        ComputeBudgetProgram.setComputeUnitLimit({ units: PHOENIX_MARKET_ORDER_CU_LIMIT }),
-        ComputeBudgetProgram.setComputeUnitPrice({
-          microLamports: PHOENIX_PRIORITY_FEE_MICRO_LAMPORTS,
-        }),
-        web3Ix,
-      ],
-    }).compileToV0Message();
-
-    const tx = new VersionedTransaction(messageV0);
-    const transactionBase64 = Buffer.from(tx.serialize()).toString("base64");
-    const simulation = await simulateBase64Transaction(transactionBase64);
+    const { transactionBase64, simulation } = await compileAndSimulate(owner, [
+      ComputeBudgetProgram.setComputeUnitLimit({ units: PHOENIX_MARKET_ORDER_CU_LIMIT }),
+      ComputeBudgetProgram.setComputeUnitPrice({
+        microLamports: PHOENIX_PRIORITY_FEE_MICRO_LAMPORTS,
+      }),
+      kitIxToWeb3Ix(riseIx as unknown as KitInstructionLike),
+    ]);
     const signedUnits = baseLotsToBaseUnits(
       orderPacket.numBaseLots,
       phoenix.exchange.market(params.symbol)!.baseLotsDecimals
@@ -289,6 +325,116 @@ export async function buildPhoenixDeltaHedgeTransaction(params: {
   }
 }
 
+function phoenixAccountState(snapshot: {
+  subaccounts: ReadonlyArray<{ subaccountIndex: number; collateral: string }>;
+}): PhoenixAccountState {
+  const crossMargin = snapshot.subaccounts.find((s) => s.subaccountIndex === 0);
+  if (!crossMargin) return "no_account";
+  return Number(crossMargin.collateral) > 0 ? "ready" : "no_collateral";
+}
+
+export async function readPhoenixAccountState(ownerPubkey: string): Promise<PhoenixAccountState> {
+  const owner = validateSolanaAddresses([ownerPubkey])[0]!;
+  const phoenix = createPhoenixClient({ apiUrl: getServerEnvStatus().phoenixApiUrl });
+  try {
+    const { snapshot } = await phoenix.api.traders().getTraderStateSnapshot(owner);
+    return phoenixAccountState(snapshot);
+  } catch (error: unknown) {
+    throw new Error(`Could not read the Phoenix account (${phoenixErrorReason(error)}).`);
+  } finally {
+    await phoenix.dispose();
+  }
+}
+
+/**
+ * Builds Phoenix's builder-onboarding registration (`build-register-ixs`) as an unsigned
+ * transaction paid by the wallet, simulated so the SOL rent and fee are known before signing.
+ */
+export async function buildPhoenixRegisterTransaction(
+  ownerPubkey: string
+): Promise<BuiltOnboardingTransaction> {
+  const owner = validateSolanaAddresses([ownerPubkey])[0]!;
+  const phoenix = createPhoenixClient({ apiUrl: getServerEnvStatus().phoenixApiUrl });
+  try {
+    const { instructions, includeRegisterTrader } = await phoenix.api
+      .exchange()
+      .buildRegisterIxs({
+        traderAuthority: owner,
+        txFeePayer: owner,
+        maxPositions: PHOENIX_MAX_POSITIONS,
+      })
+      .catch((error: unknown) => {
+        throw new Error(
+          `Phoenix could not prepare the account creation: ${phoenixErrorReason(error)}.`
+        );
+      });
+    if (!includeRegisterTrader) {
+      throw new Error("This wallet already has a Phoenix account.");
+    }
+    return await compileAndSimulate(
+      owner,
+      instructions.map(
+        (ix) =>
+          new TransactionInstruction({
+            programId: new PublicKey(ix.programId),
+            keys: ix.keys.map((k) => ({ ...k, pubkey: new PublicKey(k.pubkey) })),
+            data: Buffer.from(ix.data),
+          })
+      )
+    );
+  } finally {
+    await phoenix.dispose();
+  }
+}
+
+/**
+ * Relays the wallet-signed registration to Phoenix's `send-register-ixs`, which adds the
+ * onboarder signature and submits it; the app's RPC only confirms the returned signature.
+ */
+export async function relayPhoenixRegisterTransaction(signedTransactionBase64: string) {
+  const feePayer = VersionedTransaction.deserialize(
+    Buffer.from(signedTransactionBase64, "base64")
+  ).message.staticAccountKeys[0]!.toBase58();
+  const phoenix = createPhoenixClient({ apiUrl: getServerEnvStatus().phoenixApiUrl });
+  let signature: string;
+  try {
+    ({ signature } = await phoenix.api.exchange().sendRegisterIxs({
+      transaction: signedTransactionBase64,
+      traderAuthority: feePayer,
+      txFeePayer: feePayer,
+      maxPositions: PHOENIX_MAX_POSITIONS,
+      traderPdaIndex: 0,
+      traderSubaccountIndex: 0,
+    }));
+  } catch (error: unknown) {
+    throw new Error(`Phoenix did not create the account: ${phoenixErrorReason(error)}.`);
+  } finally {
+    await phoenix.dispose();
+  }
+  return confirmSignature(signature);
+}
+
+/** Builds the SDK's USDC -> Phoenix collateral deposit (`buildDepositIxs`) and simulates it. */
+export async function buildPhoenixDepositTransaction(params: {
+  ownerPubkey: string;
+  amountUsd: number;
+}): Promise<BuiltOnboardingTransaction> {
+  const owner = validateSolanaAddresses([params.ownerPubkey])[0]!;
+  const phoenix = createPhoenixClient({ apiUrl: getServerEnvStatus().phoenixApiUrl });
+  try {
+    const { instructions } = await phoenix.ixs.buildDepositIxs({
+      authority: owner as Parameters<typeof phoenix.ixs.buildDepositIxs>[0]["authority"],
+      amount: BigInt(Math.round(params.amountUsd * 1_000_000)),
+    });
+    return await compileAndSimulate(
+      owner,
+      instructions.map((ix) => kitIxToWeb3Ix(ix as unknown as KitInstructionLike))
+    );
+  } finally {
+    await phoenix.dispose();
+  }
+}
+
 /**
  * Broadcasts a user-signed Solana VersionedTransaction through OrbitFlare Mainnet RPC
  * (keeping the OrbitFlare API key strictly server-side) and confirms inclusion.
@@ -296,23 +442,26 @@ export async function buildPhoenixDeltaHedgeTransaction(params: {
  * @param signedTransactionBase64 - Base64-encoded signed VersionedTransaction from Solflare/Phantom.
  * @returns Signature, Solscan explorer link, and whether it confirmed within the time budget.
  */
-export async function broadcastSignedTransaction(signedTransactionBase64: string): Promise<{
-  signature: string;
-  solscanUrl: string;
-  confirmed: boolean;
-}> {
+export async function broadcastSignedTransaction(signedTransactionBase64: string) {
   const raw = Buffer.from(signedTransactionBase64, "base64");
   if (raw.length < 64) {
     throw new Error("Signed transaction payload is invalid or empty.");
   }
 
-  const conn = getOrbitFlareConnection();
-  const signature = await conn.sendRawTransaction(raw, {
+  const signature = await getOrbitFlareConnection().sendRawTransaction(raw, {
     skipPreflight: false,
     preflightCommitment: "confirmed",
     maxRetries: 3,
   });
+  return confirmSignature(signature);
+}
 
+async function confirmSignature(signature: string): Promise<{
+  signature: string;
+  solscanUrl: string;
+  confirmed: boolean;
+}> {
+  const conn = getOrbitFlareConnection();
   const solscanUrl = `https://solscan.io/tx/${signature}`;
 
   const latest = await conn.getLatestBlockhash("confirmed");

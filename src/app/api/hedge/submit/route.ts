@@ -1,21 +1,10 @@
-import { VersionedTransaction } from "@solana/web3.js";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
-import { broadcastSignedTransaction } from "@/services/solana/hedgeBuilder";
+import { broadcastSignedTransaction, isSignedTransaction } from "@/services/solana/hedgeBuilder";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
-
-function isSignedTransaction(base64: string): boolean {
-  try {
-    return VersionedTransaction.deserialize(Buffer.from(base64, "base64")).signatures.some((sig) =>
-      sig.some((byte) => byte !== 0)
-    );
-  } catch {
-    return false;
-  }
-}
 
 const submitSchema = z.object({
   signedTransactionBase64: z

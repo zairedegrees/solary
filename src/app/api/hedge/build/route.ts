@@ -4,6 +4,8 @@ import { z } from "zod";
 import {
   buildEventInsuranceTransaction,
   buildPhoenixDeltaHedgeTransaction,
+  buildPhoenixDepositTransaction,
+  buildPhoenixRegisterTransaction,
 } from "@/services/solana/hedgeBuilder";
 
 export const dynamic = "force-dynamic";
@@ -23,13 +25,23 @@ const buildHedgeSchema = z.discriminatedUnion("kind", [
     side: z.enum(["LONG", "SHORT"]),
     sizeUsd: z.number().positive().max(500_000),
   }),
+  z.object({
+    kind: z.literal("phoenix_register"),
+    ownerPubkey: z.string().min(32),
+  }),
+  z.object({
+    kind: z.literal("phoenix_deposit"),
+    ownerPubkey: z.string().min(32),
+    amountUsd: z.number().positive().max(500_000),
+  }),
 ]);
 
 /**
  * POST /api/hedge/build
  *
  * Constructs an unsigned Solana VersionedTransaction for either Jupiter Prediction
- * (Event Insurance) or Phoenix Perps (Delta Hedge via Rise SDK) and runs a pre-flight
+ * (Event Insurance), Phoenix Perps (Delta Hedge via Rise SDK) or the Phoenix account
+ * onboarding steps (registration, collateral deposit) and runs a pre-flight
  * simulation against OrbitFlare Mainnet RPC.
  */
 export async function POST(request: NextRequest) {
@@ -54,12 +66,16 @@ export async function POST(request: NextRequest) {
             outcome: input.outcome,
             spendUsd: input.spendUsd,
           })
-        : await buildPhoenixDeltaHedgeTransaction({
-            ownerPubkey: input.ownerPubkey,
-            symbol: input.symbol,
-            side: input.side,
-            sizeUsd: input.sizeUsd,
-          });
+        : input.kind === "phoenix_register"
+          ? await buildPhoenixRegisterTransaction(input.ownerPubkey)
+          : input.kind === "phoenix_deposit"
+            ? await buildPhoenixDepositTransaction(input)
+            : await buildPhoenixDeltaHedgeTransaction({
+                ownerPubkey: input.ownerPubkey,
+                symbol: input.symbol,
+                side: input.side,
+                sizeUsd: input.sizeUsd,
+              });
 
     return NextResponse.json(built, { status: 200 });
   } catch (error: unknown) {

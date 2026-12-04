@@ -24,7 +24,12 @@ import {
 } from "recharts";
 
 import { SolaryDrawer } from "@/components/ui/SolaryDrawer";
-import { hasLiveInsuranceMarket, predictionDepositUsd } from "@/hooks/useHedgeExecution";
+import {
+  hasLiveInsuranceMarket,
+  predictionDepositUsd,
+  type PhoenixOnboarding,
+  type PhoenixOnboardingStep,
+} from "@/hooks/useHedgeExecution";
 import { formatSignedPct, formatUsdCompact, formatUsdExact } from "@/lib/format";
 import { getCopy } from "@/lib/i18n";
 import {
@@ -34,7 +39,10 @@ import {
   type DetailedHedgePlan,
   type PortfolioAnalytics,
 } from "@/lib/quant";
-import type { BuiltHedgeTransaction } from "@/services/solana/hedgeBuilder";
+import type {
+  BuiltHedgeTransaction,
+  BuiltOnboardingTransaction,
+} from "@/services/solana/hedgeBuilder";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
 import type { PortfolioSnapshot } from "@/types/portfolio";
 
@@ -57,6 +65,13 @@ interface ProtectSheetProps {
     plan: DetailedHedgePlan,
     onBuilt?: (built: BuiltHedgeTransaction) => void
   ) => Promise<{ signature?: string; mode: "mainnet" | "demo" }>;
+  phoenixOnboarding?: PhoenixOnboarding;
+}
+
+interface OnboardingStepState {
+  status: "idle" | "pending" | "error";
+  built?: BuiltOnboardingTransaction;
+  message?: string;
 }
 
 function planFigures(plan: DetailedHedgePlan, quote?: BuiltHedgeTransaction["quoteSummary"]) {
@@ -243,6 +258,7 @@ export function ProtectSheet({
   onClose,
   onOpenWalletConnect,
   onExecutePlan,
+  phoenixOnboarding,
 }: ProtectSheetProps) {
   const [selectedIdx, setSelectedIdx] = useState(initialIndex);
   const [submitting, setSubmitting] = useState(false);
@@ -250,6 +266,12 @@ export function ProtectSheet({
   const [receipt, setReceipt] = useState<ExecutionReceipt | null>(null);
   const [copiedReceipt, setCopiedReceipt] = useState(false);
   const [built, setBuilt] = useState<BuiltHedgeTransaction | null>(null);
+  const [phoenixSteps, setPhoenixSteps] = useState<PhoenixOnboardingStep[] | "checking" | null>(
+    null
+  );
+  const [stepsDone, setStepsDone] = useState(0);
+  const [stepState, setStepState] = useState<OnboardingStepState>({ status: "idle" });
+  const [accountError, setAccountError] = useState<string | null>(null);
   const inFlightRef = useRef(false);
   const copy = getCopy(useWorkspaceStore((s) => s.locale)).protect;
 
@@ -262,6 +284,60 @@ export function ProtectSheet({
   }, [initialIndex, plans]);
 
   const plan = plans[selectedIdx] ?? plans[0] ?? null;
+  const needsPhoenixAccount =
+    plan?.kind === "phoenix_delta_hedge" && Boolean(plan.linearOrder) && !isWatchOnly;
+
+  useEffect(() => {
+    setPhoenixSteps(null);
+    setStepsDone(0);
+    setStepState({ status: "idle" });
+    setAccountError(null);
+    if (!needsPhoenixAccount || !phoenixOnboarding) return;
+    let live = true;
+    setPhoenixSteps("checking");
+    phoenixOnboarding.readAccount().then(
+      (state) => {
+        if (!live) return;
+        setPhoenixSteps(
+          state === "no_account"
+            ? ["register", "deposit"]
+            : state === "no_collateral"
+              ? ["deposit"]
+              : []
+        );
+      },
+      (err: unknown) => {
+        if (!live) return;
+        setPhoenixSteps(null);
+        setAccountError(err instanceof Error ? err.message : String(err));
+      }
+    );
+    return () => {
+      live = false;
+    };
+  }, [plan, needsPhoenixAccount, phoenixOnboarding]);
+
+  const currentStep = Array.isArray(phoenixSteps) ? phoenixSteps[stepsDone] : undefined;
+
+  // Simulated up front so the step's SOL cost shows before the gesture; run() rebuilds fresh.
+  useEffect(() => {
+    if (!currentStep || !plan || !phoenixOnboarding) return;
+    let live = true;
+    phoenixOnboarding.prepare(currentStep, plan).then(
+      (prepared) => {
+        if (live)
+          setStepState((s) => (s.status === "pending" ? s : { status: "idle", built: prepared }));
+      },
+      (err: unknown) => {
+        if (!live) return;
+        const message = err instanceof Error ? err.message : String(err);
+        setStepState((s) => (s.status === "pending" ? s : { status: "error", message }));
+      }
+    );
+    return () => {
+      live = false;
+    };
+  }, [currentStep, plan, phoenixOnboarding]);
 
   const curvePoints = useMemo(() => {
     if (!plan?.stressOverlay || !plan.targetAsset) return null;
@@ -324,6 +400,36 @@ export function ProtectSheet({
       setSubmitting(false);
     }
   };
+
+  const runPhoenixStep = async () => {
+    if (inFlightRef.current || !currentStep || !phoenixOnboarding) return;
+    inFlightRef.current = true;
+    setStepState((s) => ({ status: "pending", built: s.built }));
+    try {
+      await phoenixOnboarding.run(currentStep, plan, (fresh) =>
+        setStepState({ status: "pending", built: fresh })
+      );
+      setStepState({ status: "idle" });
+      setStepsDone((n) => n + 1);
+    } catch (err: unknown) {
+      setStepState((s) => ({
+        status: "error",
+        built: s.built,
+        message: err instanceof Error ? err.message : "Transaction failed or cancelled.",
+      }));
+    } finally {
+      inFlightRef.current = false;
+    }
+  };
+
+  const stepSolDebit = stepState.built?.simulation.solDebit;
+  const stepCost = stepState.built
+    ? typeof stepSolDebit === "number"
+      ? `${stepSolDebit.toFixed(6)} SOL · ${copy.simulationOk}`
+      : copy.simulationOk
+    : stepState.status === "error"
+      ? "—"
+      : copy.simulating;
 
   const venueLabel =
     plan.venue === "phoenix"
@@ -770,6 +876,72 @@ export function ProtectSheet({
               )}
             </div>
 
+            {Array.isArray(phoenixSteps) && phoenixSteps.length > 0 && (
+              <div className="space-y-2 rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)]/80 p-4 text-xs">
+                <div className="font-semibold text-[var(--solary-ink)]">
+                  {copy.phoenixSetupTitle}
+                </div>
+                <ol className="space-y-1.5 text-[var(--solary-ink-2)]">
+                  {[...phoenixSteps, "hedge" as const].map((step, i) => (
+                    <li key={step} className="flex justify-between gap-3">
+                      <span>
+                        {`${i + 1}. ${
+                          step === "register"
+                            ? copy.phoenixRegisterStep
+                            : step === "deposit"
+                              ? `${copy.phoenixDepositStep} · ${formatUsdExact(plan.collateralRequiredUsd)} USDC`
+                              : copy.phoenixHedgeStep
+                        }`}
+                      </span>
+                      <span
+                        className={`shrink-0 font-semibold ${
+                          i < stepsDone
+                            ? "text-[var(--solary-green)]"
+                            : i === stepsDone && stepState.status === "error"
+                              ? "text-[var(--solary-red)]"
+                              : "text-[var(--solary-ink)]"
+                        }`}
+                      >
+                        {i < stepsDone
+                          ? copy.stepDone
+                          : i > stepsDone
+                            ? copy.stepNext
+                            : step === "hedge" || stepState.status === "idle"
+                              ? copy.stepToSign
+                              : stepState.status === "pending"
+                                ? copy.stepPending
+                                : copy.stepFailed}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+                {currentStep && (
+                  <>
+                    {currentStep === "register" && (
+                      <p className="text-[var(--solary-ink-3)]">{copy.phoenixRegisterNote}</p>
+                    )}
+                    <div className="flex justify-between gap-3 border-t border-[var(--solary-divider)] pt-2 text-[var(--solary-ink-2)]">
+                      <span>{copy.phoenixSolCost}</span>
+                      <span className="font-semibold tabular-nums text-[var(--solary-ink)]">
+                        {stepCost}
+                      </span>
+                    </div>
+                    {stepState.status === "error" && (
+                      <div className="rounded-xl bg-[var(--solary-red-soft)] px-3 py-2 font-medium text-[var(--solary-red)]">
+                        {stepState.message}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {accountError && (
+              <div className="rounded-xl bg-[var(--solary-red-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--solary-red)]">
+                {`${copy.phoenixReadFailed} ${accountError}`}
+              </div>
+            )}
+
             {execError && (
               <div className="rounded-xl bg-[var(--solary-red-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--solary-red)]">
                 {execError}
@@ -808,6 +980,26 @@ export function ProtectSheet({
                   {submitting ? "Simulating…" : "Preview confirmation & Receipt Card (Demo mode)"}
                 </button>
               </div>
+            ) : phoenixSteps === "checking" ? (
+              <div className="rounded-xl bg-[var(--solary-soft)] px-3.5 py-2.5 text-xs text-[var(--solary-ink-2)]">
+                {copy.phoenixChecking}
+              </div>
+            ) : currentStep ? (
+              <button
+                type="button"
+                disabled={stepState.status === "pending"}
+                onClick={() => void runPhoenixStep()}
+                className="solary-press flex w-full items-center justify-center gap-2 rounded-full bg-[var(--solary-accent)] py-3.5 text-xs font-semibold text-white shadow-xs hover:opacity-90 disabled:opacity-60"
+              >
+                <Wallet className="h-4 w-4" />
+                <span>
+                  {stepState.status === "pending"
+                    ? copy.stepPending
+                    : currentStep === "register"
+                      ? copy.phoenixRegisterStep
+                      : copy.phoenixDepositStep}
+                </span>
+              </button>
             ) : (
               <div className="pt-1">
                 <div className="md:hidden">

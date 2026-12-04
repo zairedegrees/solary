@@ -164,6 +164,21 @@ export interface SolaryCopy {
     shareOnX: string;
     viewSolscan: string;
     done: string;
+    phoenixChecking: string;
+    phoenixReadFailed: string;
+    phoenixSetupTitle: string;
+    phoenixRegisterStep: string;
+    phoenixRegisterNote: string;
+    phoenixDepositStep: string;
+    phoenixHedgeStep: string;
+    phoenixSolCost: string;
+    simulationOk: string;
+    simulating: string;
+    stepToSign: string;
+    stepPending: string;
+    stepDone: string;
+    stepFailed: string;
+    stepNext: string;
   };
   wallet: {
     title: string;
@@ -421,6 +436,22 @@ const EN_COPY: SolaryCopy = {
     shareOnX: "Share on X",
     viewSolscan: "View on Solscan",
     done: "Done",
+    phoenixChecking: "Checking your Phoenix account…",
+    phoenixReadFailed: "Could not read your Phoenix account:",
+    phoenixSetupTitle: "Set up Phoenix before this hedge",
+    phoenixRegisterStep: "Create Phoenix account",
+    phoenixRegisterNote:
+      "Phoenix adds its own onboarding signature, then submits the transaction you sign.",
+    phoenixDepositStep: "Deposit collateral",
+    phoenixHedgeStep: "Sign the hedge",
+    phoenixSolCost: "SOL debited (rent + fee)",
+    simulationOk: "simulation OK",
+    simulating: "Simulating…",
+    stepToSign: "To sign",
+    stepPending: "Waiting for wallet…",
+    stepDone: "Done",
+    stepFailed: "Failed",
+    stepNext: "Next",
   },
   wallet: {
     title: "Wallets & Live Presets",
@@ -682,6 +713,22 @@ const FR_COPY: SolaryCopy = {
     shareOnX: "Partager sur X",
     viewSolscan: "Voir sur Solscan",
     done: "Terminer",
+    phoenixChecking: "Vérification de votre compte Phoenix…",
+    phoenixReadFailed: "Impossible de lire votre compte Phoenix :",
+    phoenixSetupTitle: "Préparer Phoenix avant cette couverture",
+    phoenixRegisterStep: "Créer le compte Phoenix",
+    phoenixRegisterNote:
+      "Phoenix ajoute sa propre signature d'onboarding, puis soumet la transaction que vous signez.",
+    phoenixDepositStep: "Déposer le collatéral",
+    phoenixHedgeStep: "Signer la couverture",
+    phoenixSolCost: "SOL débité (loyer + frais)",
+    simulationOk: "simulation OK",
+    simulating: "Simulation…",
+    stepToSign: "À signer",
+    stepPending: "En attente du wallet…",
+    stepDone: "Fait",
+    stepFailed: "Échec",
+    stepNext: "Ensuite",
   },
   wallet: {
     title: "Wallets & Profils Live",
