@@ -98,7 +98,9 @@ export function parseJupiterPerpPosition(
     unrealizedPnlUsd,
     accruedFeeUsd,
     openCloseFeeEstUsd,
-    hourlyCarryRate: matchingRate?.hourlyRate ?? 0.000015,
+    // WHY: With no live rate the carry is unknown, so it stays at zero (as on Phoenix) instead of
+    // an assumed borrow rate that would feed daily cost, runway and venue-switch figures.
+    hourlyCarryRate: matchingRate?.hourlyRate ?? 0,
     maintenanceMarginUsd,
   };
 }

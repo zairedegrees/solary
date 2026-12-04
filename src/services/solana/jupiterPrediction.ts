@@ -61,12 +61,10 @@ export interface RawJupiterPredictionPosition {
   };
 }
 
-interface RawJupiterPredictionOrder {
-  orderPubkey?: string;
-  id?: string;
+export interface RawJupiterPredictionOrder {
+  pubkey?: string;
   marketId?: string;
   sizeUsd?: string;
-  totalCostUsd?: string;
   status?: string;
 }
 
@@ -214,6 +212,35 @@ export function parseJupiterPredictionPosition(
 }
 
 /**
+ * Pure parser keeping only the orders that still lock funds. Jupiter returns the whole order
+ * history (`pending`, `filled`, `failed`): a filled order is already a position and a failed
+ * one locks nothing, so only `pending` orders count, at their notional.
+ *
+ * @param raw - Items returned by `/prediction/v1/orders`.
+ * @param walletAddress - Owner wallet Base58 address.
+ * @returns Pending orders as locked resting orders.
+ */
+export function parseJupiterPredictionOrders(
+  raw: RawJupiterPredictionOrder[],
+  walletAddress: string
+): RestingOrder[] {
+  const restingOrders: RestingOrder[] = [];
+  raw.forEach((ord, i) => {
+    if (ord.status?.toLowerCase() !== "pending") return;
+    const lockedUsd = toNum(ord.sizeUsd, 0) / MICRO_USD;
+    if (lockedUsd <= 0.01) return;
+    restingOrders.push({
+      id: `jup-pred-ord-${ord.pubkey ?? `${ord.marketId ?? "market"}-${i}`}`,
+      walletAddress,
+      venue: "jupiter-prediction",
+      label: `Pending prediction order (${ord.marketId ?? "market"})`,
+      lockedUsd,
+    });
+  });
+  return restingOrders;
+}
+
+/**
  * Fetches live Jupiter Prediction positions and active resting limit orders for a wallet.
  *
  * @param walletAddress - Validated Solana Base58 wallet address.
@@ -248,21 +275,10 @@ export async function fetchJupiterPredictionPositions(
     .map((item) => parseJupiterPredictionPosition(item, walletAddress))
     .filter((p): p is PredictionPosition => p !== null);
 
-  const restingOrders: RestingOrder[] = [];
+  let restingOrders: RestingOrder[] = [];
   if (ordRes.ok) {
     const ordJson = (await ordRes.json()) as { data?: RawJupiterPredictionOrder[] };
-    for (const ord of ordJson.data ?? []) {
-      const lockedUsd = toNum(ord.totalCostUsd ?? ord.sizeUsd, 0) / MICRO_USD;
-      if (lockedUsd > 0.01) {
-        restingOrders.push({
-          id: `jup-pred-ord-${ord.orderPubkey ?? ord.id ?? Math.random()}`,
-          walletAddress,
-          venue: "jupiter-prediction",
-          label: `Pending prediction order (${ord.marketId ?? "market"})`,
-          lockedUsd,
-        });
-      }
-    }
+    restingOrders = parseJupiterPredictionOrders(ordJson.data ?? [], walletAddress);
   }
 
   return { positions, restingOrders };

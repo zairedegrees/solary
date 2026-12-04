@@ -5,6 +5,7 @@ import { NATIVE_SOL_MINT } from "@/services/solana/constants";
 import { parseJupiterPerpPosition } from "@/services/solana/jupiterPerps";
 import {
   inferMarketCorrelation,
+  parseJupiterPredictionOrders,
   parseJupiterPredictionPosition,
 } from "@/services/solana/jupiterPrediction";
 import { parsePhoenixFundingRate } from "@/services/solana/phoenixPerps";
@@ -73,6 +74,40 @@ describe("Jupiter Perps micro-USD parser", () => {
     expect(parsed?.accruedFeeUsd).toBe(42.5);
     expect(parsed?.openCloseFeeEstUsd).toBeCloseTo(13.8, 5);
     expect(parsed?.hourlyCarryRate).toBe(0.000015);
+  });
+
+  it("reports zero carry instead of an assumed rate when no live rate matches", () => {
+    const parsed = parseJupiterPerpPosition(
+      {
+        positionPubkey: "58iW7Wtfo2yCqfGWfbDNyGqXrA7aSeBHBUJJ46gdkM1K",
+        marketMint: NATIVE_SOL_MINT,
+        side: "long",
+        sizeUsdDelta: "11500000000",
+        entryPrice: "70.00",
+      },
+      "Hdf9eaWg7YwRGDY55yg6px3prWzChgMN9x72no9WiXf6",
+      []
+    );
+
+    expect(parsed?.hourlyCarryRate).toBe(0);
+  });
+});
+
+describe("Jupiter Prediction order parser", () => {
+  const wallet = "Hdf9eaWg7YwRGDY55yg6px3prWzChgMN9x72no9WiXf6";
+
+  it("locks funds for pending orders only, at their notional, with a stable id", () => {
+    const raw = [
+      { pubkey: "ordPending", marketId: "MKT-1", status: "pending", sizeUsd: "25000000" },
+      { pubkey: "ordFilled", marketId: "MKT-1", status: "filled", sizeUsd: "40000000" },
+      { pubkey: "ordFailed", marketId: "MKT-2", status: "failed", sizeUsd: "60000000" },
+      { marketId: "MKT-3", sizeUsd: "10000000" },
+    ];
+
+    const orders = parseJupiterPredictionOrders(raw, wallet);
+
+    expect(orders).toHaveLength(1);
+    expect(orders[0]).toMatchObject({ id: "jup-pred-ord-ordPending", lockedUsd: 25 });
   });
 });
 
