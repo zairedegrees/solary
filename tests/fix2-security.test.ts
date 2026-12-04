@@ -129,7 +129,11 @@ describe("API rate limit in middleware (security-1, security-5)", () => {
 });
 
 describe("portfolio cache key (security-1)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it("ignores a client demo=true flag on wallet requests", async () => {
+    vi.stubEnv("ORBITFLARE_RPC_URL", "https://rpc.test");
+    vi.stubEnv("JUPITER_API_KEY", "test-key");
     const { GET } = await import("@/app/api/portfolio/route");
     const { fetchAggregatedPortfolio } = await import("@/services/solana/aggregator");
     const wallet = "Hdf9eaWg7YwRGDY55yg6px3prWzChgMN9x72no9WiXf6";

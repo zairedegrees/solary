@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { getServerEnvStatus } from "@/lib/env";
 import { fetchAggregatedPortfolio } from "@/services/solana/aggregator";
 import { LIVE_DEMO_PRESETS } from "@/services/solana/constants";
 
 export const dynamic = "force-dynamic";
+
+const LIVE_DATA_OFF =
+  "Live data is off: set ORBITFLARE_RPC_URL and JUPITER_API_KEY in .env.local, or open the Showcase portfolio from the wallet menu to explore sample data.";
 
 /**
  * GET /api/portfolio?wallets=addr1,addr2  OR  GET /api/portfolio?preset=hybrid|perp|prediction
@@ -40,6 +44,11 @@ export async function GET(request: NextRequest) {
         { error: 'Missing required query parameter: provide either "wallets" or "preset".' },
         { status: 400 }
       );
+    }
+
+    const env = getServerEnvStatus();
+    if (!env.hasOrbitFlareRpc || !env.hasJupiterApiKey) {
+      return NextResponse.json({ error: LIVE_DATA_OFF }, { status: 503 });
     }
 
     const data = await fetchAggregatedPortfolio(rawWallets, isDemo);

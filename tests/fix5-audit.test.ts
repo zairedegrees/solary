@@ -1,8 +1,9 @@
 import { NextRequest } from "next/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { GET as portfolioGet } from "@/app/api/portfolio/route";
 import { analyzePortfolio, createPresetWorkspace, evaluatePlaybook } from "@/lib/quant";
+import { fetchAggregatedPortfolio } from "@/services/solana/aggregator";
 import type { PortfolioSnapshot, SpotAsset } from "@/types/portfolio";
 
 vi.mock("@/services/solana/aggregator", () => ({
@@ -59,7 +60,29 @@ describe("Phoenix hedge plans only target markets the app can trade", () => {
   });
 });
 
+describe("/api/portfolio without live keys", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("answers 503 with setup guidance instead of an empty portfolio", async () => {
+    vi.stubEnv("ORBITFLARE_RPC_URL", "");
+    vi.stubEnv("JUPITER_API_KEY", "");
+    vi.mocked(fetchAggregatedPortfolio).mockClear();
+
+    const res = await portfolioGet(new NextRequest("http://localhost/api/portfolio?preset=hybrid"));
+
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/\.env\.local.*Showcase/);
+    expect(fetchAggregatedPortfolio).not.toHaveBeenCalled();
+  });
+});
+
 describe("/api/portfolio cache policy", () => {
+  beforeEach(() => {
+    vi.stubEnv("ORBITFLARE_RPC_URL", "https://rpc.test");
+    vi.stubEnv("JUPITER_API_KEY", "test-key");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
   const cacheControl = async (query: string) =>
     (await portfolioGet(new NextRequest(`http://localhost/api/portfolio?${query}`))).headers.get(
       "Cache-Control"
