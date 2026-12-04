@@ -1,104 +1,69 @@
-import { PublicKey } from "@solana/web3.js";
-
-import { KNOWN_MINTS, TOKEN_2022_PROGRAM_ID, TOKEN_PROGRAM_ID } from "@/services/solana/constants";
-import { getOrbitFlareConnection } from "@/services/solana/rpc";
+import { getServerEnv } from "@/lib/env";
+import { inferMarketCorrelation } from "@/services/solana/jupiterPrediction";
 import type { PredictionPosition } from "@/types/portfolio";
 
-const WORLD_PUBLIC_MARKETS_ENDPOINTS = [
-  "https://world.xyz/api/v1/markets",
-  "https://api.world.xyz/v1/markets",
-];
+const WORLD_POSITIONS_URL = "https://api.world.xyz/api/v1/positions";
+const BASE_UNITS = 1_000_000;
 
-interface WorldMarketMeta {
-  id: string;
-  question: string;
-  category?: string;
-  yesMint?: string;
-  noMint?: string;
-  yesPrice?: number;
-  noPrice?: number;
-  resolutionDateIso?: string | null;
+interface RawWorldPosition {
+  marketTicker: string;
+  marketTitle: string;
+  outcome: string;
+  outcomeMint: string;
+  size: string;
+  avgEntryPrice: string;
+  markPrice?: string | null;
 }
 
 /**
- * Attempts to read World.xyz public market metadata if accessible, returning an empty map
- * gracefully when gated (circuit-breaker so World.xyz never blocks portfolio aggregation).
- */
-async function fetchWorldMarketRegistry(): Promise<
-  Map<string, { meta: WorldMarketMeta; isYes: boolean }>
-> {
-  const byMint = new Map<string, { meta: WorldMarketMeta; isYes: boolean }>();
-
-  for (const endpoint of WORLD_PUBLIC_MARKETS_ENDPOINTS) {
-    try {
-      const res = await fetch(endpoint, { signal: AbortSignal.timeout(3_000) });
-      if (!res.ok) continue;
-      const contentType = res.headers.get("content-type") ?? "";
-      if (!contentType.includes("application/json")) continue;
-
-      const json = (await res.json()) as { data?: WorldMarketMeta[]; markets?: WorldMarketMeta[] };
-      const list = json.data ?? json.markets ?? [];
-      for (const item of list) {
-        if (item.yesMint) byMint.set(item.yesMint, { meta: item, isYes: true });
-        if (item.noMint) byMint.set(item.noMint, { meta: item, isYes: false });
-      }
-      if (byMint.size > 0) break;
-    } catch {
-      // Circuit-breaker: gracefully skip unreachable optional endpoint
-    }
-  }
-
-  return byMint;
-}
-
-/**
- * Scans a Solana wallet's SPL & Token-2022 balances for self-custodial World.xyz YES/NO
- * outcome tokens via OrbitFlare RPC.
+ * Fetches a wallet's open World.xyz positions from the documented Metadata API
+ * (`GET /api/v1/positions`). Returns an empty list without a network call when
+ * `WORLD_API_KEY` is not configured.
  *
  * @param walletAddress - Validated Solana Base58 wallet address.
- * @returns Normalized World.xyz prediction positions found in the wallet.
+ * @returns Normalized World.xyz prediction positions.
  */
 export async function fetchWorldPredictionPositions(
   walletAddress: string
 ): Promise<PredictionPosition[]> {
-  const registry = await fetchWorldMarketRegistry();
-  if (registry.size === 0) {
-    return [];
+  const { WORLD_API_KEY } = getServerEnv();
+  if (!WORLD_API_KEY) return [];
+
+  const res = await fetch(`${WORLD_POSITIONS_URL}?wallet=${encodeURIComponent(walletAddress)}`, {
+    headers: { "x-api-key": WORLD_API_KEY },
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!res.ok) {
+    throw new Error(`World positions failed with HTTP ${res.status}`);
   }
 
-  const conn = getOrbitFlareConnection();
-  const owner = new PublicKey(walletAddress);
-  const [spl, tok22] = await Promise.all([
-    conn.getParsedTokenAccountsByOwner(owner, { programId: TOKEN_PROGRAM_ID }, "confirmed"),
-    conn.getParsedTokenAccountsByOwner(owner, { programId: TOKEN_2022_PROGRAM_ID }, "confirmed"),
-  ]);
-
+  const json = (await res.json()) as { positions?: RawWorldPosition[] };
   const positions: PredictionPosition[] = [];
-  for (const acc of [...spl.value, ...tok22.value]) {
-    const info = (
-      acc.account.data as {
-        parsed?: { info?: { mint: string; tokenAmount: { uiAmount: number } } };
-      }
-    ).parsed?.info;
-    if (!info || KNOWN_MINTS[info.mint] || info.tokenAmount.uiAmount <= 0) continue;
+  for (const p of json.positions ?? []) {
+    const shares = Number(p.size) / BASE_UNITS;
+    const avgEntryPrice = Number(p.avgEntryPrice);
+    if (!(shares > 0) || !Number.isFinite(avgEntryPrice)) continue;
 
-    const match = registry.get(info.mint);
-    if (!match) continue;
-
-    const markPrice = match.isYes ? (match.meta.yesPrice ?? 0.5) : (match.meta.noPrice ?? 0.5);
+    // An unquoted market omits markPrice: carry it at cost rather than invent a mark.
+    const mark = Number(p.markPrice ?? NaN);
+    const outcome = p.outcome.toLowerCase() === "no" ? "NO" : "YES";
+    const question = p.marketTitle || p.marketTicker;
+    const { correlatedAsset, correlationBeta: beta } = inferMarketCorrelation(question);
     positions.push({
-      id: `world-${info.mint}`,
+      id: `world-${walletAddress}-${p.outcomeMint}`,
       walletAddress,
       venue: "world",
-      marketId: match.meta.id,
-      question: match.meta.question,
-      category: match.meta.category ?? "other",
-      outcome: match.isYes ? "YES" : "NO",
-      shares: info.tokenAmount.uiAmount,
-      avgEntryPrice: markPrice,
-      markPrice,
-      resolutionDateIso: match.meta.resolutionDateIso ?? null,
+      marketId: p.marketTicker,
+      question,
+      category: "other",
+      outcome,
+      shares,
+      avgEntryPrice,
+      markPrice: Number.isFinite(mark) ? mark : avgEntryPrice,
+      resolutionDateIso: null,
       status: "open",
+      correlatedAsset,
+      correlationBeta: beta !== undefined && outcome === "NO" ? (-beta as -1 | 0 | 1) : beta,
     });
   }
 
