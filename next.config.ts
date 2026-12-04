@@ -1,10 +1,10 @@
 import type { NextConfig } from "next";
 import path from "path";
 
-// POURQUOI: Les SDKs Solana (@solana/web3.js, @coral-xyz/anchor) peuvent référencer
-// des modules Node optionnels côté client ; on externalise/désactive les polyfills inutiles
-// pour garder un bundle Next.js rapide et sans erreurs webpack/turbopack.
-// outputFileTracingRoot fixe la racine au dossier solary (évite le warning multi-lockfile).
+// WHY: Solana SDKs (@solana/web3.js, @coral-xyz/anchor) can reference optional Node modules
+// on the client; we externalize them and disable the unneeded polyfills to keep the Next.js
+// bundle fast and free of webpack/turbopack errors.
+// outputFileTracingRoot pins the root to the solary folder (avoids the multi-lockfile warning).
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
