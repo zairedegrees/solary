@@ -5,15 +5,9 @@ import { SolaryProviders } from "@/components/providers/SolaryProviders";
 
 import "./globals.css";
 
-// POURQUOI: Satoshi (Fontshare, licence libre ITF) reproduit les proportions néo-grotesques
-// géométriques d'Aeonik Pro (utilisé par Revolut) tout en étant auto-hébergé sans latence CDN.
-const satoshi = localFont({
-  src: "./fonts/Satoshi-Variable.woff2",
-  weight: "300 900",
-  style: "normal",
-  variable: "--font-solary-display",
-  display: "swap",
-});
+// WHY: Satoshi's ITF Free Font License allows use on our own site but not redistribution of the
+// font file, so it is not committed here: the Fontshare API serves it and DM Sans is the fallback.
+const SATOSHI_STYLESHEET = "https://api.fontshare.com/v2/css?f[]=satoshi@1&display=swap";
 
 // WHY: self-hosted (OFL, ./fonts/OFL-*.txt) so the build no longer depends on Google Fonts;
 // DM Sans pinned at opsz 9 and JetBrains Mono cut down to latin, like the files Google served.
@@ -62,8 +56,8 @@ export const viewport: Viewport = {
 
 /**
  * Root application layout for Solary Consumer FinTech PWA.
- * Pairs self-hosted Satoshi Variable (Revolut/Aeonik-grade display & balances)
- * with DM Sans (clean dense financial UI copy) and JetBrains Mono (Solana addresses).
+ * Pairs Satoshi Variable (display & balances, served by the Fontshare API) with self-hosted
+ * DM Sans (UI copy) and JetBrains Mono (Solana addresses).
  */
 export default function RootLayout({
   children,
@@ -73,9 +67,14 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${satoshi.variable} ${dmSans.variable} ${jetbrainsMono.variable}`}
+      className={`${dmSans.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <link rel="preconnect" href="https://api.fontshare.com" />
+        <link rel="preconnect" href="https://cdn.fontshare.com" crossOrigin="" />
+        <link rel="stylesheet" href={SATOSHI_STYLESHEET} />
+      </head>
       <body className="min-h-screen bg-[var(--solary-ground)] text-[var(--solary-ink)]">
         <SolaryProviders>{children}</SolaryProviders>
       </body>

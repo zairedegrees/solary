@@ -8,6 +8,7 @@
    ============================================================================ */
 
 :root {
+  --font-solary-display: "Satoshi";
   --solary-ground: #f5f7fa;
   --solary-surface: #ffffff;
   --solary-surface-elevated: #ffffff;
