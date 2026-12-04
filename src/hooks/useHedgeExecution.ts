@@ -13,6 +13,12 @@ export function predictionDepositUsd(plan: DetailedHedgePlan): number {
   return Math.max(5, plan.upfrontCostUsd);
 }
 
+export function hasLiveInsuranceMarket(
+  plan: DetailedHedgePlan
+): plan is DetailedHedgePlan & { matchedMarket: NonNullable<DetailedHedgePlan["matchedMarket"]> } {
+  return plan.matchedMarket?.marketId.startsWith("SIM-") === false;
+}
+
 function base64ToBytes(b64: string): Uint8Array {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
@@ -60,8 +66,8 @@ export function useHedgeExecution() {
       const ownerPubkey = publicKey.toBase58();
       let buildPayload: Record<string, unknown>;
 
-      if (plan.kind === "event_insurance" && plan.matchedMarket) {
-        if (plan.matchedMarket.marketId.startsWith("SIM-")) {
+      if (plan.kind === "event_insurance") {
+        if (!hasLiveInsuranceMarket(plan)) {
           throw new Error(
             "No live correlated market matched right now — refresh catalog or pick a live Jupiter Prediction contract."
           );

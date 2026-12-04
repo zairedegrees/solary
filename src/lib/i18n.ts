@@ -152,6 +152,7 @@ export interface SolaryCopy {
     collateralLocked: string;
     stressOffset: string;
     noPayoutInRange: string;
+    nothingToSign: string;
     watchOnlyTitle: string;
     watchOnlyDesc: string;
     previewReceiptBtn: string;
@@ -404,6 +405,8 @@ const EN_COPY: SolaryCopy = {
     collateralLocked: "Margin locked",
     stressOffset: "Stress offset",
     noPayoutInRange: "No payout is modelled in the displayed range, so no offset is shown.",
+    nothingToSign:
+      "No live Jupiter Prediction contract backs this plan, so there is nothing to sign.",
     watchOnlyTitle: "Watch-Only Mode",
     watchOnlyDesc:
       "Connect Solflare or Phantom to sign and broadcast on Mainnet, or preview the Solary Protected Receipt Card below.",
@@ -661,6 +664,8 @@ const FR_COPY: SolaryCopy = {
     stressOffset: "Protection choc",
     noPayoutInRange:
       "Aucun paiement n'est modélisé dans la plage affichée : aucune compensation n'est donc indiquée.",
+    nothingToSign:
+      "Aucun contrat Jupiter Prediction en cours ne correspond à ce plan : il n'y a rien à signer.",
     watchOnlyTitle: "Mode Lecture Seule (Watch-Only)",
     watchOnlyDesc:
       "Connectez Solflare ou Phantom pour signer sur Mainnet, ou testez l'aperçu de la Receipt Card Solary ci-dessous.",

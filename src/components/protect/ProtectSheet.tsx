@@ -24,7 +24,7 @@ import {
 } from "recharts";
 
 import { SolaryDrawer } from "@/components/ui/SolaryDrawer";
-import { predictionDepositUsd } from "@/hooks/useHedgeExecution";
+import { hasLiveInsuranceMarket, predictionDepositUsd } from "@/hooks/useHedgeExecution";
 import { formatSignedPct, formatUsdCompact, formatUsdExact } from "@/lib/format";
 import { getCopy } from "@/lib/i18n";
 import {
@@ -67,7 +67,7 @@ function planFigures(plan: DetailedHedgePlan, quote?: BuiltHedgeTransaction["quo
       payoffRatio: plan.insuranceEfficiencyRatio,
     };
   }
-  const costUsd = predictionDepositUsd(plan);
+  const costUsd = hasLiveInsuranceMarket(plan) ? predictionDepositUsd(plan) : plan.upfrontCostUsd;
   if (plan.insuranceEfficiencyRatio === undefined) {
     return { costUsd, offsetUsd: undefined, payoffRatio: undefined };
   }
@@ -79,7 +79,11 @@ function planFigures(plan: DetailedHedgePlan, quote?: BuiltHedgeTransaction["quo
 
 function planHeadline(plan: DetailedHedgePlan): { title: string; summary: string } {
   const depositUsd = predictionDepositUsd(plan);
-  if (plan.kind !== "event_insurance" || !plan.matchedMarket || depositUsd <= plan.upfrontCostUsd) {
+  if (
+    plan.kind !== "event_insurance" ||
+    !hasLiveInsuranceMarket(plan) ||
+    depositUsd <= plan.upfrontCostUsd
+  ) {
     return { title: plan.title, summary: plan.plainSummary };
   }
   const { outcome, pricePerShare, question } = plan.matchedMarket;
@@ -288,6 +292,7 @@ export function ProtectSheet({
 
   const figures = planFigures(plan, built?.quoteSummary);
   const headline = planHeadline(plan);
+  const nothingToSign = plan.kind === "event_insurance" && !hasLiveInsuranceMarket(plan);
 
   const runConfirmation = async (demoPreview: boolean) => {
     if (inFlightRef.current) return;
@@ -729,7 +734,7 @@ export function ProtectSheet({
                 <span>Execution route</span>
                 <span className="font-semibold text-[var(--solary-ink)]">{venueLabel}</span>
               </div>
-              {plan.kind !== "phoenix_venue_switch" && (
+              {plan.kind !== "phoenix_venue_switch" && !nothingToSign && (
                 <>
                   <div className="flex justify-between">
                     <span>Pre-flight simulation</span>
@@ -776,6 +781,10 @@ export function ProtectSheet({
               <div className="rounded-xl bg-[var(--solary-soft)] px-3.5 py-2.5 text-xs text-[var(--solary-ink-2)]">
                 Manual switch: close this position on its current venue, then reopen it on{" "}
                 {venueLabel}. Solary does not sign venue switches.
+              </div>
+            ) : nothingToSign ? (
+              <div className="rounded-xl bg-[var(--solary-soft)] px-3.5 py-2.5 text-xs text-[var(--solary-ink-2)]">
+                {copy.nothingToSign}
               </div>
             ) : isWatchOnly ? (
               <div className="space-y-2.5 pt-1">
