@@ -57,6 +57,8 @@ export interface SolaryCopy {
     spotToken: string;
     loadError: string;
     retry: string;
+    unpriced: string;
+    noHoldings: string;
   };
   kpi: {
     var95: { label: string; desc: string };
@@ -242,6 +244,8 @@ const EN_COPY: SolaryCopy = {
     spotToken: "Spot token",
     loadError: "We couldn't load this portfolio.",
     retry: "Retry",
+    unpriced: "Unpriced",
+    noHoldings: "No holdings",
   },
   kpi: {
     var95: {
@@ -499,6 +503,8 @@ const FR_COPY: SolaryCopy = {
     spotToken: "Token Spot",
     loadError: "Impossible de charger ce portefeuille.",
     retry: "Réessayer",
+    unpriced: "Non coté",
+    noHoldings: "Aucun actif",
   },
   kpi: {
     var95: {

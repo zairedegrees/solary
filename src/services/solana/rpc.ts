@@ -3,7 +3,9 @@ import { Connection, LAMPORTS_PER_SOL, PublicKey } from "@solana/web3.js";
 import { TtlCache } from "@/lib/cache";
 import { getServerEnv } from "@/lib/env";
 import {
+  JITOSOL_MINT,
   KNOWN_MINTS,
+  MSOL_MINT,
   NATIVE_SOL_MINT,
   TOKEN_2022_PROGRAM_ID,
   TOKEN_PROGRAM_ID,
@@ -13,6 +15,7 @@ import type { SpotAsset } from "@/types/portfolio";
 const JUPITER_PRICE_V3_URL = "https://api.jup.ag/price/v3";
 const MAX_MINTS_PER_PRICE_CALL = 50;
 const MIN_VISIBLE_SPOT_USD = 0.05;
+const SOL_LST_MINTS = new Set([JITOSOL_MINT, MSOL_MINT]);
 
 const priceCache = new TtlCache<Record<string, number>>(20_000);
 
@@ -68,11 +71,14 @@ export function getOrbitFlareConnection(): Connection {
 /**
  * Fetches live USD token prices from Jupiter Price API v3 with 20s caching.
  *
+ * SOL is added to the batch when a liquid-staking token is priced, for its underlying price.
+ *
  * @param mints - List of SPL token mint addresses.
  * @returns Map of mint address to USD price.
  */
 export async function fetchTokenPricesUsd(mints: string[]): Promise<Record<string, number>> {
-  const uniqueMints = [...new Set(mints.filter(Boolean))].sort();
+  const withSol = mints.some((m) => SOL_LST_MINTS.has(m)) ? [...mints, NATIVE_SOL_MINT] : mints;
+  const uniqueMints = [...new Set(withSol.filter(Boolean))].sort();
   if (uniqueMints.length === 0) {
     return {};
   }
@@ -156,12 +162,13 @@ export async function fetchWalletBalances(walletAddress: string): Promise<Map<st
 
 /**
  * Turns wallet balances into spot assets valued with a Jupiter price map shared by the snapshot.
- * Without prices (`null`), stablecoins stay at $1 and other assets are listed as unpriced.
+ * Without prices (`null`), stablecoins stay at $1, other known assets are listed as unpriced
+ * and unknown mints stay hidden.
  *
  * @param walletAddress - Owner wallet Base58 address.
  * @param balances - Map of mint address to UI amount.
  * @param prices - Map of mint address to USD price, or `null` when the price API failed.
- * @returns Array of spot assets above dust threshold, plus unpriced ones.
+ * @returns Array of spot assets above dust threshold, plus unpriced known ones.
  */
 export function priceSpotAssets(
   walletAddress: string,
@@ -171,10 +178,11 @@ export function priceSpotAssets(
   const assets: SpotAsset[] = [];
   for (const [mint, amount] of balances.entries()) {
     const known = KNOWN_MINTS[mint];
-    const isUnpriced = prices === null && !known?.isStablecoin;
+    const isUnpriced = prices === null && known !== undefined && !known.isStablecoin;
     const priceUsd = prices?.[mint] ?? (known?.isStablecoin ? 1 : 0);
     const valueUsd = amount * priceUsd;
     if (valueUsd < MIN_VISIBLE_SPOT_USD && !isUnpriced) continue;
+    const underlyingPriceUsd = SOL_LST_MINTS.has(mint) ? prices?.[NATIVE_SOL_MINT] : undefined;
 
     assets.push({
       walletAddress,
@@ -185,6 +193,7 @@ export function priceSpotAssets(
       valueUsd,
       isStablecoin: known?.isStablecoin ?? false,
       ...(isUnpriced && { isUnpriced }),
+      ...(underlyingPriceUsd !== undefined && { underlyingPriceUsd }),
     });
   }
 

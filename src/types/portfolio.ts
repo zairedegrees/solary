@@ -20,6 +20,8 @@ export interface SpotAsset {
   valueUsd: number;
   isStablecoin: boolean;
   isUnpriced?: boolean;
+  /** SOL price on liquid-staking rows (JitoSOL, mSOL). */
+  underlyingPriceUsd?: number;
 }
 
 export interface PerpPosition {

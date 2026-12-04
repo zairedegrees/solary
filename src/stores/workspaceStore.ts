@@ -3,7 +3,13 @@ import { persist } from "zustand/middleware";
 
 import { getCopy, type AppLocale, type AppTheme } from "@/lib/i18n";
 import { createPresetWorkspace, DEFAULT_HEDGE_RULES } from "@/lib/quant";
-import type { HedgeRuleId, KpiId, SmartPresetId, WorkspaceConfig } from "@/types/portfolio";
+import type {
+  HedgeRuleConfig,
+  HedgeRuleId,
+  KpiId,
+  SmartPresetId,
+  WorkspaceConfig,
+} from "@/types/portfolio";
 
 export type AppTabId = "portfolio" | "simulate" | "intel" | "playbook";
 export type WalletSourceMode = "preset" | "watch" | "connected" | "showcase";
@@ -41,6 +47,23 @@ export interface WorkspaceState {
 }
 
 const INITIAL_CONFIG = createPresetWorkspace("wealth");
+
+function mergeHedgeRules(persisted: unknown): Record<HedgeRuleId, HedgeRuleConfig> {
+  const saved = (persisted ?? {}) as Partial<Record<HedgeRuleId, Partial<HedgeRuleConfig> | null>>;
+  const rules = { ...DEFAULT_HEDGE_RULES };
+  for (const id of Object.keys(rules) as HedgeRuleId[]) {
+    const { enabled, threshold } = saved[id] ?? {};
+    rules[id] = {
+      id,
+      enabled: typeof enabled === "boolean" ? enabled : rules[id].enabled,
+      threshold:
+        typeof threshold === "number" && Number.isFinite(threshold)
+          ? threshold
+          : rules[id].threshold,
+    };
+  }
+  return rules;
+}
 
 /**
  * Persisted client store powering Solary's modular KPIs, custom Hedge Playbook rules,
@@ -221,7 +244,7 @@ export const useWorkspaceStore = create<WorkspaceState>()(
               ? {
                   activePreset: isPreset(config.activePreset) ? config.activePreset : "custom",
                   enabledKpis: config.enabledKpis.filter((id) => Object.hasOwn(knownKpis, id)),
-                  hedgeRules: { ...DEFAULT_HEDGE_RULES, ...config.hedgeRules },
+                  hedgeRules: mergeHedgeRules(config.hedgeRules),
                 }
               : currentState.config;
         const walletMode: WalletSourceMode =

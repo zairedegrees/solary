@@ -43,6 +43,8 @@ export interface AnalyzedPerpPosition extends PerpPosition {
   /** Signed distance to liquidation: negative for LONG (-11.8%), positive for SHORT (+27.8%). */
   signedDistanceToLiqPct: number | null;
   absDistanceToLiqPct: number | null;
+  /** Unsigned USD delta at mark (quantity x mark). */
+  markNotionalUsd: number;
   /** Exact USDC collateral top-up needed to reach 25% liquidation buffer. */
   marginTopUpTo25PctUsd: number;
   /** Days until carry fees drain available margin buffer if price stays flat (null if earning carry). */
@@ -295,6 +297,7 @@ export function analyzePerpPosition(
     carryAprPct,
     signedDistanceToLiqPct,
     absDistanceToLiqPct,
+    markNotionalUsd,
     marginTopUpTo25PctUsd,
     feeRunwayDays,
     venueArbitrage,
@@ -497,7 +500,7 @@ export function analyzePortfolio(
   for (const p of perps) {
     const entry = ensureAsset(p.asset);
     const sign = p.side === "LONG" ? 1 : -1;
-    entry.perp += sign * p.sizeUsd;
+    entry.perp += sign * p.markNotionalUsd;
     if (p.side === "LONG") entry.hasLongPerp = true;
     else entry.hasShortPerp = true;
   }

@@ -65,6 +65,7 @@ interface AggregatedSpotRow {
   key: string;
   symbol: string;
   isStablecoin: boolean;
+  isUnpriced: boolean;
   amount: number;
   valueUsd: number;
   priceUsd: number;
@@ -185,6 +186,14 @@ function renderKpiDisplay(
       };
     case "netDelta": {
       const top = analytics.assetDeltas[0];
+      if (analytics.trueNetWorthUsd < 1) {
+        return {
+          label: copy.kpi.netDelta.label,
+          value: "—",
+          sub: copy.home.noHoldings,
+          tone: "ink",
+        };
+      }
       if (!top) {
         return {
           label: copy.kpi.netDelta.label,
@@ -389,6 +398,7 @@ export function PortfolioHomeView({
           key,
           symbol: s.symbol,
           isStablecoin: s.isStablecoin,
+          isUnpriced: s.isUnpriced === true,
           amount: s.amount,
           valueUsd: s.valueUsd,
           priceUsd: s.priceUsd,
@@ -1048,14 +1058,18 @@ export function PortfolioHomeView({
                   <div className="flex shrink-0 items-center gap-5">
                     {/* Real Portfolio Allocation Share on Desktop (zero fake sparkline on stablecoins!) */}
                     <span className="hidden rounded-full bg-[var(--solary-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--solary-ink-2)] tabular-nums sm:inline">
-                      {s.weightPct >= 0.1 ? `${s.weightPct.toFixed(1)}%` : "<0.1%"}
+                      {s.isUnpriced
+                        ? "—"
+                        : s.weightPct >= 0.1
+                          ? `${s.weightPct.toFixed(1)}%`
+                          : "<0.1%"}
                     </span>
                     <div className="min-w-[84px] text-right tabular-nums">
                       <div className="font-display text-sm font-bold text-[var(--solary-ink)]">
-                        {formatUsdCompact(s.valueUsd)}
+                        {s.isUnpriced ? "—" : formatUsdCompact(s.valueUsd)}
                       </div>
                       <div className="text-xs text-[var(--solary-ink-3)]">
-                        {formatPrice(s.priceUsd)}
+                        {s.isUnpriced ? copy.home.unpriced : formatPrice(s.priceUsd)}
                       </div>
                     </div>
                     <span className="h-4 w-4 shrink-0" aria-hidden="true" />

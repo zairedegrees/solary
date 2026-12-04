@@ -192,7 +192,7 @@ export function computePortfolioVaR(
         // Isolated margin loss caps cleanly at current perp equity
         cryptoPnl += -perp.equityUsd;
       } else {
-        const rawPnl = sign * perp.sizeUsd * ret - perp.dailyCarryUsd;
+        const rawPnl = sign * perp.markNotionalUsd * ret - perp.dailyCarryUsd;
         cryptoPnl += Math.max(-perp.equityUsd, rawPnl);
       }
     }

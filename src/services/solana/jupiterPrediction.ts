@@ -176,6 +176,7 @@ export function parseJupiterPredictionPosition(
     status = "expired_unredeemed";
   }
   const payoutPerShare = toNum(raw.payoutUsd, 0) / MICRO_USD / shares;
+  const claimPrice = payoutPerShare > 0 ? payoutPerShare : won && markPrice <= 0 ? 1 : markPrice;
 
   const eventTitle = raw.eventMetadata?.title?.trim() || raw.marketId;
   const marketTitle = raw.marketMetadata?.title?.trim();
@@ -202,11 +203,7 @@ export function parseJupiterPredictionPosition(
     shares,
     avgEntryPrice,
     markPrice:
-      status === "expired_unredeemed"
-        ? 0
-        : status === "claimable" && payoutPerShare > 0
-          ? payoutPerShare
-          : markPrice,
+      status === "expired_unredeemed" ? 0 : status === "claimable" ? claimPrice : markPrice,
     resolutionDateIso,
     status,
     won,

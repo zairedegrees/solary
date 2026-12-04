@@ -1,3 +1,4 @@
+import { formatUsdExact } from "@/lib/format";
 import type {
   AnalyzedPerpPosition,
   AnalyzedPredictionPosition,
@@ -21,6 +22,12 @@ const PHOENIX_TAKER_RATE = 0.00035; // 3.5 bps
 const MAX_INSURANCE_FRACTION_OF_FREE_CASH = 0.1; // Quarter-Kelly / 10% free cash safety cap
 const MIN_INSURANCE_HOURS_TO_EXPIRY = 72;
 const OFF_JUPITER_NOTE = " Place it on World.xyz: Solary routes orders to Jupiter Prediction only.";
+
+/** "$12" for whole dollars, else cents like the sheet's cost figure ("$12.48"). */
+const formatCostUsd = (usd: number) =>
+  Math.round(usd * 100) % 100 === 0
+    ? `$${Math.round(usd).toLocaleString("en-US")}`
+    : formatUsdExact(usd);
 
 export interface DetailedHedgePlan extends HedgeRecommendation {
   /** Exact asset or event targeted (never hardcoded to SOL). */
@@ -232,7 +239,7 @@ function buildEventInsurancePlan(params: {
       ? `Event Insurance: ${params.asset} ${isLongExposed ? "Downside" : "Upside"} Put`
       : `Event Insurance: no live ${params.asset} contract`,
     plainSummary: matched
-      ? `Pay $${upfrontCostUsd.toFixed(0)} USDC (${costPct.toFixed(1)}% of Net Worth) for ${shares} YES shares on "${question}". ${payoutTerms}; max loss is $${upfrontCostUsd.toFixed(0)}. Cushions drawdown without preventing perp liquidation.`
+      ? `Pay ${formatCostUsd(upfrontCostUsd)} USDC (${costPct.toFixed(1)}% of Net Worth) for ${shares} YES shares on "${question}". ${payoutTerms}; max loss is ${formatCostUsd(upfrontCostUsd)}. Cushions drawdown without preventing perp liquidation.`
       : `No live Jupiter Prediction contract on ${params.asset} ${direction} closes ${MIN_INSURANCE_HOURS_TO_EXPIRY / 24}+ days out right now, so there is nothing to buy and no payout is modelled.`,
     upfrontCostUsd,
     collateralRequiredUsd: 0,
@@ -424,7 +431,10 @@ export function evaluatePlaybook(
         markPrice:
           analytics.perps.find((p) => p.asset === dominantAsset.asset)?.markPrice ??
           snapshot?.spotAssets.find((s) => s.symbol.toUpperCase() === dominantAsset.asset)
-            ?.priceUsd,
+            ?.priceUsd ??
+          (dominantAsset.asset === "SOL"
+            ? snapshot?.spotAssets.find((s) => s.underlyingPriceUsd)?.underlyingPriceUsd
+            : undefined),
         freeCashUsd: analytics.freeCashUsd,
         netWorthUsd: analytics.trueNetWorthUsd,
         catalog,
@@ -485,7 +495,7 @@ export function evaluatePlaybook(
         severity: "info",
         venue: pr.venue,
         title: `Resolves in ${Math.max(1, Math.ceil(pr.daysUntilResolution))}d: hedge or trim`,
-        plainSummary: `"${pr.question}" resolves soon ($${pr.markValueUsd.toFixed(0)} at stake). Buy ${hedgeShares} ${opposingOutcome} shares at $${opposingPrice.toFixed(2)} ($${costUsd.toFixed(0)}) or trim before resolution volatility.${onJupiter ? "" : OFF_JUPITER_NOTE}`,
+        plainSummary: `"${pr.question}" resolves soon ($${pr.markValueUsd.toFixed(0)} at stake). Buy ${hedgeShares} ${opposingOutcome} shares at $${opposingPrice.toFixed(2)} (${formatCostUsd(costUsd)}) or trim before resolution volatility.${onJupiter ? "" : OFF_JUPITER_NOTE}`,
         upfrontCostUsd: costUsd,
         collateralRequiredUsd: 0,
         projectedProtectionUsd: hedgeShares - costUsd,
@@ -571,7 +581,7 @@ export function getPositionContextualRemedies(
       });
     }
 
-    const signedNotional = (p.side === "LONG" ? 1 : -1) * p.sizeUsd;
+    const signedNotional = (p.side === "LONG" ? 1 : -1) * p.markNotionalUsd;
     remedies.push(
       buildPhoenixDeltaPlan({
         id: `ctx-delta-${p.id}`,
@@ -636,7 +646,7 @@ export function getPositionContextualRemedies(
     targetPositionId: pr.id,
     severity: "warning",
     venue: pr.venue,
-    title: `Buy ${hedgeShares} ${opposingOutcome} shares ($${costUsd.toFixed(0)})`,
+    title: `Buy ${hedgeShares} ${opposingOutcome} shares (${formatCostUsd(costUsd)})`,
     plainSummary: `Counter-hedge at $${opposingPrice.toFixed(2)}/share. Pays $${hedgeShares} if outcome resolves ${opposingOutcome}.${onJupiter ? "" : OFF_JUPITER_NOTE}`,
     upfrontCostUsd: costUsd,
     collateralRequiredUsd: 0,
