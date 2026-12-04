@@ -24,8 +24,8 @@ export function isAccessGateEnabled(
  * @returns True iff both strings contain identical bytes.
  */
 export function constantTimeEqual(left: string, right: string): boolean {
-  // POURQUOI: Comparaison en temps constant compatible Edge Runtime (sans dépendre de node:crypto)
-  // afin d'éviter toute fuite temporelle lors de la vérification du code ou du jeton HMAC.
+  // WHY: Constant-time comparison compatible with the Edge Runtime (no dependency on node:crypto)
+  // to avoid any timing leak when checking the code or the HMAC token.
   const encoder = new TextEncoder();
   const leftBytes = encoder.encode(left);
   const rightBytes = encoder.encode(right);
@@ -135,7 +135,7 @@ export function sanitizeReturnPath(rawNext: string | null | undefined): string {
   if (!trimmed.startsWith("/")) {
     return "/";
   }
-  // POURQUOI: Les navigateurs lisent "\" comme "/" et ignorent tab/CR/LF : on résout comme eux.
+  // WHY: Browsers read "\" as "/" and ignore tab/CR/LF: we resolve it the same way.
   const base = new URL("https://solary.invalid");
   let url: URL;
   try {

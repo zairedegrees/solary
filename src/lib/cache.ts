@@ -41,8 +41,8 @@ export class TtlCache<T> {
       return existing.value;
     }
 
-    // POURQUOI: Déduplication des promesses en vol (single-flight) pour qu'un pic
-    // de 10 requêtes simultanées sur le même preset démo ne déclenche qu'un seul appel RPC.
+    // WHY: Deduplicating in-flight promises (single-flight) so that a burst
+    // of 10 simultaneous requests on the same demo preset triggers only one RPC call.
     const pending = this.inFlight.get(key);
     if (pending) {
       return pending;

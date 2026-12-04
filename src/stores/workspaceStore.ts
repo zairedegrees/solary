@@ -141,8 +141,8 @@ export const useWorkspaceStore = create<WorkspaceState>()(
 
       syncRecommendedPreset: (recommended) =>
         set((state) => {
-          // POURQUOI: Ne jamais écraser un Playbook personnalisé manuellement par le trader ;
-          // l'auto-détection ne s'applique qu'aux réglages par défaut lors d'un changement de wallet.
+          // WHY: Never overwrite a Playbook the trader customized manually;
+          // auto-detection only applies to default settings when the wallet changes.
           if (state.hasManualConfig || state.config.activePreset === recommended) {
             return state;
           }
@@ -222,9 +222,10 @@ export const useWorkspaceStore = create<WorkspaceState>()(
         theme: state.theme,
         locale: state.locale,
       }),
-      // POURQUOI: Fusion défensive lors de la réhydratation localStorage afin que l'ajout
-      // de nouvelles règles (ex: varCapGuard) ou préférences (theme/locale) ne casse jamais un profil existant.
-      // Chaque champ est revalidé : un KPI renommé ou une valeur corrompue retombe sur le défaut au lieu de planter l'app.
+      // WHY: Defensive merge on localStorage rehydration so that adding new rules
+      // (e.g. varCapGuard) or preferences (theme/locale) never breaks an existing profile.
+      // Each field is revalidated: a renamed KPI or a corrupted value falls back to the default
+      // instead of crashing the app.
       merge: (persistedState, currentState) => {
         const persisted = (persistedState ?? {}) as Partial<WorkspaceState>;
         const watchWallets = Array.isArray(persisted.watchWallets)

@@ -146,9 +146,9 @@ export interface WorkspaceConfig {
   hedgeRules: Record<HedgeRuleId, HedgeRuleConfig>;
 }
 
-// POURQUOI: Séparation stricte des 3 mécaniques de protection (identifiée lors des
-// tests personas) afin de ne jamais confondre un Margin Top-Up, un Delta Hedge
-// linéaire Phoenix et une Event Insurance binaire.
+// WHY: Strict separation of the 3 protection mechanics (identified during the
+// persona tests) so as never to confuse a Margin Top-Up, a linear Phoenix Delta Hedge
+// and a binary Event Insurance.
 export type HedgeActionKind =
   | "margin_topup"
   | "phoenix_delta_hedge"

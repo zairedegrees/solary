@@ -15,8 +15,8 @@ const satoshi = localFont({
   display: "swap",
 });
 
-// POURQUOI: auto-hébergées (OFL, ./fonts/OFL-*.txt) pour que le build ne dépende plus de Google Fonts ;
-// DM Sans figée à opsz 9 et JetBrains Mono réduite au latin, comme les fichiers que servait Google.
+// WHY: self-hosted (OFL, ./fonts/OFL-*.txt) so the build no longer depends on Google Fonts;
+// DM Sans pinned at opsz 9 and JetBrains Mono cut down to latin, like the files Google served.
 const dmSans = localFont({
   src: "./fonts/DMSans-Variable.woff2",
   weight: "100 1000",

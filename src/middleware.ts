@@ -80,8 +80,8 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
     return NextResponse.next();
   }
 
-  // POURQUOI: Bloquer directement les endpoints /api/* en 401 JSON pour protéger
-  // le quota OrbitFlare (50 RPS) et la clé API Jupiter pendant la bêta privée.
+  // WHY: Block /api/* endpoints directly with a 401 JSON to protect
+  // the OrbitFlare quota (50 RPS) and the Jupiter API key during the private beta.
   if (pathname.startsWith("/api/")) {
     return NextResponse.json(
       { error: "Private preview access code required." },

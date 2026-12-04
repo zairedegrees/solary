@@ -6,8 +6,9 @@ import { SolflareWalletAdapter } from "@solana/wallet-adapter-solflare";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
-// POURQUOI: Les clés privées OrbitFlare et Jupiter restent strictement côté serveur (API Routes BFF).
-// Le ConnectionProvider côté client sert uniquement de contexte Wallet Adapter pour la signature non-custodiale.
+// WHY: The OrbitFlare and Jupiter private keys stay strictly server-side (BFF API Routes).
+// The client-side ConnectionProvider only serves as Wallet Adapter context for non-custodial
+// signing.
 const CLIENT_ADAPTER_ENDPOINT = "https://api.mainnet-beta.solana.com";
 
 /**

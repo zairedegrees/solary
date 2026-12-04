@@ -378,8 +378,8 @@ export function PortfolioHomeView({
     [expiredPredictions]
   );
 
-  // POURQUOI: Agréger les tokens Spot identiques sur plusieurs wallets (ex: 2 wallets avec SOL)
-  // évite les doublons visuels et affiche le poids réel dans le portefeuille.
+  // WHY: Aggregating identical Spot tokens across several wallets (e.g. 2 wallets with SOL)
+  // avoids visual duplicates and shows the real weight in the portfolio.
   const aggregatedSpot = useMemo<AggregatedSpotRow[]>(() => {
     const map = new Map<string, AggregatedSpotRow & { wallets: Set<string> }>();
     const totalNw = Math.max(1, analytics.trueNetWorthUsd);

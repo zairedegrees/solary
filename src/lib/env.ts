@@ -25,8 +25,8 @@ export interface ServerEnvStatus {
  * @throws {Error} When required RPC or Jupiter credentials are absent or invalid.
  */
 export function getServerEnv(env: Record<string, string | undefined> = process.env): ServerEnv {
-  // POURQUOI: Validation Zod stricte côté serveur pour détecter immédiatement
-  // une clé manquante ou mal formée sans jamais exposer les secrets côté client.
+  // WHY: Strict Zod validation on the server to immediately detect
+  // a missing or malformed key without ever exposing secrets client-side.
   const parsed = serverEnvSchema.safeParse({
     ORBITFLARE_RPC_URL: env.ORBITFLARE_RPC_URL,
     ORBITFLARE_WS_URL: env.ORBITFLARE_WS_URL,

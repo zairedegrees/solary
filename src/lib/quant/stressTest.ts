@@ -136,8 +136,8 @@ export function runStressTest(
     const sizePrice = p.venue === "jupiter" ? p.entryPrice : p.markPrice;
     const quantity = sizePrice > 0 ? p.sizeUsd / sizePrice : 0;
 
-    // POURQUOI: Un Margin Top-Up transfère du cash libre vers le collatéral de la position,
-    // ce qui repousse réellement le prix de liquidation (à la différence d'une Event Insurance).
+    // WHY: A Margin Top-Up moves free cash into the position's collateral,
+    // which really pushes the liquidation price away (unlike an Event Insurance).
     let effectiveCollateral = p.collateralUsd;
     let effectiveLiqPrice = p.liquidationPrice;
 
@@ -215,8 +215,8 @@ export function runStressTest(
   // 4. Optional Linear Phoenix Hedge or Binary Event Insurance overlay
   let hedgeNetImpactUsd = 0;
   if (overlay?.kind === "phoenix_delta_hedge") {
-    // POURQUOI: Un hedge perp Phoenix est strictement linéaire (delta-1) : il amortit la
-    // baisse MAIS réduit aussi symétriquement l'upside si le marché monte.
+    // WHY: A Phoenix perp hedge is strictly linear (delta-1): it cushions the
+    // drop BUT also symmetrically reduces the upside if the market rises.
     const shock = getShockForAsset(input.priceShocksPct, overlay.asset);
     const hedgeSign = overlay.side === "LONG" ? 1 : -1;
     const linearPnl = hedgeSign * overlay.sizeUsd * (shock / 100);

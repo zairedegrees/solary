@@ -51,9 +51,9 @@ export function parsePhoenixFundingRate(
   asset: string,
   fundingRateBpsPerHour: number
 ): [VenueCarryRate, VenueCarryRate] {
-  // POURQUOI: Sur Phoenix Perps, fundingRate est exprimé en bps/heure
-  // (ex: -0.1197 bps/h = -0.00001197/h). Un taux positif est payé par les LONGS
-  // et encaissé par les SHORTS (signe inversé pour le short).
+  // WHY: On Phoenix Perps, fundingRate is expressed in bps/hour
+  // (e.g. -0.1197 bps/h = -0.00001197/h). A positive rate is paid by LONGS
+  // and received by SHORTS (sign inverted for the short).
   const longHourlyRate = fundingRateBpsPerHour / 10_000;
   const shortHourlyRate = -longHourlyRate;
 
@@ -189,10 +189,10 @@ export async function fetchPhoenixPositions(
       });
     }
 
-    // POURQUOI: Marge croisée — chaque perte est couverte, puis la portfolioValue restante est
-    // répartie au prorata du notionnel, pour que Σ(collatéral + PnL net) = portfolioValue.
-    // Si les gains dépassent la portfolioValue, le déficit est porté par les gagnants au prorata
-    // de leur gain : l'equity reste exacte, au prix d'un collatéral négatif sur les gagnants.
+    // WHY: Cross margin — each loss is covered, then the remaining portfolioValue is
+    // spread pro rata to notional, so that Σ(collateral + net PnL) = portfolioValue.
+    // If gains exceed portfolioValue, the deficit is borne by the winners pro rata
+    // to their gain: equity stays exact, at the cost of negative collateral on the winners.
     const portfolioValue = toNum(
       sub.margin?.portfolioValue,
       toNum(sub.collateral, 0) / QUOTE_LOTS_TO_USD

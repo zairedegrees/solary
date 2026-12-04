@@ -115,9 +115,9 @@ export function computePortfolioVaR(
   predictions: AnalyzedPredictionPosition[],
   trueNetWorthUsd: number
 ): PortfolioVaRMetrics {
-  // POURQUOI: Simulation Monte Carlo déterministe (2048 scénarios) plutôt
-  // qu'une simple VaR linéaire Δ·σ afin de modéliser réellement la troncature de liquidation
-  // des Perps, la réduction de risque des hedges corrélés (Short BTC vs Long SOL) et le risque binaire.
+  // WHY: Deterministic Monte Carlo simulation (2048 scenarios) rather than
+  // a simple linear VaR Δ·σ, to really model the truncation at Perps liquidation,
+  // the risk reduction of correlated hedges (Short BTC vs Long SOL) and binary risk.
   const openPredictions = predictions.filter((p) => p.status === "open" && p.markValueUsd > 0);
   const nonStableSpot = snapshot.spotAssets.filter((a) => !a.isStablecoin && a.valueUsd > 0);
 

@@ -49,9 +49,9 @@ export function parseJupiterPerpPosition(
   walletAddress: string,
   rates: VenueCarryRate[]
 ): PerpPosition | null {
-  // POURQUOI: L'API Jupiter Perps encode sizeUsdDelta, collateralUsd, pnlBeforeFees,
-  // borrowFees, openFees et closeFees en micro-USD (1e6 = $1.00), tandis que entryPrice,
-  // markPrice et liquidationPrice sont déjà en USD décimaux.
+  // WHY: The Jupiter Perps API encodes sizeUsdDelta, collateralUsd, pnlBeforeFees,
+  // borrowFees, openFees and closeFees in micro-USD (1e6 = $1.00), whereas entryPrice,
+  // markPrice and liquidationPrice are already in decimal USD.
   const sizeUsd = toNumber(raw.sizeUsdDelta) / MICRO_USD;
   if (sizeUsd <= 0) {
     return null;
@@ -66,8 +66,8 @@ export function parseJupiterPerpPosition(
   const unrealizedPnlUsd = toNumber(raw.pnlBeforeFees) / MICRO_USD;
   const accruedFeeUsd = toNumber(raw.borrowFees) / MICRO_USD;
   const openCloseFeeEstUsd = (toNumber(raw.openFees) + toNumber(raw.closeFees)) / MICRO_USD;
-  // POURQUOI: La marge de maintenance est l'equity qui reste au prix de liquidation publié
-  // par Jupiter (≈ size / maxLeverage + frais de clôture), pas un ratio fixe.
+  // WHY: Maintenance margin is the equity left at the liquidation price published
+  // by Jupiter (≈ size / maxLeverage + closing fees), not a fixed ratio.
   const sign = side === "LONG" ? 1 : -1;
   const maintenanceMarginUsd =
     liquidationPrice > 0 && entryPrice > 0

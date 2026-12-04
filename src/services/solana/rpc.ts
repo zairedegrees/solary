@@ -38,7 +38,7 @@ export function validateSolanaAddresses(rawAddresses: string[]): string[] {
     throw new Error("At most 5 wallets can be aggregated per request.");
   }
 
-  // POURQUOI: Utilisation d'un Set pour dédupliquer en O(1) après normalisation Base58.
+  // WHY: Using a Set to dedupe in O(1) after Base58 normalization.
   const unique = new Set<string>();
   for (const candidate of cleaned) {
     try {

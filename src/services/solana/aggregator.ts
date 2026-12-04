@@ -84,9 +84,9 @@ export async function fetchAggregatedPortfolio(
     const predictionPositions: PredictionPosition[] = [];
     const restingOrders: RestingOrder[] = [];
 
-    // POURQUOI: Promise.allSettled isole chaque connecteur par wallet afin qu'un
-    // timeout ponctuel sur un protocole (ex: Phoenix ou World) ne bloque jamais
-    // l'affichage du reste du patrimoine.
+    // WHY: Promise.allSettled isolates each connector per wallet so that a
+    // one-off timeout on a protocol (e.g. Phoenix or World) never blocks
+    // the display of the rest of the net worth.
     await Promise.all(
       wallets.map(async (wallet) => {
         const [spotR, jupPerpR, phxPerpR, jupPredR, worldR] = await Promise.allSettled([
@@ -125,8 +125,8 @@ export async function fetchAggregatedPortfolio(
       })
     );
 
-    // POURQUOI: Un seul appel de prix pour l'union des mints, pour qu'un actif ait le même
-    // prix dans tous les wallets du snapshot.
+    // WHY: A single price call for the union of mints, so that an asset has the same
+    // price in all the wallets of the snapshot.
     const prices = await fetchTokenPricesUsd(
       spotBalances.flatMap(([, balances]) => [...balances.keys()])
     ).catch((error: unknown) => {

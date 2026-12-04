@@ -80,8 +80,8 @@ export function VarDistributionChart({ varMetrics, locale = "en" }: VarDistribut
     const effectiveVar = Math.max(10, varMetrics.var95Usd24h);
     const sigma = effectiveVar / Math.abs(VAR_Z);
 
-    // POURQUOI: Inclure exactement le point z = -1.645 dans les deux séries permet une jonction
-    // nette sans écart visuel entre la zone Bleu Cobalt (95%) et la queue Rouge Trading (5%).
+    // WHY: Including exactly the z = -1.645 point in both series gives a clean join
+    // with no visual gap between the Cobalt Blue zone (95%) and the Trading Red tail (5%).
     const zGrid: number[] = [];
     for (let i = 0; i <= 48; i += 1) {
       zGrid.push(-3.0 + (i / 48) * 6.0);

@@ -39,8 +39,8 @@ export function RollingNumber({ value, formatter, format, className }: RollingNu
   const [odometerReady, setOdometerReady] = useState(false);
 
   useEffect(() => {
-    // POURQUOI: NumberFlow utilise un CustomElement + WAAPI (absents de SSR et jsdom).
-    // Activer l'odomètre après montage garantit zéro hydration mismatch et des tests Vitest stables.
+    // WHY: NumberFlow uses a CustomElement + WAAPI (absent from SSR and jsdom).
+    // Enabling the odometer after mount guarantees zero hydration mismatch and stable Vitest tests.
     const supported =
       typeof window !== "undefined" &&
       "customElements" in window &&
@@ -85,7 +85,7 @@ export function RollingNumber({ value, formatter, format, className }: RollingNu
     );
   }
 
-  // POURQUOI: Arrondir d'abord en centimes entiers évite tout débordement de type `$17,823.100`.
+  // WHY: Rounding to whole cents first avoids any overflow such as `$17,823.100`.
   const roundedCents = Math.round(Math.abs(value) * 100);
   const sign = value < 0 && roundedCents > 0 ? -1 : 1;
   const wholeDollars = sign * Math.floor(roundedCents / 100);

@@ -30,8 +30,8 @@ export function SolaryDrawer({
   maxWidthClass = "md:max-w-lg",
   children,
 }: SolaryDrawerProps) {
-  // POURQUOI: sans Drawer.Trigger, Radix ne sait pas à qui rendre le focus ; on mémorise
-  // l'élément actif avant que le focus n'entre dans le tiroir et on le lui rend à la fermeture.
+  // WHY: without Drawer.Trigger, Radix doesn't know who to give focus back to; we remember
+  // the active element before focus enters the drawer and give it back on close.
   useLayoutEffect(() => {
     if (!open) return;
     const trigger = document.activeElement as HTMLElement | null;
@@ -40,8 +40,9 @@ export function SolaryDrawer({
 
   if (!open) return null;
 
-  // POURQUOI: Vaul s'appuie sur `window.matchMedia` dans ses hooks de scroll/viewport ;
-  // un fallback accessible préserve 100% des tests RTL sous jsdom sans polyfill global.
+  // WHY: Vaul relies on `window.matchMedia` in its scroll/viewport hooks;
+  // an accessible fallback keeps 100% of the RTL tests passing under jsdom without a global
+  // polyfill.
   const canUseVaul = typeof window !== "undefined" && typeof window.matchMedia === "function";
 
   if (!canUseVaul) {
@@ -76,8 +77,8 @@ export function SolaryDrawer({
     >
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs" />
-        {/* POURQUOI: Drawer.Content occupe un conteneur flex transparent (`pointer-events-none`)
-            pour que le translate3d natif de Vaul n'entre jamais en conflit avec le centrage desktop. */}
+        {/* WHY: Drawer.Content takes up a transparent flex container (`pointer-events-none`)
+            so that Vaul's native translate3d never conflicts with desktop centering. */}
         <Drawer.Content
           aria-label={title}
           aria-modal="true"

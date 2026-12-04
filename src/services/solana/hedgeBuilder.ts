@@ -67,8 +67,8 @@ export interface KitInstructionLike {
  * @returns Compatible `@solana/web3.js` `TransactionInstruction`.
  */
 export function kitIxToWeb3Ix(ix: KitInstructionLike): TransactionInstruction {
-  // POURQUOI: @ellipsis-labs/rise v0.10 retourne des instructions au format @solana/kit,
-  // alors que Wallet Adapter (Solflare/Phantom) signe des VersionedTransaction @solana/web3.js v1.
+  // WHY: @ellipsis-labs/rise v0.10 returns instructions in @solana/kit format,
+  // whereas Wallet Adapter (Solflare/Phantom) signs @solana/web3.js v1 VersionedTransaction.
   const keys = (ix.accounts ?? []).map((acc) => ({
     pubkey: new PublicKey(acc.address),
     isWritable: (acc.role & 1) === 1,

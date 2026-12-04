@@ -228,9 +228,9 @@ export function analyzePerpPosition(
   const annualCarryUsd = dailyCarryUsd * 365;
   const carryAprPct = pos.hourlyCarryRate * 24 * 365 * 100;
 
-  // POURQUOI: Distance signée par rapport au prix actuel — négative pour un LONG
-  // (baisse requise pour liquider) et positive pour un SHORT (hausse requise pour liquider).
-  // Une position déjà au-delà de sa liquidation est à distance 0, sans inversion de signe.
+  // WHY: Signed distance from the current price — negative for a LONG
+  // (a drop is required to liquidate) and positive for a SHORT (a rise is required to liquidate).
+  // A position already past its liquidation is at distance 0, with no sign flip.
   let signedDistanceToLiqPct: number | null = null;
   let absDistanceToLiqPct: number | null = null;
   let bufferPct: number | null = null;
@@ -385,8 +385,8 @@ export function analyzePortfolio(
   const predictionMarkValueUsd = predictions.reduce((sum, p) => sum + p.markValueUsd, 0);
   const restingOrdersUsd = snapshot.restingOrders.reduce((sum, o) => sum + o.lockedUsd, 0);
 
-  // POURQUOI: Somme stricte garantissant 100% de réconciliation entre le solde global
-  // affiché en Hero et la somme des poches visibles (zéro "argent fantôme").
+  // WHY: Strict sum guaranteeing 100% reconciliation between the global balance
+  // shown in the Hero and the sum of the visible pockets (zero "phantom money").
   const trueNetWorthUsd = spotTotalUsd + perpEquityUsd + predictionMarkValueUsd + restingOrdersUsd;
   const lockedCapitalUsd = perpCollateralUsd + predictionMarkValueUsd + restingOrdersUsd;
 

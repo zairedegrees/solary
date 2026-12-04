@@ -121,8 +121,9 @@ export function inferMarketCorrelation(
     return {};
   }
 
-  // POURQUOI: Les marqueurs explicites de baisse ("↓", "below", "under", "dip")
-  // priment sur les verbes neutres du titre parent comme "hit" ("What price will BTC hit? — ↓ 45,000").
+  // WHY: Explicit down markers ("↓", "below", "under", "dip")
+  // take precedence over neutral verbs in the parent title such as "hit"
+  // ("What price will BTC hit? — ↓ 45,000").
   const isExplicitDown = /↓|\bbelow\b|\bunder\b|\bdrop\b|\bdip\b|\bcrash\b/.test(text);
   const isExplicitUp = /↑|\babove\b|\bover\b|\bath\b|\breach\b/.test(text);
 

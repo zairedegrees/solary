@@ -103,7 +103,7 @@ function inferHeadlineImpact(text: string): IntelImpact {
 }
 
 function extractXmlTag(block: string, tag: string): string {
-  // POURQUOI: Une recherche d'ouverture puis une de fermeture : linéaire sur des balises non fermées.
+  // WHY: One search for the opening tag, then one for the closing: linear on unclosed tags.
   const open = new RegExp(`<${tag}(?:\\s[^<>]*)?>`, "i").exec(block);
   if (!open) return "";
   const start = open.index + open[0].length;
@@ -152,8 +152,8 @@ export function parseRssXml(
   sourceName: string,
   maxItems = 8
 ): Omit<IntelItem, "matchesPortfolio">[] {
-  // POURQUOI: Parser RSS sans dépendance externe pour garder un bundle edge/serverless
-  // minimal, avec nettoyage HTML strict et validation https:// des liens sortants.
+  // WHY: RSS parser with no external dependency to keep the edge/serverless bundle
+  // minimal, with strict HTML cleaning and https:// validation of outgoing links.
   const items: Omit<IntelItem, "matchesPortfolio">[] = [];
   for (const block of extractItemBlocks(xml, maxItems)) {
     const title = stripHtml(extractXmlTag(block, "title"));
