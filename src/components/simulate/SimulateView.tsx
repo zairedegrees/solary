@@ -33,9 +33,9 @@ interface SimulateViewProps {
 const SHOCK_PRESETS = [-30, -15, 0, 15, 30] as const;
 
 /**
- * Neo-Bank FinTech Stress-Test & Resolution Calendar view:
- * Breathable 2-column Bento layout with live RollingNumber projection, Recharts VaR 95% card,
- * tactile rounded shock sliders, binary YES/NO pills, and AssetAvatar outcomes.
+ * Stress-test & Resolution Calendar view:
+ * 2-column layout with live RollingNumber projection, Recharts VaR 95% card,
+ * rounded shock sliders, binary YES/NO pills, and AssetAvatar outcomes.
  */
 export function SimulateView({
   snapshot,

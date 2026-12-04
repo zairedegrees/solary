@@ -31,9 +31,9 @@ const TIMING = {
 } as const;
 
 /**
- * Neo-Bank mechanical odometer readout powered by `@number-flow/react`.
- * Renders whole dollars at full display weight and cents (`.54`) in refined muted weight
- * (Revolut / Stripe / Wise style) while falling back cleanly on SSR and jsdom.
+ * Odometer readout powered by `@number-flow/react`.
+ * Renders whole dollars at full display weight and cents (`.54`) in a lighter muted weight
+ * while falling back cleanly on SSR and jsdom.
  */
 export function RollingNumber({ value, formatter, format, className }: RollingNumberProps) {
   const [odometerReady, setOdometerReady] = useState(false);

@@ -13,7 +13,7 @@ interface LiquidationMeterProps {
 }
 
 /**
- * Consumer FinTech Liquidation Safety Meter.
+ * Liquidation safety meter.
  * Rounded pill progress bar mapping distance-to-liquidation across 0%–40%
  * with clear 15% danger and 25% target reference marks.
  */

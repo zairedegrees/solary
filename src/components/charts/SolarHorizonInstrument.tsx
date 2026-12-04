@@ -45,7 +45,7 @@ const MAX_SHOCK = 30;
 const AXIS_LABELS = [-30, -15, 0, 15, 30] as const;
 
 /**
- * Revolut-grade interactive SOLAR HORIZON portfolio risk curve:
+ * Interactive Solar Horizon portfolio risk curve:
  * - Whisper-thin horizontal price scale gridlines with right-aligned USD ticks
  * - Floating obsidian tooltip pill when hovering or scrubbing
  * - Rounded soft-red liquidation cliff tag pinned directly to the drop threshold
@@ -392,7 +392,7 @@ export function SolarHorizonInstrument({
         </div>
       </div>
 
-      {/* Smooth Revolut-Grade Gradient Area Curve + Floating Pill Tooltip */}
+      {/* Gradient Area Curve + Floating Pill Tooltip */}
       <div className="relative mt-2.5 select-none touch-pan-y">
         <input
           type="range"

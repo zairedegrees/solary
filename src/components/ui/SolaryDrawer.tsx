@@ -18,8 +18,8 @@ interface SolaryDrawerProps {
 }
 
 /**
- * Tactile iOS bottom-sheet drawer on mobile (`< 768px`, swipe-to-dismiss via Vaul) and
- * sleek centered Neo-Bank modal on tablet/desktop (`>= 768px`).
+ * iOS-style bottom-sheet drawer on mobile (`< 768px`, swipe-to-dismiss via Vaul) and
+ * centered modal on tablet/desktop (`>= 768px`).
  * Passes `noBodyStyles` so Vaul never mutates or locks `document.body` scroll geometry.
  */
 export function SolaryDrawer({

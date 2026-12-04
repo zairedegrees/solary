@@ -55,7 +55,7 @@ export const viewport: Viewport = {
 };
 
 /**
- * Root application layout for Solary Consumer FinTech PWA.
+ * Root application layout for Solary PWA.
  * Pairs Satoshi Variable (display & balances, served by the Fontshare API) with self-hosted
  * DM Sans (UI copy) and JetBrains Mono (Solana addresses).
  */

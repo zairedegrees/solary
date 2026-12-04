@@ -45,7 +45,7 @@ export interface DemoWalletPreset {
 /**
  * Curated live Solana Mainnet addresses discovered on-chain for 1-tap watch-only demos.
  * Hybrid bundles a real Jupiter Perps wallet + a real Prediction Markets wallet to
- * showcase Solary's multi-wallet Finary-style aggregation on live Mainnet data.
+ * showcase Solary's multi-wallet aggregation on live Mainnet data.
  */
 export const LIVE_DEMO_PRESETS: readonly DemoWalletPreset[] = [
   {

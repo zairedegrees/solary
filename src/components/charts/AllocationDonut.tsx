@@ -11,7 +11,7 @@ interface AllocationDonutProps {
 }
 
 /**
- * Clean Neo-Bank Portfolio Allocation Donut Ring (Finary / Revolut Wealth style).
+ * Portfolio allocation donut ring.
  * Responsive proportions ensure the legend never crushes at compact desktop widths (768px–1280px).
  */
 export function AllocationDonut({

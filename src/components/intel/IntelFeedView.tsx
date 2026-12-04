@@ -38,7 +38,7 @@ function impactTone(impact: IntelItem["impact"]): string {
 }
 
 /**
- * Neo-Bank Portfolio-Aware Live Market Intel Feed — Bento filter header & 2-column card stream.
+ * Portfolio-aware live market intel feed: filter header & 2-column card stream.
  */
 export function IntelFeedView({
   feed,
@@ -84,7 +84,7 @@ export function IntelFeedView({
 
   return (
     <div className="space-y-5">
-      {/* Header Bento Card */}
+      {/* Header card */}
       <section className="solary-bento p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">

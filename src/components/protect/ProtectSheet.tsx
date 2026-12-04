@@ -121,7 +121,7 @@ function planHeadline(
 }
 
 /**
- * Custom FinTech tabular tooltip for the Recharts Before/After protection impact curve.
+ * Tabular tooltip for the Recharts Before/After protection impact curve.
  */
 function ProtectCurveTooltip({
   active,
@@ -170,7 +170,7 @@ function ProtectCurveTooltip({
 }
 
 /**
- * Tactile iOS-style Slide-to-Confirm pill track for mobile touch screens (prevents accidental signing).
+ * iOS-style Slide-to-Confirm pill track for mobile touch screens (prevents accidental signing).
  * Marked `data-vaul-no-drag` so horizontal confirmation never conflicts with Vaul's vertical dismiss.
  */
 function SlideToConfirm({
@@ -602,7 +602,7 @@ export function ProtectSheet({
     >
       <div className="px-5 pt-4 pb-7 sm:px-6">
         {receipt ? (
-          /* Obsidian Metal FinTech Protection Receipt Card (designed for X screenshots) */
+          /* Protection receipt card */
           <motion.div
             initial={{ opacity: 0, y: 12, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}

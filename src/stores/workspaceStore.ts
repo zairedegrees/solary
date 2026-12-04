@@ -23,7 +23,7 @@ export interface WorkspaceState {
   config: WorkspaceConfig;
   /** Tracks whether the user manually customized KPIs/rules (disables auto-preset overwrite). */
   hasManualConfig: boolean;
-  /** Visual theme (defaults to Light Editorial for Finary clarity; Dark Trading Desk toggleable). */
+  /** Visual theme (defaults to Light Editorial; Dark Trading Desk toggleable). */
   theme: AppTheme;
   /** UI language (defaults to English for international Solana judges; FR toggleable). */
   locale: AppLocale;

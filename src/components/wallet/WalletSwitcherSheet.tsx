@@ -21,7 +21,7 @@ function shortenAddress(addr: string): string {
 }
 
 /**
- * Neo-Bank Wallet & Profile selector drawer (Vaul):
+ * Wallet & Profile selector drawer (Vaul):
  * Non-custodial Solflare/Phantom connection, multi-wallet Watch-Only, and 1-tap Mainnet/Showcase profiles.
  */
 export function WalletSwitcherSheet({ open, onClose }: WalletSwitcherSheetProps) {

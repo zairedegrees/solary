@@ -311,7 +311,7 @@ const TONE_ICON_CLASS: Record<"green" | "red" | "amber" | "ink", string> = {
 };
 
 /**
- * Revolut × Mercury × Finary Consumer FinTech Home:
+ * Portfolio home:
  * - Authentic official token & protocol avatars (`/public/tokens/*`)
  * - Zero fake sparklines: displays real Entry->Mark, real implied odds bars, and real portfolio weights
  * - Aggregates duplicate Spot tokens across wallets and collapses expired $0 bets cleanly
@@ -441,7 +441,7 @@ export function PortfolioHomeView({
   return (
     <div className="space-y-4">
       {/* ====================================================================
-          TOP BENTO ROW: HERO BALANCE + CURVE (LEFT) | OBSIDIAN METAL CARD (RIGHT)
+          TOP ROW: HERO BALANCE + CURVE (LEFT) | OBSIDIAN METAL CARD (RIGHT)
          ==================================================================== */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* Left: Hero Wealth Card + Solar Horizon */}
@@ -499,7 +499,7 @@ export function PortfolioHomeView({
               </div>
             </div>
 
-            {/* Tactile Pill Action Bar */}
+            {/* Pill action bar */}
             <div className="flex flex-wrap items-center gap-2">
               {recommendations.length > 0 && (
                 <button
@@ -545,7 +545,7 @@ export function PortfolioHomeView({
           />
         </section>
 
-        {/* Right: Revolut Metal Obsidian "Risk Guard" Card */}
+        {/* Right: Obsidian "Risk Guard" card */}
         <aside className="relative flex min-w-0 flex-col justify-between overflow-hidden rounded-[22px] bg-[linear-gradient(155deg,#131C31_0%,#0B1120_52%,#070B14_100%)] p-5 text-white ring-1 ring-white/10 shadow-[0_18px_42px_-20px_rgba(11,17,32,0.65)] sm:p-6 lg:col-span-5 xl:col-span-4">
           <div
             className="pointer-events-none absolute -top-24 -right-24 h-60 w-60 rounded-full bg-[#3B82F6]/20 blur-3xl"
@@ -755,7 +755,7 @@ export function PortfolioHomeView({
       )}
 
       {/* ====================================================================
-          BOTTOM BENTO SPLIT: CLEAN ACTIVE HOLDINGS (LEFT) | ALLOCATION + INTEL (RIGHT)
+          BOTTOM SPLIT: ACTIVE HOLDINGS (LEFT) | ALLOCATION + INTEL (RIGHT)
          ==================================================================== */}
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
         {/* Left: Active Holdings with Official Token Logos & Real Micro-Data */}

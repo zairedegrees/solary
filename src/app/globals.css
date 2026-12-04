@@ -1,10 +1,9 @@
 @import "tailwindcss";
 
 /* ============================================================================
-   SOLARY NEO-BANK FINTECH DESIGN SYSTEM
-   Inspired by Revolut × Mercury × Finary × Coinbase
+   SOLARY DESIGN SYSTEM
    Cool Alabaster Canvas (#F5F7FA) × Obsidian Slate (#090B0F)
-   Primary Ink Actions + Electric FinTech Cobalt (#2563EB Light / #3B82F6 Dark)
+   Primary Ink Actions + Cobalt (#2563EB Light / #3B82F6 Dark)
    ============================================================================ */
 
 :root {
@@ -22,7 +21,7 @@
   --solary-ink-3: #5f6b7f;
   --solary-brand-bg: #0f172a;
 
-  /* Signature FinTech Cobalt Blue — zero chromatic clash with Trading Emerald / Coral Red */
+  /* Cobalt blue — zero chromatic clash with Trading Emerald / Coral Red */
   --solary-accent: #2563eb;
   --solary-accent-vivid: #3b82f6;
   --solary-on-accent: #ffffff;
@@ -50,7 +49,7 @@
   color-scheme: light;
 }
 
-/* Dark Mode: Deep FinTech Obsidian + Crisp Luminous Cobalt (#3B82F6) */
+/* Dark Mode: Obsidian + luminous cobalt (#3B82F6) */
 html[data-theme="dark"] {
   --solary-ground: #090b0f;
   --solary-surface: #11151d;
@@ -168,7 +167,7 @@ h3,
   text-transform: uppercase;
 }
 
-/* Signature FinTech Elevated Bento Surface */
+/* Elevated card surface */
 .solary-bento {
   background-color: var(--solary-surface);
   border: 1px solid var(--solary-border);
@@ -197,7 +196,7 @@ h3,
   transform: scale(0.985);
 }
 
-/* Tactile iOS / Revolut rounded range slider */
+/* Rounded range slider */
 .solary-slider {
   -webkit-appearance: none;
   appearance: none;

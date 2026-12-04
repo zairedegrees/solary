@@ -96,7 +96,7 @@ function summarizeTailRisk(pnls: number[], capUsd: number): { var95: number; cva
 }
 
 /**
- * Computes institutional-grade 24h 95% Value at Risk (VaR) and Conditional VaR (CVaR)
+ * Computes 24h 95% Value at Risk (VaR) and Conditional VaR (CVaR)
  * across Spot, Leveraged Perps (with exact liquidation loss floors), and open Prediction Markets.
  *
  * Uses a deterministic 2048-scenario simulation (Halton market factor + seeded per-asset draws)

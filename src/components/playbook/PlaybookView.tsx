@@ -47,7 +47,7 @@ const RULE_BOUNDS: ReadonlyArray<{
 ];
 
 /**
- * Tactile iOS / Revolut rounded pill toggle switch.
+ * Rounded pill toggle switch.
  */
 function PillSwitch({
   checked,
@@ -85,8 +85,8 @@ function PillSwitch({
 }
 
 /**
- * Neo-Bank Modular Playbook:
- * Rounded Smart Presets row + 2 spacious Bento cards for 11 KPIs and 6 risk guardrails.
+ * Playbook view:
+ * Rounded Smart Presets row + 2 cards for 11 KPIs and 6 risk guardrails.
  */
 export function PlaybookView({ recommendations, recommendedPreset }: PlaybookViewProps) {
   const config = useWorkspaceStore((s) => s.config);
@@ -161,7 +161,7 @@ export function PlaybookView({ recommendations, recommendedPreset }: PlaybookVie
         </div>
       </section>
 
-      {/* Two-Column Bento Cards: KPIs | Guardrails */}
+      {/* Two-column cards: KPIs | Guardrails */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {/* Left: Modular KPIs */}
         <section className="solary-bento overflow-hidden lg:col-span-6">

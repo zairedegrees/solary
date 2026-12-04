@@ -32,7 +32,7 @@ interface PositionDetailSheetProps {
 }
 
 /**
- * Neo-Bank progressive-disclosure inspection drawer for Perp & Prediction positions.
+ * Inspection drawer for Perp & Prediction positions.
  * Powered by Vaul (`SolaryDrawer`) for native swipe-to-dismiss on mobile and rounded modal on desktop.
  */
 export function PositionDetailSheet({

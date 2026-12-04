@@ -39,9 +39,9 @@ function SolaryBrandMark() {
 }
 
 /**
- * Responsive Neo-Bank Consumer FinTech Shell:
- * - Clean opaque top bar (`>= 768px` pill navigation so split-screen desktop never falls back to a mobile bottom bar)
- * - Breathable Bento canvas (`max-w-[1200px]`) with full natural document scrolling (zero sticky/fixed cropping)
+ * Responsive app shell:
+ * - Opaque top bar (`>= 768px` pill navigation so split-screen desktop never falls back to a mobile bottom bar)
+ * - Canvas (`max-w-[1200px]`) with full natural document scrolling (zero sticky/fixed cropping)
  * - Frosted iOS bottom tab bar strictly on phones (`< 768px`)
  */
 export function AppShell({
@@ -185,7 +185,7 @@ export function AppShell({
         </div>
       </header>
 
-      {/* Spacious Bento FinTech Canvas */}
+      {/* Canvas */}
       <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-5 pb-24 sm:px-6 sm:py-6 md:pb-10">
         <motion.div
           key={activeTab}
@@ -197,7 +197,7 @@ export function AppShell({
         </motion.div>
       </main>
 
-      {/* Quiet FinTech Footer (Tablet & Desktop >= 768px) */}
+      {/* Footer (Tablet & Desktop >= 768px) */}
       <footer className="hidden border-t border-[var(--solary-border)] md:block">
         <div className="mx-auto flex h-12 max-w-[1200px] items-center justify-between px-6 text-xs text-[var(--solary-ink-3)]">
           <span>{copy.nav.footerBrand}</span>

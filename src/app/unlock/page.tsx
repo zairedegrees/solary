@@ -177,7 +177,7 @@ function UnlockForm() {
 }
 
 /**
- * Invite-only Neo-Bank unlock screen shown when `SOLARY_ACCESS_CODE` is enabled.
+ * Invite-only unlock screen shown when `SOLARY_ACCESS_CODE` is enabled.
  */
 export default function UnlockPage() {
   const locale = useWorkspaceStore((s) => s.locale);
