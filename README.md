@@ -1,33 +1,53 @@
 # Solary
 
-Solary is a risk dashboard for Solana traders who hold spot tokens, perpetuals and prediction-market bets across several wallets. It values Jupiter Perps, Phoenix Perps and Jupiter Prediction positions in one net worth, measures carry, liquidation distance and cross-venue risk, and turns a risk alert into a hedge transaction that the user's own wallet signs.
+**See where your Solana risk is stacked across perps and prediction markets, then sign the hedge.**
+
+Solary reads a trader's Jupiter Perps, Phoenix Perps and Jupiter Prediction positions, with spot, across up to 5 wallets. It shows the liquidation, carry and net-delta risk they add up to, then builds the hedge as a transaction: a Phoenix perp order or a Jupiter Prediction contract, simulated on mainnet first and signed by the user's own wallet.
+
+![Solary on the Showcase portfolio (sample data)](docs/showcase.jpg)
 
 Built for the Solana Perps and Prediction Markets Hackathon.
 
-## Who it is for
+## Try it
 
-A trader with perps on Jupiter or Phoenix and bets on Jupiter Prediction sees each venue on its own. Solary answers four questions in one screen:
+- **No wallet, no keys:** open the wallet menu and pick **Showcase**. It is a sample portfolio, labelled as such, with a position on every venue.
+- **Live, watch-only:** the app opens on a preset of public mainnet wallets; two more presets and up to 5 pasted addresses are in the wallet menu.
+- **Your own positions:** connect Solflare or Phantom. Only a connected wallet can sign.
 
-- **What am I worth?** Spot + perp equity + prediction mark value + resting orders, with free cash shown apart from locked capital.
-- **What does each perp cost me?** Carry per day and APR, breakeven after fees and carry, days until carry eats the margin, Jupiter borrow against Phoenix funding.
-- **Where is my risk stacked?** Net delta per asset across spot, perps and correlated bets; 24h 95% VaR and CVaR.
-- **What do I do about it?** The Playbook turns rules into hedge plans; the Protect sheet builds the transaction, simulates it and asks the wallet to sign.
+## The flow
 
-The app opens on a live watch-only preset of public mainnet wallets. It also takes up to 5 pasted addresses, a connected Solflare or Phantom wallet, or a Showcase portfolio labelled as sample data. Four tabs (Portfolio, Simulate, Intel, Playbook), light and dark themes, English and French (plan titles and summaries, which the engine generates, stay in English).
+1. **Read.** One net worth across venues: spot, perp equity, prediction mark value and resting orders, with free cash apart from locked capital.
+2. **Measure.** Per perp: carry per day and APR, breakeven after fees and carry, distance to liquidation. Across the book: net delta per asset over spot, perps and correlated bets, with 24h 95% VaR and CVaR.
+3. **Hedge.** A rule that fires becomes a plan. The Protect sheet builds the transaction on the server, simulates it, shows the cost, and asks the wallet to sign. Three plans become transactions: Event Insurance, a counter-hedge on a held Jupiter Prediction market, and a Phoenix delta hedge with its account steps. Top-ups, venue switches and take-profits stay advice, with no sign control.
 
-## What works today
+Around that flow: a stress test (Simulate), a feed of carry spreads and headlines for the assets held (Intel), and the rules themselves (Playbook). Light and dark themes, English and French. The engine is documented in [docs/ENGINE.md](docs/ENGINE.md).
 
-| Integration            | What works                                                                                                                                                                                                                                                                                                                                           |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Jupiter Perps**      | Positions and borrow rates (SOL, BTC, ETH) read live. No order is built: a margin top-up is advice.                                                                                                                                                                                                                                                  |
-| **Jupiter Prediction** | Positions, resting orders and the open-market catalog read live. Event Insurance and a counter-hedge on a held market build the order from `POST /prediction/v1/orders`, simulate it and submit it for the user's signature. Every market in the catalog window Solary requested on 4 December 2026 came from Polymarket; no Kalshi market was seen. |
-| **Phoenix Perps**      | Positions, resting orders, funding rates and account state read live through the Rise SDK. The delta hedge builds a market order, simulates it and submits it for the user's signature, for funded accounts only. A wallet without an account first gets Phoenix's builder-onboarding registration and a USDC deposit, each built and simulated.     |
-| **World**              | The connector reads World's documented `GET /api/v1/positions` with an API key. The key has been requested and has not arrived: without `WORLD_API_KEY` the connector makes no call and live views show no World position. World appears only in the Showcase portfolio, which the app labels as sample data.                                        |
-| **OrbitFlare RPC**     | Every RPC call Solary makes: balances, blockhashes, simulations, broadcasts and confirmations.                                                                                                                                                                                                                                                       |
-| **Jupiter Price v3**   | Spot prices, one batch per snapshot. If it fails, stablecoins stay at $1 and other known tokens show as unpriced.                                                                                                                                                                                                                                    |
-| **Solflare, Phantom**  | Connect and `signTransaction` through the Solana wallet adapter.                                                                                                                                                                                                                                                                                     |
+## Why Solana
 
-Builds and simulations run against mainnet. Signing has run only in tests, with a mock wallet; the repository holds no record of a transaction signed through Solary landing on-chain. Phoenix's team has confirmed two points about onboarding: a wallet with `whitelisted: false` can still register, and `send-register-ixs` accepts the Lighthouse instructions some wallets append before signing, as long as they cost Phoenix's signer no lamports. Solary has exercised neither on-chain: the first real registration signed in Solflare or Phantom is still to come. None of the live presets holds a Phoenix position; the Showcase does.
+- Perps on Jupiter and Phoenix and prediction markets on Jupiter Prediction and World are all traded from a Solana wallet, so one wallet holds the whole book and the same wallet can sign the hedge on another venue.
+- Every transaction is simulated against mainnet before the wallet prompt; after a failed simulation the client stops before the prompt.
+- Fees leave room for small hedges: the smallest Event Insurance order is $5, and a Phoenix order carries a fixed priority fee of 0.00006 SOL at its compute limit.
+
+## What is live today
+
+| Integration            | What works                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Jupiter Perps**      | Positions and borrow rates (SOL, BTC, ETH) read live. No order is built: a margin top-up is advice.                                                                                                                                                                                                                                              |
+| **Jupiter Prediction** | Positions, resting orders and the open-market catalog read live. Event Insurance and a counter-hedge on a held market build the order from `POST /prediction/v1/orders`, simulate it and submit it for the user's signature.                                                                                                                     |
+| **Phoenix Perps**      | Positions, resting orders, funding rates and account state read live through the Rise SDK. The delta hedge builds a market order, simulates it and submits it for the user's signature, for funded accounts only. A wallet without an account first gets Phoenix's builder-onboarding registration and a USDC deposit, each built and simulated. |
+| **World**              | The connector reads World's documented `GET /api/v1/positions` with an API key. Without `WORLD_API_KEY` it makes no call and live views show no World position.                                                                                                                                                                                  |
+| **OrbitFlare RPC**     | Every RPC call Solary makes: balances, blockhashes, simulations, broadcasts and confirmations.                                                                                                                                                                                                                                                   |
+| **Jupiter Price v3**   | Spot prices, one batch per snapshot. If it fails, stablecoins stay at $1 and other known tokens show as unpriced.                                                                                                                                                                                                                                |
+| **Solflare, Phantom**  | Connect and `signTransaction` through the Solana wallet adapter.                                                                                                                                                                                                                                                                                 |
+
+Status:
+
+- Builds and simulations run against mainnet. No transaction signed through Solary has landed on-chain yet: signing has run only in tests, with a mock wallet.
+- Phoenix's team has confirmed that a wallet with `whitelisted: false` can register, and that `send-register-ixs` accepts the Lighthouse instructions some wallets append before signing, as long as they cost Phoenix's signer no lamports. Solary has exercised neither on-chain.
+- None of the live presets holds a Phoenix position; the Showcase does.
+- World has never run live: Solary has no API key yet. World positions appear only in the Showcase.
+- Every market in the Jupiter Prediction catalog window Solary requested on 4 December 2026 came from Polymarket; no Kalshi market was seen.
+- In French, plan titles and summaries stay in English: the engine generates them.
 
 ## Architecture
 
@@ -55,17 +75,6 @@ OrbitFlare RPC · Jupiter Perps, Prediction, Price · Phoenix API (Rise SDK) · 
 
 Connectors and transaction builders live in `src/services/solana/`, the engine in `src/lib/quant/`, routes in `src/app/api/`, UI in `src/components/`.
 
-## Quantitative engine (`src/lib/quant/`)
-
-No network call and no `Math.random`; the clock is a parameter, so tests pin it.
-
-- **Perps:** equity, ROE, leverage, signed carry ($/day, APR), breakeven after fees and carry, signed distance to liquidation, top-up to a 25% buffer, fee runway, Jupiter vs Phoenix carry with switch payback days.
-- **Predictions:** cost basis, mark value, PnL, max payout, risk/reward, spread, days to resolution; a won ticket not yet claimed counts at its payout.
-- **Exposure:** net delta per asset across spot, perps at mark and correlated bets (sensitivity `4p(1-p)`), cross-venue overlap, diversification score.
-- **VaR:** 24h 95% VaR and CVaR over 2,048 deterministic scenarios (one crypto factor, correlation 0.78, plus a seeded draw per asset), perp loss capped at equity.
-- **Stress test:** −30% to +30% shock per asset, 0 to 30 days of flat-market carry, YES/NO per bet, before/after curves for a hedge.
-- **Playbook:** 11 toggleable KPIs, 6 hedge rules (liquidation, VaR cap, carry bleed, event concentration, resolution countdown, delta neutralizer), 3 smart presets (wealth, perp, prediction). Asset-level Event Insurance only picks an opposite-direction contract on the same asset, priced 0.05 to 0.45, closing 72 h or more out, and models no payout when the strike cannot be read from its title. A counter-hedge on a held Jupiter Prediction market buys the opposite side of that same market, with no price band or expiry filter. Those two Jupiter Prediction orders and the Phoenix delta hedge (with its account steps) are the only plans that become transactions; top-ups, venue switches and take-profits stay advice, and the Protect sheet offers no sign control for them.
-
 ## How transactions are kept safe
 
 - **Keys stay on the server.** `ORBITFLARE_RPC_URL`, `JUPITER_API_KEY` and `WORLD_API_KEY` are read only in server code; no variable is `NEXT_PUBLIC_`, and neither the names nor the values appear in the built client bundle.
@@ -86,22 +95,23 @@ cp .env.example .env.local   # then fill ORBITFLARE_RPC_URL and JUPITER_API_KEY
 pnpm dev                     # http://localhost:3000
 ```
 
-| Variable             | Needed | Used for                                                   |
-| -------------------- | ------ | ---------------------------------------------------------- |
-| `ORBITFLARE_RPC_URL` | yes    | Solana mainnet RPC: balances, simulation, broadcast        |
-| `JUPITER_API_KEY`    | yes    | Jupiter Perps, Prediction and Price APIs                   |
-| `PHOENIX_API_URL`    | no     | Phoenix API base, default `https://perp-api.phoenix.trade` |
-| `WORLD_API_KEY`      | no     | World positions; unset, the connector is off               |
-| `SOLARY_ACCESS_CODE` | no     | Turns on the access gate                                   |
-| `ORBITFLARE_WS_URL`  | no     | Validated when set; no code opens a WebSocket yet          |
+With no keys the app still starts: the live portfolio answers with setup guidance, and the Showcase portfolio loads from local sample data.
 
-Install, typecheck, tests and build need no variable; reading mainnet needs the two required ones. `vercel.json` pins the functions to `fra1` (Frankfurt).
+| Variable             | Needed | Used for                                                                                                                |
+| -------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `ORBITFLARE_RPC_URL` | yes    | Solana mainnet RPC: balances, simulation, broadcast. Built and run on OrbitFlare; the code only needs a mainnet RPC URL |
+| `JUPITER_API_KEY`    | yes    | Jupiter Perps, Prediction and Price APIs                                                                                |
+| `PHOENIX_API_URL`    | no     | Phoenix API base, default `https://perp-api.phoenix.trade`                                                              |
+| `WORLD_API_KEY`      | no     | World positions; unset, the connector is off                                                                            |
+| `SOLARY_ACCESS_CODE` | no     | Turns on the access gate                                                                                                |
+
+Install, typecheck, tests and build need no variable. `vercel.json` pins the functions to `fra1` (Frankfurt).
 
 ## Verification
 
 ```bash
 pnpm typecheck
-pnpm test           # 272 Vitest tests in 28 files
+pnpm test           # 275 Vitest tests in 28 files
 pnpm format:check
 pnpm build          # pages / and /unlock, 8 API routes, the middleware
 ```
@@ -113,4 +123,4 @@ pnpm build          # pages / and /unlock, 8 API routes, the middleware
 - **Jupiter**: the Perps, Prediction and Price APIs.
 - **World**: the documented positions API the World connector targets.
 - **Solflare** and **Phantom**: the wallets Solary asks to sign.
-- Open-source components: Next.js, React, `@solana/web3.js`, the Solana wallet adapter, `@ellipsis-labs/rise`, TanStack Query, Zustand, Zod, Recharts, Vaul, Motion, NumberFlow, Lucide, Tailwind CSS, Vitest, Testing Library. Fonts: DM Sans and JetBrains Mono (SIL OFL, licences in `src/app/fonts/`), Satoshi (Fontshare).
+- Open-source components: Next.js, React, `@solana/web3.js`, the Solana wallet adapter, `@ellipsis-labs/rise`, TanStack Query, Zustand, Zod, Recharts, Vaul, Motion, NumberFlow, Lucide, Tailwind CSS, Vitest, Testing Library. Fonts: DM Sans and JetBrains Mono (SIL OFL, self-hosted, licences in `src/app/fonts/`); Satoshi (ITF Free Font License) is served by the Fontshare API and is not redistributed in this repository.
