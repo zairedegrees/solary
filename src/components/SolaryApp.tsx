@@ -92,6 +92,8 @@ export function SolaryApp() {
     return getPositionContextualRemedies(selectedPosition, analytics, catalog);
   }, [selectedPosition, analytics, catalog]);
 
+  const copy = getCopy(locale);
+  const demoPreset = LIVE_DEMO_PRESETS.find((p) => p.id === activeDemoPreset);
   const walletLabel =
     walletMode === "showcase"
       ? "Showcase"
@@ -99,7 +101,9 @@ export function SolaryApp() {
         ? `${connectedAddress.slice(0, 4)}…${connectedAddress.slice(-4)}`
         : walletMode === "watch" && watchWallets[0]
           ? `${watchWallets[0].slice(0, 4)}…${watchWallets[0].slice(-4)}`
-          : (LIVE_DEMO_PRESETS.find((p) => p.id === activeDemoPreset)?.label ?? "Demo");
+          : demoPreset
+            ? copy.wallet.presets[demoPreset.id].label
+            : "Demo";
 
   const handleOpenProtect = (plans: DetailedHedgePlan[], initialIndex = 0) => {
     if (plans.length === 0) return;
@@ -115,6 +119,7 @@ export function SolaryApp() {
         walletCount={snapshot?.wallets.length ?? 1}
         isLiveMainnet={isLiveMainnet}
         isDemo={snapshot?.isDemo ?? true}
+        loadFailed={Boolean(error)}
         isFetching={isFetching || intelQuery.isFetching}
         alertCount={recommendations.length}
         intelMatchCount={intelMatchCount}
@@ -135,9 +140,16 @@ export function SolaryApp() {
         )}
 
         {warnings.length > 0 && (
-          <div className="mb-4 rounded-2xl bg-[var(--solary-accent-soft)] px-4 py-2.5 text-xs font-medium text-[var(--solary-accent)]">
-            Partial live feed notice: {warnings[0]}
-          </div>
+          <details className="mb-4 rounded-2xl bg-[var(--solary-accent-soft)] px-4 py-2.5 text-xs font-medium text-[var(--solary-accent)]">
+            <summary className="cursor-pointer">
+              {copy.home.warningsNotice(warnings.length)}
+            </summary>
+            <ul className="mt-1.5 list-disc space-y-0.5 pl-4 break-words">
+              {warnings.map((warning, i) => (
+                <li key={i}>{warning}</li>
+              ))}
+            </ul>
+          </details>
         )}
 
         {activeTab === "playbook" ? (
@@ -160,16 +172,14 @@ export function SolaryApp() {
             role="alert"
             className="solary-card flex flex-col items-center gap-3 px-6 py-10 text-center"
           >
-            <p className="text-sm font-semibold text-[var(--solary-ink)]">
-              {getCopy(locale).home.loadError}
-            </p>
+            <p className="text-sm font-semibold text-[var(--solary-ink)]">{copy.home.loadError}</p>
             <button
               type="button"
               onClick={() => void refetch()}
               disabled={isFetching}
               className="solary-press rounded-full bg-[var(--solary-ink)] px-4 py-2 text-xs font-semibold text-[var(--solary-on-ink)] hover:opacity-90 disabled:opacity-60"
             >
-              {getCopy(locale).home.retry}
+              {copy.home.retry}
             </button>
           </div>
         ) : isLoading || !analytics || !snapshot ? (

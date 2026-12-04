@@ -12,7 +12,7 @@ import {
   formatUsdCompact,
   formatUsdExact,
 } from "@/lib/format";
-import type { AppLocale } from "@/lib/i18n";
+import { getCopy, type AppLocale } from "@/lib/i18n";
 import type {
   AnalyzedPerpPosition,
   AnalyzedPredictionPosition,
@@ -42,19 +42,20 @@ export function PositionDetailSheet({
   onClose,
   onOpenProtect,
 }: PositionDetailSheetProps) {
+  const copy = getCopy(locale);
   const title =
     selected?.kind === "perp"
-      ? `${selected.position.market} position details`
+      ? copy.position.detailsTitle(selected.position.market)
       : selected?.kind === "prediction"
         ? selected.position.question
-        : "Position details";
+        : copy.position.detailsFallback;
 
   return (
     <SolaryDrawer
       open={Boolean(selected)}
       onClose={onClose}
       title={title}
-      description="Inspect liquidation distance, carry costs, venue arbitrage, and contextual hedges."
+      description={copy.position.drawerDesc}
     >
       {selected && (
         <div className="px-5 pt-4 pb-7 sm:px-6">
@@ -108,7 +109,7 @@ export function PositionDetailSheet({
                         <button
                           type="button"
                           onClick={onClose}
-                          aria-label="Close"
+                          aria-label={copy.nav.close}
                           className="solary-press flex h-8 w-8 items-center justify-center rounded-full bg-[var(--solary-soft)] text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
                         >
                           <X className="h-4 w-4" />
@@ -184,8 +185,8 @@ export function PositionDetailSheet({
                         >
                           {p.carryAprPct.toFixed(1)}% APR ·{" "}
                           {p.dailyCarryUsd > 0
-                            ? `-${formatUsdExact(p.dailyCarryUsd)}/d`
-                            : `+${formatUsdExact(Math.abs(p.dailyCarryUsd))}/d`}
+                            ? `-${formatUsdExact(p.dailyCarryUsd)}${copy.home.perDay}`
+                            : `+${formatUsdExact(Math.abs(p.dailyCarryUsd))}${copy.home.perDay}`}
                         </span>
                       </div>
                       <div className="flex justify-between py-2.5">
@@ -194,7 +195,7 @@ export function PositionDetailSheet({
                         </span>
                         <span className="font-semibold tabular-nums">
                           {p.feeRunwayDays !== null
-                            ? `${Math.round(p.feeRunwayDays)}d`
+                            ? `${Math.round(p.feeRunwayDays)}${copy.home.daySuffix}`
                             : locale === "fr"
                               ? "Funding perçu"
                               : "Earning funding"}
@@ -230,14 +231,18 @@ export function PositionDetailSheet({
                                 : "Cheaper venue rate available"}
                             </span>
                             <span className="inline-flex items-center gap-1 font-bold tabular-nums">
-                              Save {formatUsdCompact(p.venueArbitrage.monthlySavingsUsd)}/mo
+                              {copy.position.saveMonthly(
+                                formatUsdCompact(p.venueArbitrage.monthlySavingsUsd)
+                              )}
                               <ArrowRight className="h-3.5 w-3.5" />
                             </span>
                           </div>
                           <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
                             <div className="rounded-xl bg-[var(--solary-surface)] p-2.5">
                               <span className="block text-[11px] text-[var(--solary-ink-3)]">
-                                {p.venue === "jupiter" ? "Jupiter (current)" : "Phoenix (current)"}
+                                {copy.position.currentVenue(
+                                  p.venue === "jupiter" ? "Jupiter" : "Phoenix"
+                                )}
                               </span>
                               <strong className="text-sm text-[var(--solary-red)]">
                                 {p.venueArbitrage.currentAprPct.toFixed(1)}% APR
@@ -255,7 +260,7 @@ export function PositionDetailSheet({
                             </div>
                           </div>
                           <div className="text-[11px] font-medium tabular-nums">
-                            Payback in {p.venueArbitrage.paybackDays.toFixed(1)} days
+                            {copy.position.paybackDays(p.venueArbitrage.paybackDays.toFixed(1))}
                           </div>
                         </button>
                       )}
@@ -316,7 +321,7 @@ export function PositionDetailSheet({
                                   ? locale === "fr"
                                     ? "À réclamer"
                                     : "Claimable"
-                                  : "Expired"}
+                                  : copy.home.expired}
                             </span>
                           </div>
                           <h2 className="mt-1 text-base font-bold leading-snug tracking-tight">
@@ -327,7 +332,7 @@ export function PositionDetailSheet({
                       <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close"
+                        aria-label={copy.nav.close}
                         className="solary-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--solary-soft)] text-[var(--solary-ink-2)]"
                       >
                         <X className="h-4 w-4" />
@@ -359,7 +364,9 @@ export function PositionDetailSheet({
 
                     <div className="divide-y divide-[var(--solary-divider)] rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)]/60 px-4 text-xs">
                       <div className="flex justify-between py-2.5">
-                        <span className="text-[var(--solary-ink-2)]">True Net PnL</span>
+                        <span className="text-[var(--solary-ink-2)]">
+                          {copy.position.trueNetPnl}
+                        </span>
                         <span
                           className={`font-semibold tabular-nums ${
                             pnlUp ? "text-[var(--solary-green)]" : "text-[var(--solary-red)]"
@@ -369,14 +376,18 @@ export function PositionDetailSheet({
                         </span>
                       </div>
                       <div className="flex justify-between py-2.5">
-                        <span className="text-[var(--solary-ink-2)]">Shares / Cost Basis</span>
+                        <span className="text-[var(--solary-ink-2)]">
+                          {copy.position.sharesCostBasis}
+                        </span>
                         <span className="font-semibold tabular-nums">
                           {pr.shares.toLocaleString("en-US", { maximumFractionDigits: 2 })} ·{" "}
                           {formatUsdExact(pr.costBasisUsd)}
                         </span>
                       </div>
                       <div className="flex justify-between py-2.5">
-                        <span className="text-[var(--solary-ink-2)]">Avg Entry → Mark</span>
+                        <span className="text-[var(--solary-ink-2)]">
+                          {copy.position.avgEntryMark}
+                        </span>
                         <span className="font-semibold tabular-nums">
                           {formatPrice(pr.avgEntryPrice)} → {formatPrice(pr.markPrice)}
                         </span>
@@ -385,7 +396,7 @@ export function PositionDetailSheet({
                         <>
                           <div className="flex justify-between py-2.5">
                             <span className="text-[var(--solary-ink-2)]">
-                              Gross Payout / Max Net
+                              {copy.position.grossPayoutMaxNet}
                             </span>
                             <span className="font-semibold text-[var(--solary-green)] tabular-nums">
                               {formatUsdCompact(pr.grossMaxPayoutUsd)} /{" "}
@@ -395,7 +406,9 @@ export function PositionDetailSheet({
                           </div>
                           {pr.marketSpreadPct !== null && (
                             <div className="flex justify-between py-2.5">
-                              <span className="text-[var(--solary-ink-2)]">Market Spread</span>
+                              <span className="text-[var(--solary-ink-2)]">
+                                {copy.position.marketSpread}
+                              </span>
                               <span className="font-semibold tabular-nums">
                                 {pr.marketSpreadPct.toFixed(1)}%
                               </span>
@@ -410,7 +423,7 @@ export function PositionDetailSheet({
                         </div>
                       ) : (
                         <div className="py-3 text-xs text-[var(--solary-red)]">
-                          Settled at $0.00 (unredeemed losing position — included in True PnL).
+                          {copy.position.settledLoss}
                         </div>
                       )}
                     </div>

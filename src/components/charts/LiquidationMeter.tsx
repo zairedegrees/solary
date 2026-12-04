@@ -1,7 +1,7 @@
 "use client";
 
 import { formatPrice, formatSignedPct } from "@/lib/format";
-import type { AppLocale } from "@/lib/i18n";
+import { getCopy, type AppLocale } from "@/lib/i18n";
 
 interface LiquidationMeterProps {
   signedDistancePct: number | null;
@@ -103,7 +103,9 @@ export function LiquidationMeter({
         <span>Liq {liquidationPrice ? formatPrice(liquidationPrice) : "0%"}</span>
         <span>15%</span>
         <span>25% {locale === "fr" ? "cible" : "target"}</span>
-        <span>Mark {markPrice ? formatPrice(markPrice) : "40%+"}</span>
+        <span>
+          {getCopy(locale).home.markLabel} {markPrice ? formatPrice(markPrice) : "40%+"}
+        </span>
       </div>
     </div>
   );

@@ -141,7 +141,7 @@ export function IntelFeedView({
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--solary-divider)] pt-3.5 text-xs text-[var(--solary-ink-3)]">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span>Tracking:</span>
+            <span>{copy.intel.tracking}</span>
             {(heldAssets.length > 0 ? heldAssets.slice(0, 6) : ["SOL", "BTC", "MACRO"]).map(
               (asset) => (
                 <span
@@ -184,10 +184,10 @@ export function IntelFeedView({
                   <div className="flex items-center gap-2 text-[var(--solary-ink-3)]">
                     <span className="rounded-full bg-[var(--solary-soft)] px-2.5 py-0.5 font-semibold text-[var(--solary-ink-2)]">
                       {item.category === "funding"
-                        ? "Carry"
+                        ? copy.intel.categoryCarry
                         : item.category === "prediction"
-                          ? "Odds"
-                          : "News"}
+                          ? copy.intel.categoryOdds
+                          : copy.intel.categoryNews}
                     </span>
                     <span className="font-medium text-[var(--solary-ink-2)]">{item.source}</span>
                     <span>· {formatRelativeTime(item.publishedAtIso, copy.intel)}</span>

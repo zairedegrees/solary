@@ -163,7 +163,7 @@ export function SimulateView({
                         active ? activeStyle : "text-[var(--solary-ink-2)]"
                       }`}
                     >
-                      {opt === "mark" ? "Live" : opt}
+                      {opt === "mark" ? copy.simulate.liveOption : opt}
                     </button>
                   );
                 })}
@@ -211,7 +211,7 @@ export function SimulateView({
               max={30}
               step={1}
               value={val}
-              aria-label={`${asset} price shock`}
+              aria-label={copy.simulate.priceShockAria(asset)}
               onChange={(e) => setShocks((prev) => ({ ...prev, [asset]: Number(e.target.value) }))}
               className="solary-slider"
             />
@@ -254,7 +254,7 @@ export function SimulateView({
             max={30}
             step={1}
             value={daysForward}
-            aria-label="Flat-market days forward"
+            aria-label={copy.simulate.daysForwardAria}
             onChange={(e) => setDaysForward(Number(e.target.value))}
             className="solary-slider"
           />
@@ -308,7 +308,9 @@ export function SimulateView({
           {activeResult.liquidatedMarkets.length > 0 ? (
             <div className="flex items-center gap-2.5 rounded-2xl bg-[var(--solary-red-soft)] px-4 py-3 text-xs font-semibold text-[var(--solary-red)]">
               <AlertTriangle className="h-4 w-4 shrink-0" />
-              <span>Liquidation triggered: {activeResult.liquidatedMarkets.join(", ")}</span>
+              <span>
+                {copy.simulate.liquidationTriggered(activeResult.liquidatedMarkets.join(", "))}
+              </span>
             </div>
           ) : hasPerps ? (
             <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--solary-green-soft)] px-3 py-1 text-xs font-semibold text-[var(--solary-green)]">
@@ -321,7 +323,7 @@ export function SimulateView({
             <div className="flex items-center justify-between gap-3 border-t border-[var(--solary-divider)] pt-4">
               <div className="min-w-0">
                 <div className="text-xs font-semibold text-[var(--solary-ink)]">
-                  Compare: {primaryOverlayPlan.title}
+                  {copy.simulate.compare(primaryOverlayPlan.title)}
                 </div>
                 <div
                   className={`mt-0.5 text-xs tabular-nums ${
@@ -330,14 +332,14 @@ export function SimulateView({
                       : "text-[var(--solary-ink-3)]"
                   }`}
                 >
-                  Scenario delta: {formatUsdExact(hedgeDeltaSaved, true)}
+                  {copy.simulate.scenarioDelta(formatUsdExact(hedgeDeltaSaved, true))}
                 </div>
               </div>
               <button
                 type="button"
                 role="switch"
                 aria-checked={compareWithHedge}
-                aria-label="Compare with protection"
+                aria-label={copy.simulate.compareAria}
                 onClick={() => setCompareWithHedge((v) => !v)}
                 className={`solary-press relative inline-flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors ${
                   compareWithHedge ? "bg-[var(--solary-accent)]" : "bg-[var(--solary-soft)]"
@@ -402,7 +404,7 @@ export function SimulateView({
                         {o.market}
                       </div>
                       <div className="text-[11px] text-[var(--solary-ink-3)] tabular-nums">
-                        Mark {formatPrice(o.simulatedMarkPrice)} · Liq{" "}
+                        {copy.home.markLabel} {formatPrice(o.simulatedMarkPrice)} · Liq{" "}
                         {formatPrice(o.simulatedLiqPrice)}
                       </div>
                     </div>
@@ -410,7 +412,7 @@ export function SimulateView({
                   <div className="text-right tabular-nums">
                     {o.liquidated ? (
                       <span className="rounded-full bg-[var(--solary-red)] px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                        Liquidated
+                        {copy.simulate.liquidated}
                       </span>
                     ) : (
                       <span className="text-sm font-semibold text-[var(--solary-ink)]">
@@ -456,8 +458,8 @@ export function SimulateView({
                         {pr.question}
                       </div>
                       <div className="mt-0.5 text-[11px] text-[var(--solary-ink-3)] tabular-nums">
-                        {formatShortDate(pr.resolutionDateIso)} · {pr.outcome} · Stake{" "}
-                        {formatUsdCompact(pr.costBasisUsd)}
+                        {formatShortDate(pr.resolutionDateIso)} · {pr.outcome} ·{" "}
+                        {copy.simulate.stake} {formatUsdCompact(pr.costBasisUsd)}
                       </div>
                     </div>
                   </div>
@@ -466,7 +468,7 @@ export function SimulateView({
                       {formatUsdCompact(pr.maxNetProfitUsd, true)}
                     </div>
                     <div className="text-[11px] text-[var(--solary-ink-3)]">
-                      {Math.round(pr.markPrice * 100)}% odds
+                      {copy.home.oddsPct(Math.round(pr.markPrice * 100))}
                     </div>
                   </div>
                 </div>

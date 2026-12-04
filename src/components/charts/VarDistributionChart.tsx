@@ -12,7 +12,7 @@ import {
 } from "recharts";
 
 import { formatUsdCompact } from "@/lib/format";
-import type { AppLocale } from "@/lib/i18n";
+import { getCopy, type AppLocale } from "@/lib/i18n";
 import type { PortfolioVaRMetrics } from "@/types/portfolio";
 
 interface VarDistributionChartProps {
@@ -75,6 +75,7 @@ function VarTooltipContent({
  * isolates the 5% left-tail risk zone with hoverable dollar P&L tooltips.
  */
 export function VarDistributionChart({ varMetrics, locale = "en" }: VarDistributionChartProps) {
+  const copy = getCopy(locale).simulate;
   const { points, minPnl, maxPnl, varLineX } = useMemo(() => {
     const effectiveVar = Math.max(10, varMetrics.var95Usd24h);
     const sigma = effectiveVar / Math.abs(VAR_Z);
@@ -131,7 +132,7 @@ export function VarDistributionChart({ varMetrics, locale = "en" }: VarDistribut
               {formatUsdCompact(-varMetrics.var95Usd24h)}
             </span>
             <span className="text-xs font-medium text-[var(--solary-ink-3)]">
-              ({varMetrics.var95PctNw.toFixed(1)}% of portfolio)
+              {copy.pctOfPortfolio(varMetrics.var95PctNw.toFixed(1))}
             </span>
           </div>
         </div>
@@ -146,11 +147,7 @@ export function VarDistributionChart({ varMetrics, locale = "en" }: VarDistribut
         </div>
       </div>
 
-      <div
-        className="h-[112px] w-full"
-        role="img"
-        aria-label="24h VaR 95% interactive tail distribution"
-      >
+      <div className="h-[112px] w-full" role="img" aria-label={copy.varChartAria}>
         <ResponsiveContainer
           width="100%"
           height={112}
@@ -199,7 +196,7 @@ export function VarDistributionChart({ varMetrics, locale = "en" }: VarDistribut
               strokeDasharray="3 3"
               strokeWidth={1.5}
               label={{
-                value: "5% VaR",
+                value: copy.varLine,
                 position: "insideTopLeft",
                 fill: "var(--solary-red)",
                 fontSize: 10,

@@ -56,7 +56,7 @@ function UnlockForm() {
 
       const payload = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) {
-        setError(payload.error ?? "Invalid access code.");
+        setError(payload.error ?? copy.unlock.invalidCode);
         return;
       }
 
@@ -64,7 +64,7 @@ function UnlockForm() {
       router.replace(target);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Network error. Please retry.");
+      setError(err instanceof Error ? err.message : copy.unlock.networkError);
     } finally {
       setIsSubmitting(false);
     }
@@ -80,7 +80,7 @@ function UnlockForm() {
             <div>
               <span className="block text-[15px] font-bold tracking-tight">Solary</span>
               <span className="block text-[11px] text-[var(--solary-ink-3)]">
-                Solana Wealth &amp; Risk
+                {copy.unlock.brandTagline}
               </span>
             </div>
           </div>
@@ -180,11 +180,12 @@ function UnlockForm() {
  * Invite-only Neo-Bank unlock screen shown when `SOLARY_ACCESS_CODE` is enabled.
  */
 export default function UnlockPage() {
+  const locale = useWorkspaceStore((s) => s.locale);
   return (
     <Suspense
       fallback={
         <main className="flex min-h-dvh items-center justify-center bg-[var(--solary-ground)] text-xs font-medium text-[var(--solary-ink-3)]">
-          Loading Solary…
+          {getCopy(locale).unlock.loading}
         </main>
       }
     >

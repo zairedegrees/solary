@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 
 import { formatPrice, formatSignedPct, formatUsdCompact } from "@/lib/format";
-import type { AppLocale } from "@/lib/i18n";
+import { getCopy, type AppLocale } from "@/lib/i18n";
 import { runStressTest, type DetailedHedgePlan, type PortfolioAnalytics } from "@/lib/quant";
 import type { PortfolioSnapshot } from "@/types/portfolio";
 
@@ -60,6 +60,7 @@ export function SolarHorizonInstrument({
   onEngageProtection,
 }: SolarHorizonInstrumentProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const copy = getCopy(locale).home;
 
   const scopeOptions = useMemo(() => {
     const map = new Map<string, number>();
@@ -358,7 +359,7 @@ export function SolarHorizonInstrument({
               type="button"
               role="switch"
               aria-checked={showProtected}
-              aria-label={showProtected ? "Protected ON" : "Overlay hedge"}
+              aria-label={showProtected ? copy.horizonProtectedAria : copy.horizonOverlayAria}
               onClick={handleToggleProtected}
               className={`solary-press inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold transition-all ${
                 showProtected
@@ -430,7 +431,7 @@ export function SolarHorizonInstrument({
           onPointerDown={handlePointerDown}
           onPointerLeave={handlePointerLeave}
           role="img"
-          aria-label="Solar Horizon interactive risk curve"
+          aria-label={copy.horizonCurveAria}
         >
           <defs>
             <linearGradient id="solaryCobaltArea" x1="0" y1="0" x2="0" y2="1">

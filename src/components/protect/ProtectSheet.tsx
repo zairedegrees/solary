@@ -31,7 +31,7 @@ import {
   type PhoenixOnboardingStep,
 } from "@/hooks/useHedgeExecution";
 import { formatSignedPct, formatUsdCompact, formatUsdExact } from "@/lib/format";
-import { getCopy } from "@/lib/i18n";
+import { getCopy, type SolaryCopy } from "@/lib/i18n";
 import {
   buildBeforeAfterCurve,
   buildBinaryPayoffComparison,
@@ -92,7 +92,10 @@ function planFigures(plan: DetailedHedgePlan, quote?: BuiltHedgeTransaction["quo
   return { costUsd, offsetUsd: costUsd * (payoffRatio - 1), payoffRatio };
 }
 
-function planHeadline(plan: DetailedHedgePlan): { title: string; summary: string } {
+function planHeadline(
+  plan: DetailedHedgePlan,
+  copy: SolaryCopy["protect"]
+): { title: string; summary: string } {
   const depositUsd = predictionDepositUsd(plan);
   if (
     plan.kind !== "event_insurance" ||
@@ -105,8 +108,14 @@ function planHeadline(plan: DetailedHedgePlan): { title: string; summary: string
   const deposit = formatUsdExact(depositUsd);
   const shares = Math.floor(depositUsd / pricePerShare);
   return {
-    title: `Buy ~${shares} ${outcome} shares (${deposit})`,
-    summary: `Jupiter's minimum order: ${deposit} buys about ${shares} ${outcome} shares at $${pricePerShare.toFixed(2)} on "${question}". Each share pays $1 if ${outcome} resolves; max loss is ${deposit}.`,
+    title: copy.minOrderTitle(shares, outcome, deposit),
+    summary: copy.minOrderSummary(
+      deposit,
+      shares,
+      outcome,
+      `$${pricePerShare.toFixed(2)}`,
+      question
+    ),
   };
 }
 
@@ -117,10 +126,12 @@ function ProtectCurveTooltip({
   active,
   payload,
   assetLabel,
+  copy,
 }: {
   active?: boolean;
   payload?: ReadonlyArray<{ payload: CurveComparisonPoint }>;
   assetLabel: string;
+  copy: SolaryCopy["protect"];
 }) {
   if (!active || !payload || payload.length === 0) return null;
   const pt = payload[0]?.payload;
@@ -135,11 +146,11 @@ function ProtectCurveTooltip({
       </div>
       <div className="mt-1 space-y-0.5 text-[11px]">
         <div className="flex justify-between gap-4 text-[var(--solary-red)]">
-          <span>Before</span>
+          <span>{copy.before}</span>
           <span>{formatUsdCompact(pt.beforeNetWorthUsd)}</span>
         </div>
         <div className="flex justify-between gap-4 text-[var(--solary-accent)]">
-          <span>After</span>
+          <span>{copy.after}</span>
           <span className="font-semibold">{formatUsdCompact(pt.afterNetWorthUsd)}</span>
         </div>
         {Math.abs(saved) >= 1 && (
@@ -148,7 +159,7 @@ function ProtectCurveTooltip({
               saved >= 0 ? "text-[var(--solary-green)]" : "text-[var(--solary-ink-2)]"
             }`}
           >
-            <span>Delta</span>
+            <span>{copy.delta}</span>
             <span>{formatUsdCompact(saved, true)}</span>
           </div>
         )}
@@ -273,7 +284,7 @@ export function ProtectSheet({
   const [stepState, setStepState] = useState<OnboardingStepState>({ status: "idle" });
   const [accountError, setAccountError] = useState<string | null>(null);
   const inFlightRef = useRef(false);
-  const copy = getCopy(useWorkspaceStore((s) => s.locale)).protect;
+  const { protect: copy, nav } = getCopy(useWorkspaceStore((s) => s.locale));
 
   useEffect(() => {
     setSelectedIdx(initialIndex);
@@ -367,7 +378,7 @@ export function ProtectSheet({
   if (!plan) return null;
 
   const figures = planFigures(plan, built?.quoteSummary);
-  const headline = planHeadline(plan);
+  const headline = planHeadline(plan, copy);
   const nothingToSign = plan.kind === "event_insurance" && !hasLiveInsuranceMarket(plan);
 
   const runConfirmation = async (demoPreview: boolean) => {
@@ -394,7 +405,7 @@ export function ProtectSheet({
         });
       }
     } catch (err: unknown) {
-      setExecError(err instanceof Error ? err.message : "Transaction failed or cancelled.");
+      setExecError(err instanceof Error ? err.message : copy.txFailed);
     } finally {
       inFlightRef.current = false;
       setSubmitting(false);
@@ -424,7 +435,7 @@ export function ProtectSheet({
         setStepState((s) => ({
           status: "error",
           built: s.built,
-          message: err instanceof Error ? err.message : "Transaction failed or cancelled.",
+          message: err instanceof Error ? err.message : copy.txFailed,
         }));
       }
     } finally {
@@ -458,15 +469,15 @@ export function ProtectSheet({
     const pad = Math.max(50, (maxVal - minVal) * 0.08);
     const m20 = curvePoints.find((c) => c.shockPct === -20);
     const p20 = curvePoints.find((c) => c.shockPct === 20);
-    const assetLabel = plan.targetAsset ?? "Asset";
+    const assetLabel = plan.targetAsset ?? copy.assetFallback;
 
     return (
       <div className="space-y-2.5 rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)]/80 p-4">
         <div className="flex items-center justify-between text-[11px] font-semibold">
-          <span className="text-[var(--solary-ink-2)]">Net Worth ({assetLabel} -30% to +20%)</span>
+          <span className="text-[var(--solary-ink-2)]">{copy.curveTitle(assetLabel)}</span>
           <div className="flex items-center gap-3">
-            <span className="text-[var(--solary-red)]">--- Before</span>
-            <span className="text-[var(--solary-accent)]">— After</span>
+            <span className="text-[var(--solary-red)]">--- {copy.before}</span>
+            <span className="text-[var(--solary-accent)]">— {copy.after}</span>
           </div>
         </div>
 
@@ -501,7 +512,7 @@ export function ProtectSheet({
               <YAxis hide domain={[minVal - pad, maxVal + pad]} />
 
               <Tooltip
-                content={<ProtectCurveTooltip assetLabel={assetLabel} />}
+                content={<ProtectCurveTooltip assetLabel={assetLabel} copy={copy} />}
                 cursor={{
                   stroke: "var(--solary-ink-3)",
                   strokeWidth: 1,
@@ -540,13 +551,13 @@ export function ProtectSheet({
         {m20 && p20 && (
           <div className="flex justify-between text-[11px] text-[var(--solary-ink-2)] tabular-nums">
             <span>
-              At -20%: {formatUsdCompact(m20.beforeNetWorthUsd)} →{" "}
+              {copy.atShock("-20%")} {formatUsdCompact(m20.beforeNetWorthUsd)} →{" "}
               <strong className="font-semibold text-[var(--solary-green)]">
                 {formatUsdCompact(m20.afterNetWorthUsd)}
               </strong>
             </span>
             <span>
-              At +20%: {formatUsdCompact(p20.beforeNetWorthUsd)} →{" "}
+              {copy.atShock("+20%")} {formatUsdCompact(p20.beforeNetWorthUsd)} →{" "}
               <strong className="font-semibold text-[var(--solary-ink)]">
                 {formatUsdCompact(p20.afterNetWorthUsd)}
               </strong>
@@ -558,7 +569,11 @@ export function ProtectSheet({
   })();
 
   const shareSummaryText = receipt
-    ? `Just audited & hedged my Solana Perps & Prediction Markets risk with @Solary — ${planHeadline(receipt.plan).title} via ${venueLabel}${figures.offsetUsd === undefined ? "" : ` (offset +${formatUsdCompact(figures.offsetUsd)})`}. Non-custodial on Solana + OrbitFlare.`
+    ? copy.shareText(
+        planHeadline(receipt.plan, copy).title,
+        venueLabel,
+        figures.offsetUsd === undefined ? undefined : formatUsdCompact(figures.offsetUsd)
+      )
     : "";
 
   const shareTweetUrl = receipt
@@ -580,8 +595,8 @@ export function ProtectSheet({
     <SolaryDrawer
       open={Boolean(plan)}
       onClose={onClose}
-      title="Protect portfolio"
-      description="Inspect risk reduction curve, transparent fees, and confirm non-custodial protection."
+      title={copy.drawerTitle}
+      description={copy.drawerDesc}
     >
       <div className="px-5 pt-4 pb-7 sm:px-6">
         {receipt ? (
@@ -602,20 +617,18 @@ export function ProtectSheet({
               <div className="relative z-10 flex items-center justify-between border-b border-white/10 px-5 py-3.5">
                 <div className="flex items-center gap-2 text-xs font-semibold">
                   <span className="h-2 w-2 rounded-full bg-[#3B82F6]" />
-                  <span>Solary Protection Receipt</span>
+                  <span>{copy.receiptTitle}</span>
                 </div>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
                   <CheckCircle2 className="h-3 w-3" />
-                  {receipt.mode === "mainnet" ? "Confirmed on Solana" : "Simulated receipt"}
+                  {receipt.mode === "mainnet" ? copy.confirmedOnSolana : copy.simulatedReceipt}
                 </span>
               </div>
 
               <div className="relative z-10 p-5">
-                <div className="text-[11px] font-medium text-[#93C5FD]">
-                  Non-custodial portfolio protection
-                </div>
+                <div className="text-[11px] font-medium text-[#93C5FD]">{copy.receiptSubtitle}</div>
                 <h2 className="mt-1 text-xl font-bold leading-snug tracking-tight text-white">
-                  {planHeadline(receipt.plan).title}
+                  {planHeadline(receipt.plan, copy).title}
                 </h2>
                 <p className="mt-1 text-xs text-slate-400">
                   {venueLabel} · OrbitFlare Frankfurt RPC
@@ -623,13 +636,13 @@ export function ProtectSheet({
 
                 <div className="mt-5 grid grid-cols-2 gap-3 tabular-nums">
                   <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
-                    <div className="text-[11px] text-slate-400">Upfront fee</div>
+                    <div className="text-[11px] text-slate-400">{copy.upfrontFee}</div>
                     <div className="mt-1 text-xl font-bold text-white">
                       {formatUsdExact(figures.costUsd)}
                     </div>
                   </div>
                   <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3.5">
-                    <div className="text-[11px] text-slate-400">Downside offset</div>
+                    <div className="text-[11px] text-slate-400">{copy.downsideOffset}</div>
                     {figures.offsetUsd === undefined ? (
                       <div className="mt-1 text-xs text-slate-300">{copy.noPayoutInRange}</div>
                     ) : (
@@ -641,7 +654,7 @@ export function ProtectSheet({
                 </div>
 
                 <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-3.5 text-xs text-slate-400 tabular-nums">
-                  <span>24h VaR {analytics.varMetrics.var95PctNw.toFixed(1)}% of portfolio</span>
+                  <span>{copy.receiptVar(analytics.varMetrics.var95PctNw.toFixed(1))}</span>
                   {receipt.signature ? (
                     <a
                       href={`https://solscan.io/tx/${receipt.signature}`}
@@ -649,7 +662,7 @@ export function ProtectSheet({
                       rel="noreferrer"
                       className="inline-flex items-center gap-1 font-semibold text-[#60A5FA] hover:underline"
                     >
-                      <span>View on Solscan</span>
+                      <span>{copy.viewSolscan}</span>
                       <ExternalLink className="h-3 w-3" />
                     </a>
                   ) : (
@@ -667,7 +680,7 @@ export function ProtectSheet({
                 className="solary-press col-span-2 flex items-center justify-center gap-1.5 rounded-full bg-[var(--solary-accent)] py-3 text-xs font-semibold text-white hover:opacity-90"
               >
                 <Share2 className="h-3.5 w-3.5" />
-                <span>Share on X</span>
+                <span>{copy.shareOnX}</span>
               </a>
               <button
                 type="button"
@@ -677,12 +690,12 @@ export function ProtectSheet({
                 {copiedReceipt ? (
                   <>
                     <Check className="h-3.5 w-3.5 text-[var(--solary-green)]" />
-                    <span>Copied</span>
+                    <span>{copy.copied}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="h-3.5 w-3.5" />
-                    <span>Copy</span>
+                    <span>{copy.copyBtn}</span>
                   </>
                 )}
               </button>
@@ -693,7 +706,7 @@ export function ProtectSheet({
               onClick={onClose}
               className="solary-press w-full rounded-full border border-[var(--solary-border)] bg-[var(--solary-surface)] py-3 text-xs font-semibold hover:bg-[var(--solary-soft)]"
             >
-              Done
+              {copy.done}
             </button>
           </motion.div>
         ) : (
@@ -711,9 +724,7 @@ export function ProtectSheet({
                         : "bg-[var(--solary-soft)] text-[var(--solary-ink-2)]"
                     }`}
                   >
-                    {plan.preventsLiquidation
-                      ? "Prevents liquidation"
-                      : "Cushions drawdown · Does not prevent perp liq"}
+                    {plan.preventsLiquidation ? copy.preventsLiqBadge : copy.cushionsBadge}
                   </span>
                 </div>
                 <h2 className="mt-2 text-lg font-bold leading-snug tracking-tight">
@@ -723,7 +734,7 @@ export function ProtectSheet({
               <button
                 type="button"
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={nav.close}
                 className="solary-press flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--solary-soft)] text-[var(--solary-ink-2)] hover:text-[var(--solary-ink)]"
               >
                 <X className="h-4 w-4" />
@@ -748,14 +759,14 @@ export function ProtectSheet({
                     }`}
                   >
                     {item.kind === "margin_topup"
-                      ? "Margin Top-Up"
+                      ? copy.kindMarginTopUp
                       : item.kind === "phoenix_venue_switch"
-                        ? "Phoenix Switch"
+                        ? copy.kindPhoenixSwitch
                         : item.kind === "phoenix_delta_hedge"
-                          ? "Phoenix Delta"
+                          ? copy.kindPhoenixDelta
                           : item.kind === "prediction_take_profit"
-                            ? "Take Profit"
-                            : "Event Insurance"}
+                            ? copy.kindTakeProfit
+                            : copy.kindEventInsurance}
                   </button>
                 ))}
               </div>
@@ -770,25 +781,25 @@ export function ProtectSheet({
             {binaryPayoff && (
               <div className="rounded-2xl border border-[var(--solary-border)] bg-[var(--solary-ground)]/80 p-4 text-xs tabular-nums">
                 <div className="mb-2.5 font-semibold text-[var(--solary-ink-2)]">
-                  Binary Outcome Payoff Comparison
+                  {copy.payoffTitle}
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="rounded-xl bg-[var(--solary-surface)] p-3 shadow-2xs">
-                    <div className="font-semibold text-[var(--solary-green)]">If YES resolves</div>
+                    <div className="font-semibold text-[var(--solary-green)]">{copy.ifYes}</div>
                     <div className="mt-1 text-[var(--solary-ink-3)]">
-                      Before: {formatUsdCompact(binaryPayoff.ifYesBeforeUsd)}
+                      {copy.payoffBefore} {formatUsdCompact(binaryPayoff.ifYesBeforeUsd)}
                     </div>
                     <div className="font-bold text-[var(--solary-ink)]">
-                      After: {formatUsdCompact(binaryPayoff.ifYesAfterUsd)}
+                      {copy.payoffAfter} {formatUsdCompact(binaryPayoff.ifYesAfterUsd)}
                     </div>
                   </div>
                   <div className="rounded-xl bg-[var(--solary-surface)] p-3 shadow-2xs">
-                    <div className="font-semibold text-[var(--solary-red)]">If NO resolves</div>
+                    <div className="font-semibold text-[var(--solary-red)]">{copy.ifNo}</div>
                     <div className="mt-1 text-[var(--solary-ink-3)]">
-                      Before: {formatUsdCompact(binaryPayoff.ifNoBeforeUsd)}
+                      {copy.payoffBefore} {formatUsdCompact(binaryPayoff.ifNoBeforeUsd)}
                     </div>
                     <div className="font-bold text-[var(--solary-green)]">
-                      After: {formatUsdCompact(binaryPayoff.ifNoAfterUsd)}
+                      {copy.payoffAfter} {formatUsdCompact(binaryPayoff.ifNoAfterUsd)}
                     </div>
                   </div>
                 </div>
@@ -799,12 +810,12 @@ export function ProtectSheet({
             <div className="grid grid-cols-3 gap-3 border-y border-[var(--solary-divider)] py-3.5 text-xs tabular-nums">
               <div>
                 <div className="text-[var(--solary-ink-3)]">
-                  {plan.kind === "event_insurance" ? "Max Cost" : "Est. Fee"}
+                  {plan.kind === "event_insurance" ? copy.maxCost : copy.estFee}
                 </div>
                 <div className="mt-0.5 text-sm font-bold">{formatUsdExact(figures.costUsd)}</div>
                 {plan.kind === "event_insurance" && figures.costUsd > plan.upfrontCostUsd && (
                   <div className="mt-0.5 text-[10px] text-[var(--solary-ink-3)]">
-                    Jupiter $5 minimum
+                    {copy.jupiterMinimum}
                   </div>
                 )}
               </div>
@@ -814,7 +825,7 @@ export function ProtectSheet({
                 <>
                   <div>
                     <div className="text-[var(--solary-ink-3)]">
-                      {plan.collateralRequiredUsd > 0 ? "Margin Locked" : "Max Payout / Offset"}
+                      {plan.collateralRequiredUsd > 0 ? copy.marginLocked : copy.maxPayoutOffset}
                     </div>
                     <div className="mt-0.5 text-sm font-bold text-[var(--solary-green)]">
                       {plan.collateralRequiredUsd > 0
@@ -825,10 +836,10 @@ export function ProtectSheet({
                   <div className="text-right">
                     <div className="text-[var(--solary-ink-3)]">
                       {plan.linearOrder
-                        ? "Delta After"
+                        ? copy.deltaAfter
                         : plan.insuranceEfficiencyRatio
-                          ? "Payoff Ratio"
-                          : "Target"}
+                          ? copy.payoffRatio
+                          : copy.target}
                     </div>
                     <div className="mt-0.5 text-sm font-bold">
                       {plan.linearOrder
@@ -836,8 +847,8 @@ export function ProtectSheet({
                         : figures.payoffRatio
                           ? `${figures.payoffRatio.toFixed(1)}×`
                           : plan.topUpDetails
-                            ? `${plan.topUpDetails.targetDistPct}% buf.`
-                            : "Active"}
+                            ? copy.bufferPct(plan.topUpDetails.targetDistPct)
+                            : copy.active}
                     </div>
                   </div>
                 </>
@@ -847,39 +858,45 @@ export function ProtectSheet({
             {/* Pre-Signature Transparency Block */}
             <div className="space-y-1.5 text-xs text-[var(--solary-ink-2)]">
               <div className="flex justify-between">
-                <span>Execution route</span>
+                <span>{copy.executionRoute}</span>
                 <span className="font-semibold text-[var(--solary-ink)]">{venueLabel}</span>
               </div>
               {plan.kind !== "phoenix_venue_switch" && !nothingToSign && (
                 <>
                   <div className="flex justify-between">
-                    <span>Pre-flight simulation</span>
+                    <span>{copy.preflight}</span>
                     {built?.simulation.ok ? (
                       <span className="font-semibold text-[var(--solary-green)]">
-                        Passed · OrbitFlare Mainnet
+                        {copy.preflightPassed}
                       </span>
                     ) : (
                       <span className="font-semibold text-[var(--solary-ink)]">
-                        Runs on OrbitFlare Mainnet before signing
+                        {copy.preflightPending}
                       </span>
                     )}
                   </div>
                   {built && (
                     <div className="flex justify-between">
-                      <span>Quoted fill</span>
+                      <span>{copy.quotedFill}</span>
                       <span className="font-semibold tabular-nums text-[var(--solary-ink)]">
-                        {`${built.quoteSummary.expectedSharesOrUnits.toLocaleString("en-US")} ${plan.kind === "event_insurance" ? "contracts" : (plan.targetAsset ?? "units")} · fee ${formatUsdExact(built.quoteSummary.estimatedFeeUsd)}`}
+                        {copy.quotedFillValue(
+                          built.quoteSummary.expectedSharesOrUnits.toLocaleString("en-US"),
+                          plan.kind === "event_insurance"
+                            ? copy.contracts
+                            : (plan.targetAsset ?? copy.units),
+                          formatUsdExact(built.quoteSummary.estimatedFeeUsd)
+                        )}
                       </span>
                     </div>
                   )}
                   <div className="flex justify-between">
-                    <span>SOL debited (fee + rent)</span>
+                    <span>{copy.solDebited}</span>
                     <span className="font-semibold tabular-nums">
                       {!built
-                        ? "From simulation before signing"
+                        ? copy.fromSimulation
                         : typeof built.simulation.solDebit === "number"
                           ? `${built.simulation.solDebit.toFixed(6)} SOL`
-                          : "Not reported by simulation"}
+                          : copy.notReported}
                     </span>
                   </div>
                 </>
@@ -961,8 +978,7 @@ export function ProtectSheet({
             {/* Watch-Only Guard vs Live Signing */}
             {plan.kind === "phoenix_venue_switch" ? (
               <div className="rounded-xl bg-[var(--solary-soft)] px-3.5 py-2.5 text-xs text-[var(--solary-ink-2)]">
-                Manual switch: close this position on its current venue, then reopen it on{" "}
-                {venueLabel}. Solary does not sign venue switches.
+                {copy.manualSwitch(venueLabel)}
               </div>
             ) : nothingToSign ? (
               <div className="rounded-xl bg-[var(--solary-soft)] px-3.5 py-2.5 text-xs text-[var(--solary-ink-2)]">
@@ -979,7 +995,7 @@ export function ProtectSheet({
                   className="solary-press flex w-full items-center justify-center gap-2 rounded-full bg-[var(--solary-ink)] py-3.5 text-xs font-semibold text-[var(--solary-on-ink)] hover:opacity-90"
                 >
                   <Wallet className="h-4 w-4 text-[#60A5FA]" />
-                  <span>Connect Solflare or Phantom to execute</span>
+                  <span>{copy.connectToExecute}</span>
                 </button>
                 <button
                   type="button"
@@ -987,7 +1003,7 @@ export function ProtectSheet({
                   onClick={() => void runConfirmation(true)}
                   className="w-full py-1.5 text-center text-xs font-medium text-[var(--solary-ink-3)] hover:text-[var(--solary-ink)]"
                 >
-                  {submitting ? "Simulating…" : "Preview confirmation & Receipt Card (Demo mode)"}
+                  {submitting ? copy.simulating : copy.previewDemo}
                 </button>
               </div>
             ) : phoenixSteps === "checking" ? (
@@ -1014,7 +1030,7 @@ export function ProtectSheet({
               <div className="pt-1">
                 <div className="md:hidden">
                   <SlideToConfirm
-                    label={submitting ? "Signing in wallet…" : "Slide to confirm in Wallet"}
+                    label={submitting ? copy.signingInWallet : copy.slideToConfirm}
                     disabled={submitting}
                     onConfirm={() => void runConfirmation(false)}
                   />
@@ -1026,9 +1042,7 @@ export function ProtectSheet({
                   className="solary-press hidden w-full items-center justify-center gap-2 rounded-full bg-[var(--solary-accent)] py-3.5 text-xs font-semibold text-white shadow-xs hover:opacity-90 disabled:opacity-60 md:flex"
                 >
                   <Shield className="h-4 w-4" />
-                  <span>
-                    {submitting ? "Awaiting wallet signature…" : "Confirm & Sign in Wallet"}
-                  </span>
+                  <span>{submitting ? copy.awaitingSignature : copy.confirmAndSign}</span>
                 </button>
               </div>
             )}

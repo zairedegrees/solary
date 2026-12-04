@@ -13,6 +13,7 @@ interface AppShellProps {
   walletCount: number;
   isLiveMainnet: boolean;
   isDemo: boolean;
+  loadFailed?: boolean;
   isFetching: boolean;
   alertCount: number;
   intelMatchCount: number;
@@ -50,6 +51,7 @@ export function AppShell({
   walletCount,
   isLiveMainnet,
   isDemo,
+  loadFailed = false,
   alertCount,
   intelMatchCount,
   theme,
@@ -101,7 +103,7 @@ export function AppShell({
           {/* Centered Floating Pill Navigation (Tablet & Desktop >= 768px) */}
           <nav
             className="hidden items-center gap-0.5 rounded-full bg-[var(--solary-soft)] p-1 md:flex"
-            aria-label="Primary navigation"
+            aria-label={copy.nav.primaryNavAria}
           >
             {navItems.map(({ id, label, dot }) => {
               const active = activeTab === id;
@@ -110,6 +112,7 @@ export function AppShell({
                   key={id}
                   type="button"
                   onClick={() => onSelectTab(id)}
+                  aria-current={active ? "page" : undefined}
                   className={`relative flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] transition-colors lg:px-4 ${
                     active
                       ? "font-semibold text-[var(--solary-ink)]"
@@ -197,25 +200,31 @@ export function AppShell({
       {/* Quiet FinTech Footer (Tablet & Desktop >= 768px) */}
       <footer className="hidden border-t border-[var(--solary-border)] md:block">
         <div className="mx-auto flex h-12 max-w-[1200px] items-center justify-between px-6 text-xs text-[var(--solary-ink-3)]">
-          <span>Solary · Non-custodial Solana Wealth &amp; Risk</span>
+          <span>{copy.nav.footerBrand}</span>
           <span className="flex items-center gap-2">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                isLiveMainnet ? "bg-[var(--solary-green-vivid)]" : "bg-[var(--solary-accent)]"
+                loadFailed
+                  ? "bg-[var(--solary-red)]"
+                  : isLiveMainnet
+                    ? "bg-[var(--solary-green-vivid)]"
+                    : "bg-[var(--solary-accent)]"
               }`}
             />
-            {!isLiveMainnet
-              ? "Sample showcase portfolio"
-              : isDemo
-                ? "Live Solana Mainnet · OrbitFlare"
-                : "Connected Wallet · OrbitFlare"}
+            {loadFailed
+              ? copy.nav.footerUnavailable
+              : !isLiveMainnet
+                ? copy.nav.footerSample
+                : isDemo
+                  ? copy.nav.footerLive
+                  : copy.nav.footerConnected}
           </span>
         </div>
       </footer>
 
       {/* Mobile Bottom Tab Bar — strictly phones (< 768px) */}
       <nav
-        aria-label="Mobile navigation"
+        aria-label={copy.nav.mobileNavAria}
         className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-[var(--solary-border)] bg-[var(--solary-surface)]/95 px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-lg md:hidden"
       >
         {navItems.map(({ id, label, Icon, dot }) => {
@@ -225,6 +234,7 @@ export function AppShell({
               key={id}
               type="button"
               onClick={() => onSelectTab(id)}
+              aria-current={active ? "page" : undefined}
               className={`solary-press relative flex flex-col items-center justify-center gap-0.5 rounded-2xl py-1.5 ${
                 active ? "text-[var(--solary-accent)]" : "text-[var(--solary-ink-3)]"
               }`}

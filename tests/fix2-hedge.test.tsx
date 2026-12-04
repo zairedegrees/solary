@@ -499,12 +499,12 @@ describe("ProtectSheet honesty (C1, C3, C5, C8)", () => {
     act(() => useWorkspaceStore.setState({ locale: "fr" }));
     expect(screen.getByText(/Aucun paiement n'est modélisé dans la plage affichée/)).toBeTruthy();
 
-    fireEvent.click(screen.getByText("Confirm & Sign in Wallet"));
-    expect(await screen.findByText(/100 contracts/)).toBeTruthy();
+    fireEvent.click(screen.getByText("Confirmer & signer dans le wallet"));
+    expect(await screen.findByText(/100 contrats/)).toBeTruthy();
     expect(screen.queryByText(/^\+\$/)).toBeNull();
 
     await act(async () => finish({ signature: "5ig", mode: "mainnet" }));
-    await waitFor(() => expect(screen.getByText("Share on X")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Partager sur X")).toBeTruthy());
     expect(screen.queryByText(/^\+\$/)).toBeNull();
     expect(screen.getByText(/Aucun paiement n'est modélisé/)).toBeTruthy();
   });

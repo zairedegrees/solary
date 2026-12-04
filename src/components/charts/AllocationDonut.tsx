@@ -1,7 +1,7 @@
 "use client";
 
 import { formatUsdCompact } from "@/lib/format";
-import type { AppLocale } from "@/lib/i18n";
+import { getCopy, type AppLocale } from "@/lib/i18n";
 
 interface AllocationDonutProps {
   spotUsd: number;
@@ -28,7 +28,7 @@ export function AllocationDonut({
   const rawSegments = [
     {
       id: "spot",
-      label: "Spot & Cash",
+      label: getCopy(locale).home.spotAndCash,
       usd: spotUsd,
       pct: spotPct,
       color: "var(--solary-ink)",

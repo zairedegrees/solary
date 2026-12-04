@@ -18,6 +18,14 @@ export interface SolaryCopy {
     refreshAria: string;
     toggleThemeAria: string;
     toggleLocaleAria: string;
+    close: string;
+    primaryNavAria: string;
+    mobileNavAria: string;
+    footerBrand: string;
+    footerSample: string;
+    footerLive: string;
+    footerConnected: string;
+    footerUnavailable: string;
   };
   home: {
     totalNetWorth: string;
@@ -59,6 +67,27 @@ export interface SolaryCopy {
     retry: string;
     unpriced: string;
     noHoldings: string;
+    warningsNotice: (n: number) => string;
+    protectedTag: string;
+    walletsCount: (n: number) => string;
+    atPrice: (price: string) => string;
+    marketAt: (market: string, price: string) => string;
+    stablecoins: (usd: string) => string;
+    ofPortfolio: (pct: string) => string;
+    overlap: (assets: string) => string;
+    inclExpired: (usd: string) => string;
+    openCount: (n: number) => string;
+    marginUsed: (pct: string) => string;
+    perDay: string;
+    daySuffix: string;
+    noLeveragedPerps: string;
+    var24h: string;
+    oddsPct: (pct: number) => string;
+    markLabel: string;
+    spotAndCash: string;
+    horizonProtectedAria: string;
+    horizonOverlayAria: string;
+    horizonCurveAria: string;
   };
   kpi: {
     var95: { label: string; desc: string };
@@ -95,6 +124,17 @@ export interface SolaryCopy {
     resolveToday: string;
     testHedgeOverlay: string;
     protectFromShock: string;
+    liveOption: string;
+    priceShockAria: (asset: string) => string;
+    daysForwardAria: string;
+    liquidationTriggered: (markets: string) => string;
+    compare: (title: string) => string;
+    scenarioDelta: (usd: string) => string;
+    compareAria: string;
+    stake: string;
+    pctOfPortfolio: (pct: string) => string;
+    varChartAria: string;
+    varLine: string;
   };
   intel: {
     heading: string;
@@ -114,6 +154,24 @@ export interface SolaryCopy {
     minutesAgo: (m: number) => string;
     hoursAgo: (h: number) => string;
     daysAgo: (d: number) => string;
+    tracking: string;
+    categoryCarry: string;
+    categoryOdds: string;
+    categoryNews: string;
+  };
+  position: {
+    detailsTitle: (market: string) => string;
+    detailsFallback: string;
+    drawerDesc: string;
+    saveMonthly: (usd: string) => string;
+    currentVenue: (venue: string) => string;
+    paybackDays: (days: string) => string;
+    trueNetPnl: string;
+    sharesCostBasis: string;
+    avgEntryMark: string;
+    grossPayoutMaxNet: string;
+    marketSpread: string;
+    settledLoss: string;
   };
   playbook: {
     heading: string;
@@ -179,6 +237,73 @@ export interface SolaryCopy {
     stepDone: string;
     stepFailed: string;
     stepNext: string;
+    minOrderTitle: (shares: number, outcome: string, deposit: string) => string;
+    minOrderSummary: (
+      deposit: string,
+      shares: number,
+      outcome: string,
+      price: string,
+      question: string
+    ) => string;
+    before: string;
+    after: string;
+    delta: string;
+    payoffBefore: string;
+    payoffAfter: string;
+    curveTitle: (asset: string) => string;
+    assetFallback: string;
+    atShock: (pct: string) => string;
+    shareText: (headline: string, venue: string, offset?: string) => string;
+    drawerTitle: string;
+    drawerDesc: string;
+    receiptTitle: string;
+    confirmedOnSolana: string;
+    simulatedReceipt: string;
+    receiptSubtitle: string;
+    upfrontFee: string;
+    downsideOffset: string;
+    receiptVar: (pct: string) => string;
+    copied: string;
+    copyBtn: string;
+    preventsLiqBadge: string;
+    cushionsBadge: string;
+    kindMarginTopUp: string;
+    kindPhoenixSwitch: string;
+    kindPhoenixDelta: string;
+    kindTakeProfit: string;
+    kindEventInsurance: string;
+    payoffTitle: string;
+    ifYes: string;
+    ifNo: string;
+    maxCost: string;
+    estFee: string;
+    jupiterMinimum: string;
+    marginLocked: string;
+    maxPayoutOffset: string;
+    deltaAfter: string;
+    payoffRatio: string;
+    target: string;
+    bufferPct: (pct: number) => string;
+    active: string;
+    executionRoute: string;
+    preflight: string;
+    preflightPassed: string;
+    preflightPending: string;
+    quotedFill: string;
+    quotedFillValue: (qty: string, unit: string, fee: string) => string;
+    contracts: string;
+    units: string;
+    solDebited: string;
+    fromSimulation: string;
+    notReported: string;
+    txFailed: string;
+    manualSwitch: (venue: string) => string;
+    connectToExecute: string;
+    previewDemo: string;
+    signingInWallet: string;
+    slideToConfirm: string;
+    awaitingSignature: string;
+    confirmAndSign: string;
   };
   wallet: {
     title: string;
@@ -189,6 +314,26 @@ export interface SolaryCopy {
     addressPlaceholder: string;
     addWatchBtn: string;
     connectWalletTitle: string;
+    drawerTitle: string;
+    drawerDesc: string;
+    heading: string;
+    connectHeading: string;
+    activeSigning: string;
+    tapToActivate: string;
+    disconnect: string;
+    connectFailed: string;
+    watchHeading: string;
+    watchPlaceholder: string;
+    add: string;
+    invalidAddress: string;
+    removeAria: (addr: string) => string;
+    presets: {
+      hybrid: { label: string; description: string };
+      perp: { label: string; description: string };
+      prediction: { label: string; description: string };
+    };
+    showcaseTitle: string;
+    showcaseDesc: string;
   };
   unlock: {
     privatePreview: string;
@@ -200,6 +345,10 @@ export interface SolaryCopy {
     verifying: string;
     noWalletTitle: string;
     noWalletBody: string;
+    brandTagline: string;
+    invalidCode: string;
+    networkError: string;
+    loading: string;
   };
 }
 
@@ -220,6 +369,14 @@ const EN_COPY: SolaryCopy = {
     refreshAria: "Refresh portfolio",
     toggleThemeAria: "Switch light or dark theme",
     toggleLocaleAria: "Switch language EN / FR",
+    close: "Close",
+    primaryNavAria: "Primary navigation",
+    mobileNavAria: "Mobile navigation",
+    footerBrand: "Solary · Non-custodial Solana Wealth & Risk",
+    footerSample: "Sample showcase portfolio",
+    footerLive: "Live Solana Mainnet · OrbitFlare",
+    footerConnected: "Connected Wallet · OrbitFlare",
+    footerUnavailable: "Live data unavailable",
   },
   home: {
     totalNetWorth: "True Net Worth",
@@ -261,6 +418,27 @@ const EN_COPY: SolaryCopy = {
     retry: "Retry",
     unpriced: "Unpriced",
     noHoldings: "No holdings",
+    warningsNotice: (n) => `Partial live feed notice: ${n} warning${n > 1 ? "s" : ""}`,
+    protectedTag: "Protected",
+    walletsCount: (n) => `${n} wallet${n > 1 ? "s" : ""}`,
+    atPrice: (price) => `at ${price}`,
+    marketAt: (market, price) => `${market} at ${price}`,
+    stablecoins: (usd) => `${usd} stablecoins`,
+    ofPortfolio: (pct) => `${pct} of portfolio`,
+    overlap: (assets) => `${assets} overlap`,
+    inclExpired: (usd) => `Incl. -${usd} expired`,
+    openCount: (n) => `${n} open`,
+    marginUsed: (pct) => `${pct}% margin used`,
+    perDay: "/d",
+    daySuffix: "d",
+    noLeveragedPerps: "No leveraged perps",
+    var24h: "24h VaR",
+    oddsPct: (pct) => `${pct}% odds`,
+    markLabel: "Mark",
+    spotAndCash: "Spot & Cash",
+    horizonProtectedAria: "Protected ON",
+    horizonOverlayAria: "Overlay hedge",
+    horizonCurveAria: "Solar Horizon interactive risk curve",
   },
   kpi: {
     var95: {
@@ -330,6 +508,17 @@ const EN_COPY: SolaryCopy = {
     resolveToday: "Today",
     testHedgeOverlay: "Preview hedge overlay",
     protectFromShock: "Open Protect Sheet",
+    liveOption: "Live",
+    priceShockAria: (asset) => `${asset} price shock`,
+    daysForwardAria: "Flat-market days forward",
+    liquidationTriggered: (markets) => `Liquidation triggered: ${markets}`,
+    compare: (title) => `Compare: ${title}`,
+    scenarioDelta: (usd) => `Scenario delta: ${usd}`,
+    compareAria: "Compare with protection",
+    stake: "Stake",
+    pctOfPortfolio: (pct) => `(${pct}% of portfolio)`,
+    varChartAria: "24h VaR 95% interactive tail distribution",
+    varLine: "5% VaR",
   },
   intel: {
     heading: "Live Market Intel",
@@ -351,6 +540,25 @@ const EN_COPY: SolaryCopy = {
     minutesAgo: (m) => `${m}m ago`,
     hoursAgo: (h) => `${h}h ago`,
     daysAgo: (d) => `${d}d ago`,
+    tracking: "Tracking:",
+    categoryCarry: "Carry",
+    categoryOdds: "Odds",
+    categoryNews: "News",
+  },
+  position: {
+    detailsTitle: (market) => `${market} position details`,
+    detailsFallback: "Position details",
+    drawerDesc:
+      "Inspect liquidation distance, carry costs, venue arbitrage, and contextual hedges.",
+    saveMonthly: (usd) => `Save ${usd}/mo`,
+    currentVenue: (venue) => `${venue} (current)`,
+    paybackDays: (days) => `Payback in ${days} days`,
+    trueNetPnl: "True Net PnL",
+    sharesCostBasis: "Shares / Cost Basis",
+    avgEntryMark: "Avg Entry → Mark",
+    grossPayoutMaxNet: "Gross Payout / Max Net",
+    marketSpread: "Market Spread",
+    settledLoss: "Settled at $0.00 (unredeemed losing position — included in True PnL).",
   },
   playbook: {
     heading: "Modular Playbook",
@@ -452,6 +660,71 @@ const EN_COPY: SolaryCopy = {
     stepDone: "Done",
     stepFailed: "Failed",
     stepNext: "Next",
+    minOrderTitle: (shares, outcome, deposit) => `Buy ~${shares} ${outcome} shares (${deposit})`,
+    minOrderSummary: (deposit, shares, outcome, price, question) =>
+      `Jupiter's minimum order: ${deposit} buys about ${shares} ${outcome} shares at ${price} on "${question}". Each share pays $1 if ${outcome} resolves; max loss is ${deposit}.`,
+    before: "Before",
+    after: "After",
+    delta: "Delta",
+    payoffBefore: "Before:",
+    payoffAfter: "After:",
+    curveTitle: (asset) => `Net Worth (${asset} -30% to +20%)`,
+    assetFallback: "Asset",
+    atShock: (pct) => `At ${pct}:`,
+    shareText: (headline, venue, offset) =>
+      `Just audited & hedged my Solana Perps & Prediction Markets risk with @Solary — ${headline} via ${venue}${offset === undefined ? "" : ` (offset +${offset})`}. Non-custodial on Solana + OrbitFlare.`,
+    drawerTitle: "Protect portfolio",
+    drawerDesc:
+      "Inspect risk reduction curve, transparent fees, and confirm non-custodial protection.",
+    receiptTitle: "Solary Protection Receipt",
+    confirmedOnSolana: "Confirmed on Solana",
+    simulatedReceipt: "Simulated receipt",
+    receiptSubtitle: "Non-custodial portfolio protection",
+    upfrontFee: "Upfront fee",
+    downsideOffset: "Downside offset",
+    receiptVar: (pct) => `24h VaR ${pct}% of portfolio`,
+    copied: "Copied",
+    copyBtn: "Copy",
+    preventsLiqBadge: "Prevents liquidation",
+    cushionsBadge: "Cushions drawdown · Does not prevent perp liq",
+    kindMarginTopUp: "Margin Top-Up",
+    kindPhoenixSwitch: "Phoenix Switch",
+    kindPhoenixDelta: "Phoenix Delta",
+    kindTakeProfit: "Take Profit",
+    kindEventInsurance: "Event Insurance",
+    payoffTitle: "Binary Outcome Payoff Comparison",
+    ifYes: "If YES resolves",
+    ifNo: "If NO resolves",
+    maxCost: "Max Cost",
+    estFee: "Est. Fee",
+    jupiterMinimum: "Jupiter $5 minimum",
+    marginLocked: "Margin Locked",
+    maxPayoutOffset: "Max Payout / Offset",
+    deltaAfter: "Delta After",
+    payoffRatio: "Payoff Ratio",
+    target: "Target",
+    bufferPct: (pct) => `${pct}% buf.`,
+    active: "Active",
+    executionRoute: "Execution route",
+    preflight: "Pre-flight simulation",
+    preflightPassed: "Passed · OrbitFlare Mainnet",
+    preflightPending: "Runs on OrbitFlare Mainnet before signing",
+    quotedFill: "Quoted fill",
+    quotedFillValue: (qty, unit, fee) => `${qty} ${unit} · fee ${fee}`,
+    contracts: "contracts",
+    units: "units",
+    solDebited: "SOL debited (fee + rent)",
+    fromSimulation: "From simulation before signing",
+    notReported: "Not reported by simulation",
+    txFailed: "Transaction failed or cancelled.",
+    manualSwitch: (venue) =>
+      `Manual switch: close this position on its current venue, then reopen it on ${venue}. Solary does not sign venue switches.`,
+    connectToExecute: "Connect Solflare or Phantom to execute",
+    previewDemo: "Preview confirmation & Receipt Card (Demo mode)",
+    signingInWallet: "Signing in wallet…",
+    slideToConfirm: "Slide to confirm in Wallet",
+    awaitingSignature: "Awaiting wallet signature…",
+    confirmAndSign: "Confirm & Sign in Wallet",
   },
   wallet: {
     title: "Wallets & Live Presets",
@@ -462,6 +735,30 @@ const EN_COPY: SolaryCopy = {
     addressPlaceholder: "Paste any Solana public address...",
     addWatchBtn: "Track",
     connectWalletTitle: "Non-Custodial Signer",
+    drawerTitle: "Wallets and Demo Presets",
+    drawerDesc:
+      "Connect Solflare or Phantom, paste watch-only Solana wallets, or switch between Live Mainnet and Showcase.",
+    heading: "Wallets & Profiles",
+    connectHeading: "Connect Wallet (Non-Custodial)",
+    activeSigning: "Active · Signing enabled",
+    tapToActivate: "Tap to activate",
+    disconnect: "Disconnect",
+    connectFailed: "Could not connect wallet.",
+    watchHeading: "Watch-Only Multi-Wallet",
+    watchPlaceholder: "Paste any Solana Base58 address…",
+    add: "Add",
+    invalidAddress: "Please enter a valid Solana Base58 address.",
+    removeAria: (addr) => `Remove ${addr}`,
+    presets: {
+      hybrid: {
+        label: "Hybrid Portfolio",
+        description: "2 live Mainnet wallets (Perps + Predictions)",
+      },
+      perp: { label: "Perp Trader", description: "Live Jupiter Perps Mainnet wallet" },
+      prediction: { label: "Prediction Whale", description: "Live multi-event Prediction wallet" },
+    },
+    showcaseTitle: "Stress-Test Showcase (Sample)",
+    showcaseDesc: "High-bleed SOL Perp + Phoenix arb + FOMC + expired bet",
   },
   unlock: {
     privatePreview: "Private Preview",
@@ -475,6 +772,10 @@ const EN_COPY: SolaryCopy = {
     noWalletTitle: "No funded wallet needed:",
     noWalletBody:
       "live Mainnet portfolios (Spot, Perps & Predictions) and an interactive Showcase mode are ready to explore in Watch-Only.",
+    brandTagline: "Solana Wealth & Risk",
+    invalidCode: "Invalid access code.",
+    networkError: "Network error. Please retry.",
+    loading: "Loading Solary…",
   },
 };
 
@@ -495,6 +796,14 @@ const FR_COPY: SolaryCopy = {
     refreshAria: "Actualiser le portefeuille",
     toggleThemeAria: "Basculer thème clair / sombre",
     toggleLocaleAria: "Changer de langue EN / FR",
+    close: "Fermer",
+    primaryNavAria: "Navigation principale",
+    mobileNavAria: "Navigation mobile",
+    footerBrand: "Solary · Patrimoine & Risque Solana non-custodial",
+    footerSample: "Portefeuille d'exemple (Showcase)",
+    footerLive: "Solana Mainnet en direct · OrbitFlare",
+    footerConnected: "Wallet connecté · OrbitFlare",
+    footerUnavailable: "Données live indisponibles",
   },
   home: {
     totalNetWorth: "Patrimoine Net Total",
@@ -502,7 +811,7 @@ const FR_COPY: SolaryCopy = {
     openBetsCount: (n) => `${n} pari${n > 1 ? "s" : ""} ouvert${n > 1 ? "s" : ""}`,
     sampleData: "Données démo",
     liveMainnet: "Mainnet Live",
-    cash: "Cash",
+    cash: "Liquidités",
     spot: "Spot",
     perps: "Perps",
     predictions: "Prédictions",
@@ -536,6 +845,27 @@ const FR_COPY: SolaryCopy = {
     retry: "Réessayer",
     unpriced: "Non coté",
     noHoldings: "Aucun actif",
+    warningsNotice: (n) => `Flux live partiel : ${n} avertissement${n > 1 ? "s" : ""}`,
+    protectedTag: "Protégé",
+    walletsCount: (n) => `${n} wallet${n > 1 ? "s" : ""} suivi${n > 1 ? "s" : ""}`,
+    atPrice: (price) => `à ${price}`,
+    marketAt: (market, price) => `${market} à ${price}`,
+    stablecoins: (usd) => `${usd} en stablecoins`,
+    ofPortfolio: (pct) => `${pct} du portefeuille`,
+    overlap: (assets) => `Recoupement ${assets}`,
+    inclExpired: (usd) => `Dont -${usd} expirés`,
+    openCount: (n) => `${n} ouvert${n > 1 ? "s" : ""}`,
+    marginUsed: (pct) => `${pct}% de marge utilisée`,
+    perDay: "/j",
+    daySuffix: "j",
+    noLeveragedPerps: "Aucun perp à levier",
+    var24h: "VaR 24h",
+    oddsPct: (pct) => `${pct}% proba`,
+    markLabel: "Prix",
+    spotAndCash: "Spot & liquidités",
+    horizonProtectedAria: "Protection activée",
+    horizonOverlayAria: "Superposer la couverture",
+    horizonCurveAria: "Courbe de risque interactive Solar Horizon",
   },
   kpi: {
     var95: {
@@ -605,6 +935,17 @@ const FR_COPY: SolaryCopy = {
     resolveToday: "Aujourd'hui",
     testHedgeOverlay: "Simuler le hedge",
     protectFromShock: "Ouvrir Protection",
+    liveOption: "Actuel",
+    priceShockAria: (asset) => `Choc de prix ${asset}`,
+    daysForwardAria: "Jours à venir en marché plat",
+    liquidationTriggered: (markets) => `Liquidation déclenchée : ${markets}`,
+    compare: (title) => `Comparer : ${title}`,
+    scenarioDelta: (usd) => `Écart du scénario : ${usd}`,
+    compareAria: "Comparer avec la protection",
+    stake: "Mise",
+    pctOfPortfolio: (pct) => `(${pct}% du portefeuille)`,
+    varChartAria: "Distribution interactive de la queue VaR 95% sur 24h",
+    varLine: "VaR 5%",
   },
   intel: {
     heading: "Flux Intel Live",
@@ -612,7 +953,7 @@ const FR_COPY: SolaryCopy = {
       "Signaux filtrés sur vos actifs : spreads funding Phoenix vs Jupiter en direct, catalyseurs Prédictions et actus Solana/Crypto.",
     filterHoldings: "Mes actifs",
     filterAll: "Tout",
-    filterFunding: "Funding",
+    filterFunding: "Taux",
     filterPredictions: "Prédictions",
     filterNews: "Actus",
     matchingBadge: "Dans votre portefeuille",
@@ -626,6 +967,25 @@ const FR_COPY: SolaryCopy = {
     minutesAgo: (m) => `il y a ${m}m`,
     hoursAgo: (h) => `il y a ${h}h`,
     daysAgo: (d) => `il y a ${d}j`,
+    tracking: "Suivi :",
+    categoryCarry: "Taux",
+    categoryOdds: "Cotes",
+    categoryNews: "Actus",
+  },
+  position: {
+    detailsTitle: (market) => `Détails de la position ${market}`,
+    detailsFallback: "Détails de la position",
+    drawerDesc:
+      "Distance à la liquidation, coûts de carry, arbitrage entre plateformes et couvertures adaptées.",
+    saveMonthly: (usd) => `Économisez ${usd}/mois`,
+    currentVenue: (venue) => `${venue} (actuel)`,
+    paybackDays: (days) => `Rentabilisé en ${days} jours`,
+    trueNetPnl: "PnL net réel",
+    sharesCostBasis: "Parts / Prix de revient",
+    avgEntryMark: "Entrée moy. → Prix",
+    grossPayoutMaxNet: "Paiement brut / Net max",
+    marketSpread: "Spread du marché",
+    settledLoss: "Réglée à $0.00 (position perdante non réclamée — incluse dans le PnL réel).",
   },
   playbook: {
     heading: "Playbook Modulaire",
@@ -662,7 +1022,7 @@ const FR_COPY: SolaryCopy = {
       liquidationGuard: {
         name: "Garde Liquidation",
         desc: "Alerte et calcule l'ajout de marge USDC quand un Perp approche sa liquidation",
-        unit: "% distance",
+        unit: "% de distance",
       },
       varCapGuard: {
         name: "Plafond Value at Risk (VaR 24h)",
@@ -729,6 +1089,71 @@ const FR_COPY: SolaryCopy = {
     stepDone: "Fait",
     stepFailed: "Échec",
     stepNext: "Ensuite",
+    minOrderTitle: (shares, outcome, deposit) => `Acheter ~${shares} parts ${outcome} (${deposit})`,
+    minOrderSummary: (deposit, shares, outcome, price, question) =>
+      `Ordre minimum Jupiter : ${deposit} achète environ ${shares} parts ${outcome} à ${price} sur « ${question} ». Chaque part paie $1 si ${outcome} l'emporte ; perte max ${deposit}.`,
+    before: "Avant",
+    after: "Après",
+    delta: "Écart",
+    payoffBefore: "Avant :",
+    payoffAfter: "Après :",
+    curveTitle: (asset) => `Patrimoine (${asset} de -30% à +20%)`,
+    assetFallback: "Actif",
+    atShock: (pct) => `À ${pct} :`,
+    shareText: (headline, venue, offset) =>
+      `Je viens d'auditer et de couvrir mon risque Solana Perps & Prediction Markets avec @Solary — ${headline} via ${venue}${offset === undefined ? "" : ` (compensation +${offset})`}. Non-custodial sur Solana + OrbitFlare.`,
+    drawerTitle: "Protéger le portefeuille",
+    drawerDesc:
+      "Examinez la courbe de réduction du risque et les frais, puis confirmez une protection non-custodiale.",
+    receiptTitle: "Reçu de protection Solary",
+    confirmedOnSolana: "Confirmé sur Solana",
+    simulatedReceipt: "Reçu simulé",
+    receiptSubtitle: "Protection de portefeuille non-custodiale",
+    upfrontFee: "Frais initiaux",
+    downsideOffset: "Compensation à la baisse",
+    receiptVar: (pct) => `VaR 24h ${pct}% du portefeuille`,
+    copied: "Copié",
+    copyBtn: "Copier",
+    preventsLiqBadge: "Évite la liquidation",
+    cushionsBadge: "Amortit la baisse · N'évite pas la liq perp",
+    kindMarginTopUp: "Ajout de marge",
+    kindPhoenixSwitch: "Bascule Phoenix",
+    kindPhoenixDelta: "Delta Phoenix",
+    kindTakeProfit: "Prise de profit",
+    kindEventInsurance: "Assurance événement",
+    payoffTitle: "Gains par issue binaire",
+    ifYes: "Si OUI l'emporte",
+    ifNo: "Si NON l'emporte",
+    maxCost: "Coût max",
+    estFee: "Frais estimés",
+    jupiterMinimum: "Minimum Jupiter $5",
+    marginLocked: "Marge bloquée",
+    maxPayoutOffset: "Gain max / Compensation",
+    deltaAfter: "Delta après",
+    payoffRatio: "Ratio de gain",
+    target: "Cible",
+    bufferPct: (pct) => `${pct}% marge`,
+    active: "Actif",
+    executionRoute: "Route d'exécution",
+    preflight: "Simulation préalable",
+    preflightPassed: "Réussie · OrbitFlare Mainnet",
+    preflightPending: "Exécutée sur OrbitFlare Mainnet avant signature",
+    quotedFill: "Exécution cotée",
+    quotedFillValue: (qty, unit, fee) => `${qty} ${unit} · frais ${fee}`,
+    contracts: "contrats",
+    units: "unités",
+    solDebited: "SOL débité (frais + loyer)",
+    fromSimulation: "Issu de la simulation avant signature",
+    notReported: "Non indiqué par la simulation",
+    txFailed: "Transaction échouée ou annulée.",
+    manualSwitch: (venue) =>
+      `Bascule manuelle : fermez cette position sur sa plateforme actuelle, puis rouvrez-la sur ${venue}. Solary ne signe pas les changements de plateforme.`,
+    connectToExecute: "Connectez Solflare ou Phantom pour exécuter",
+    previewDemo: "Aperçu de la confirmation & du reçu (mode démo)",
+    signingInWallet: "Signature dans le wallet…",
+    slideToConfirm: "Glissez pour confirmer dans le wallet",
+    awaitingSignature: "En attente de la signature du wallet…",
+    confirmAndSign: "Confirmer & signer dans le wallet",
   },
   wallet: {
     title: "Wallets & Profils Live",
@@ -739,6 +1164,33 @@ const FR_COPY: SolaryCopy = {
     addressPlaceholder: "Collez une adresse publique Solana...",
     addWatchBtn: "Suivre",
     connectWalletTitle: "Signataire Non-Custodial",
+    drawerTitle: "Wallets et profils démo",
+    drawerDesc:
+      "Connectez Solflare ou Phantom, collez des wallets Solana en lecture seule, ou basculez entre Mainnet Live et Showcase.",
+    heading: "Wallets & Profils",
+    connectHeading: "Connecter un wallet (non-custodial)",
+    activeSigning: "Actif · Signature activée",
+    tapToActivate: "Touchez pour activer",
+    disconnect: "Déconnecter",
+    connectFailed: "Connexion du wallet impossible.",
+    watchHeading: "Multi-wallet en lecture seule",
+    watchPlaceholder: "Collez une adresse Solana Base58…",
+    add: "Ajouter",
+    invalidAddress: "Entrez une adresse Solana Base58 valide.",
+    removeAria: (addr) => `Retirer ${addr}`,
+    presets: {
+      hybrid: {
+        label: "Portefeuille Hybride",
+        description: "2 wallets Mainnet live (Perps + Prédictions)",
+      },
+      perp: { label: "Trader Perps", description: "Wallet Jupiter Perps live sur Mainnet" },
+      prediction: {
+        label: "Baleine Prédictions",
+        description: "Wallet Prédictions multi-événements live",
+      },
+    },
+    showcaseTitle: "Showcase stress-test (exemple)",
+    showcaseDesc: "Perp SOL à fort carry + arb Phoenix + FOMC + pari expiré",
   },
   unlock: {
     privatePreview: "Accès Privé",
@@ -752,6 +1204,10 @@ const FR_COPY: SolaryCopy = {
     noWalletTitle: "Aucun wallet financé requis :",
     noWalletBody:
       "des portefeuilles Mainnet réels (Spot, Perps & Prédictions) et un mode Showcase interactif sont prêts à tester en Watch-Only.",
+    brandTagline: "Patrimoine & Risque Solana",
+    invalidCode: "Code d'accès invalide.",
+    networkError: "Erreur réseau. Veuillez réessayer.",
+    loading: "Chargement de Solary…",
   },
 };
 

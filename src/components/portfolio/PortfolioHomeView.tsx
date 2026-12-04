@@ -134,12 +134,12 @@ function renderKpiDisplay(
         label: copy.kpi.dailyBleed.label,
         value:
           analytics.perps.length === 0
-            ? "$0/d"
+            ? `$0${copy.home.perDay}`
             : paying
-              ? `-${formatUsdCompact(analytics.netDailyCarryUsd)}/d`
+              ? `-${formatUsdCompact(analytics.netDailyCarryUsd)}${copy.home.perDay}`
               : earning
-                ? `+${formatUsdCompact(Math.abs(analytics.netDailyCarryUsd))}/d`
-                : "$0/d",
+                ? `+${formatUsdCompact(Math.abs(analytics.netDailyCarryUsd))}${copy.home.perDay}`
+                : `$0${copy.home.perDay}`,
         sub:
           analytics.perps.length === 0
             ? locale === "fr"
@@ -166,7 +166,7 @@ function renderKpiDisplay(
       return {
         label: copy.kpi.closestLiq.label,
         value: formatSignedPct(liq.signedDistancePct, 1),
-        sub: `${liq.market} at ${formatPrice(liq.liquidationPrice)}`,
+        sub: copy.home.marketAt(liq.market, formatPrice(liq.liquidationPrice)),
         tone: liq.absDistancePct < 15 ? "red" : liq.absDistancePct < 25 ? "amber" : "green",
       };
     }
@@ -174,7 +174,7 @@ function renderKpiDisplay(
       return {
         label: copy.kpi.freeCash.label,
         value: formatUsdCompact(analytics.freeCashUsd),
-        sub: `${formatUsdCompact(analytics.stablecoinCashUsd)} stablecoins`,
+        sub: copy.home.stablecoins(formatUsdCompact(analytics.stablecoinCashUsd)),
         tone: "ink",
       };
     case "lockedCapital":
@@ -205,7 +205,7 @@ function renderKpiDisplay(
       return {
         label: locale === "fr" ? `Exposition ${top.asset}` : `${top.asset} exposure`,
         value: formatUsdCompact(top.netDeltaUsd, true),
-        sub: `${formatSignedPct(top.exposurePctOfNetWorth, 0)} of portfolio`,
+        sub: copy.home.ofPortfolio(formatSignedPct(top.exposurePctOfNetWorth, 0)),
         tone: top.netDeltaUsd >= 0 ? "green" : "red",
       };
     }
@@ -240,7 +240,7 @@ function renderKpiDisplay(
         value: `${analytics.diversificationScore}/100`,
         sub:
           analytics.overlappingAssets.length > 0
-            ? `${analytics.overlappingAssets.join(", ")} overlap`
+            ? copy.home.overlap(analytics.overlappingAssets.join(", "))
             : analytics.diversificationScore < 50
               ? locale === "fr"
                 ? "Concentré"
@@ -261,8 +261,8 @@ function renderKpiDisplay(
         value: formatUsdCompact(analytics.predictionTruePnlUsd, true),
         sub:
           analytics.predictionExpiredLossUsd > 0
-            ? `Incl. -${formatUsdCompact(analytics.predictionExpiredLossUsd)} expired`
-            : `${analytics.predictionOpenCount} open`,
+            ? copy.home.inclExpired(formatUsdCompact(analytics.predictionExpiredLossUsd))
+            : copy.home.openCount(analytics.predictionOpenCount),
         tone: analytics.predictionTruePnlUsd >= 0 ? "green" : "red",
       };
     case "nextResolution": {
@@ -290,7 +290,7 @@ function renderKpiDisplay(
       return {
         label: copy.kpi.effectiveLeverage.label,
         value: `${analytics.effectiveLeverage.toFixed(1)}×`,
-        sub: `${analytics.marginUtilizationPct.toFixed(0)}% margin used`,
+        sub: copy.home.marginUsed(analytics.marginUtilizationPct.toFixed(0)),
         tone: analytics.effectiveLeverage > 2.5 ? "red" : "ink",
       };
   }
@@ -455,11 +455,11 @@ export function PortfolioHomeView({
                 {horizonReadout ? (
                   <span className="rounded-full bg-[var(--solary-accent-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--solary-accent)] tabular-nums">
                     {horizonReadout.assetScope} {formatSignedPct(horizonReadout.shockPct, 0)}
-                    {horizonReadout.protectedMode ? " · Protected" : ""}
+                    {horizonReadout.protectedMode ? ` · ${copy.home.protectedTag}` : ""}
                   </span>
                 ) : (
                   <span className="rounded-full bg-[var(--solary-soft)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--solary-ink-2)]">
-                    {snapshot.wallets.length} wallet{snapshot.wallets.length > 1 ? "s" : ""}
+                    {copy.home.walletsCount(snapshot.wallets.length)}
                   </span>
                 )}
               </div>
@@ -488,7 +488,7 @@ export function PortfolioHomeView({
                 <span className="text-xs text-[var(--solary-ink-3)]">
                   {horizonReadout
                     ? horizonReadout.simulatedPriceUsd !== null
-                      ? `at ${formatPrice(horizonReadout.simulatedPriceUsd)}`
+                      ? copy.home.atPrice(formatPrice(horizonReadout.simulatedPriceUsd))
                       : locale === "fr"
                         ? "scénario simulé"
                         : "simulated scenario"
@@ -626,10 +626,10 @@ export function PortfolioHomeView({
                 <span>
                   {closestLiq
                     ? `Liq ${formatPrice(closestLiq.liquidationPrice)}`
-                    : "No leveraged perps"}
+                    : copy.home.noLeveragedPerps}
                 </span>
                 <span>
-                  24h VaR{" "}
+                  {copy.home.var24h}{" "}
                   <strong className="font-semibold text-slate-200">
                     {formatUsdCompact(-analytics.varMetrics.var95Usd24h)}
                   </strong>
@@ -917,7 +917,7 @@ export function PortfolioHomeView({
                       {/* Real On-Chain Implied Odds Bar on Desktop */}
                       <div className="hidden w-16 flex-col items-end gap-1 sm:flex">
                         <span className="text-[11px] font-medium text-[var(--solary-ink-3)] tabular-nums">
-                          {probPct}% odds
+                          {copy.home.oddsPct(probPct)}
                         </span>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--solary-soft)]">
                           <div
@@ -1045,7 +1045,7 @@ export function PortfolioHomeView({
                         </span>
                         {s.walletCount > 1 && (
                           <span className="rounded-full bg-[var(--solary-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--solary-ink-3)]">
-                            {s.walletCount} wallets
+                            {copy.home.walletsCount(s.walletCount)}
                           </span>
                         )}
                       </div>
