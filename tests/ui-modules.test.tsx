@@ -64,7 +64,7 @@ describe("Solary UI Modules (Home, Simulate, Protect)", () => {
     expect(screen.getByText("Projected Net Worth")).toBeTruthy();
   });
 
-  it("shows Watch-Only guard and transitions to shareable Protected Receipt Card on demo preview", async () => {
+  it("shows the Watch-Only guard, then a demo preview that claims no simulation and offers no share", async () => {
     const snapshot = buildShowcaseSnapshot();
     const analytics = analyzePortfolio(snapshot);
     const recs = evaluatePlaybook(analytics, createPresetWorkspace("wealth"), []);
@@ -85,7 +85,9 @@ describe("Solary UI Modules (Home, Simulate, Protect)", () => {
     const demoBtn = screen.getByText(/Preview confirmation & Receipt Card/i);
     fireEvent.click(demoBtn);
 
-    expect(await screen.findByText("Share on X")).toBeTruthy();
+    expect(await screen.findByText("Demo preview: nothing built or signed")).toBeTruthy();
+    expect(screen.queryByText("Share on X")).toBeNull();
+    expect(screen.queryByText(/OrbitFlare/)).toBeNull();
   });
 
   it("renders 24h VaR KPI, sleek Home Intel preview, FR copy, and filterable IntelFeedView", () => {

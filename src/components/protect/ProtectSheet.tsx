@@ -399,7 +399,6 @@ export function ProtectSheet({
           executedAtIso: new Date().toISOString(),
         });
       } else {
-        await new Promise((r) => setTimeout(r, 350));
         setReceipt({
           plan,
           mode: "demo",
@@ -621,10 +620,16 @@ export function ProtectSheet({
                   <span className="h-2 w-2 rounded-full bg-[#3B82F6]" />
                   <span>{copy.receiptTitle}</span>
                 </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-                  <CheckCircle2 className="h-3 w-3" />
-                  {receipt.mode === "mainnet" ? copy.confirmedOnSolana : copy.simulatedReceipt}
-                </span>
+                {receipt.mode === "mainnet" ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                    <CheckCircle2 className="h-3 w-3" />
+                    {copy.confirmedOnSolana}
+                  </span>
+                ) : (
+                  <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300">
+                    {copy.demoReceipt}
+                  </span>
+                )}
               </div>
 
               <div className="relative z-10 p-5">
@@ -633,7 +638,7 @@ export function ProtectSheet({
                   {planHeadline(receipt.plan, copy).title}
                 </h2>
                 <p className="mt-1 text-xs text-slate-400">
-                  {venueLabel} · OrbitFlare Frankfurt RPC
+                  {receipt.mode === "mainnet" ? `${venueLabel} · OrbitFlare RPC` : venueLabel}
                 </p>
 
                 <div className="mt-5 grid grid-cols-2 gap-3 tabular-nums">
@@ -674,34 +679,36 @@ export function ProtectSheet({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              <a
-                href={shareTweetUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="solary-press col-span-2 flex items-center justify-center gap-1.5 rounded-full bg-[var(--solary-accent)] py-3 text-xs font-semibold text-white hover:opacity-90"
-              >
-                <Share2 className="h-3.5 w-3.5" />
-                <span>{copy.shareOnX}</span>
-              </a>
-              <button
-                type="button"
-                onClick={() => void handleCopySummary()}
-                className="solary-press flex items-center justify-center gap-1 rounded-full bg-[var(--solary-soft)] py-3 text-xs font-semibold text-[var(--solary-ink)] hover:opacity-85"
-              >
-                {copiedReceipt ? (
-                  <>
-                    <Check className="h-3.5 w-3.5 text-[var(--solary-green)]" />
-                    <span>{copy.copied}</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-3.5 w-3.5" />
-                    <span>{copy.copyBtn}</span>
-                  </>
-                )}
-              </button>
-            </div>
+            {receipt.mode === "mainnet" && (
+              <div className="grid grid-cols-3 gap-2">
+                <a
+                  href={shareTweetUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="solary-press col-span-2 flex items-center justify-center gap-1.5 rounded-full bg-[var(--solary-accent)] py-3 text-xs font-semibold text-white hover:opacity-90"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>{copy.shareOnX}</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => void handleCopySummary()}
+                  className="solary-press flex items-center justify-center gap-1 rounded-full bg-[var(--solary-soft)] py-3 text-xs font-semibold text-[var(--solary-ink)] hover:opacity-85"
+                >
+                  {copiedReceipt ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-[var(--solary-green)]" />
+                      <span>{copy.copied}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>{copy.copyBtn}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            )}
 
             <button
               type="button"
@@ -1005,7 +1012,7 @@ export function ProtectSheet({
                   onClick={() => void runConfirmation(true)}
                   className="w-full py-1.5 text-center text-xs font-medium text-[var(--solary-ink-3)] hover:text-[var(--solary-ink)]"
                 >
-                  {submitting ? copy.simulating : copy.previewDemo}
+                  {copy.previewDemo}
                 </button>
               </div>
             ) : accountError ? (

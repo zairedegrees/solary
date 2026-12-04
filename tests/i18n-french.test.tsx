@@ -593,26 +593,24 @@ const SURFACES: Surface[] = [
             : "Preview confirmation & Receipt Card (Demo mode)"
         )
       );
-      await screen.findByText(locale() === "fr" ? "Copier" : "Copy", {}, { timeout: 3000 });
+      await screen.findByText(locale() === "fr" ? "Terminer" : "Done", {}, { timeout: 3000 });
     },
     en: [
       "Solary Protection Receipt",
-      "Simulated receipt",
+      "Demo preview: nothing built or signed",
       "Non-custodial portfolio protection",
       "Upfront fee",
       "Downside offset",
       "24h VaR 17.7% of portfolio",
-      "Share on X",
       "Done",
     ],
     fr: [
       "Reçu de protection Solary",
-      "Reçu simulé",
+      "Aperçu démo : rien n'est construit ni signé",
       "Protection de portefeuille non-custodiale",
       "Frais initiaux",
       "Compensation à la baisse",
       "VaR 24h 17.7% du portefeuille",
-      "Partager sur X",
       "Terminer",
     ],
   },

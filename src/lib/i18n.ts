@@ -259,7 +259,7 @@ export interface SolaryCopy {
     drawerDesc: string;
     receiptTitle: string;
     confirmedOnSolana: string;
-    simulatedReceipt: string;
+    demoReceipt: string;
     receiptSubtitle: string;
     upfrontFee: string;
     downsideOffset: string;
@@ -681,7 +681,7 @@ const EN_COPY: SolaryCopy = {
       "Inspect risk reduction curve, transparent fees, and confirm non-custodial protection.",
     receiptTitle: "Solary Protection Receipt",
     confirmedOnSolana: "Confirmed on Solana",
-    simulatedReceipt: "Simulated receipt",
+    demoReceipt: "Demo preview: nothing built or signed",
     receiptSubtitle: "Non-custodial portfolio protection",
     upfrontFee: "Upfront fee",
     downsideOffset: "Downside offset",
@@ -1112,7 +1112,7 @@ const FR_COPY: SolaryCopy = {
       "Examinez la courbe de réduction du risque et les frais, puis confirmez une protection non-custodiale.",
     receiptTitle: "Reçu de protection Solary",
     confirmedOnSolana: "Confirmé sur Solana",
-    simulatedReceipt: "Reçu simulé",
+    demoReceipt: "Aperçu démo : rien n'est construit ni signé",
     receiptSubtitle: "Protection de portefeuille non-custodiale",
     upfrontFee: "Frais initiaux",
     downsideOffset: "Compensation à la baisse",
