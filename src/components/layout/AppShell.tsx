@@ -3,6 +3,7 @@
 import { Activity, ChevronDown, Home, Moon, Radio, SlidersHorizontal, Sun } from "lucide-react";
 import { motion } from "motion/react";
 
+import { SolaryMark } from "@/components/ui/SolaryMark";
 import { getCopy, type AppLocale, type AppTheme } from "@/lib/i18n";
 import type { AppTabId } from "@/stores/workspaceStore";
 
@@ -24,18 +25,6 @@ interface AppShellProps {
   onOpenWalletSheet: () => void;
   onRefresh: () => void;
   children: React.ReactNode;
-}
-
-function SolaryBrandMark() {
-  return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-[#0F172A] shadow-xs">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="12" cy="12" r="8.2" stroke="#60A5FA" strokeOpacity="0.4" strokeWidth="1.6" />
-        <circle cx="12" cy="12" r="4.4" fill="#3B82F6" />
-        <path d="M17.5 6.5L19.5 4.5" stroke="#93C5FD" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-    </span>
-  );
 }
 
 /**
@@ -96,7 +85,7 @@ export function AppShell({
             onClick={() => onSelectTab("portfolio")}
             className="solary-press flex shrink-0 items-center gap-2.5 text-left"
           >
-            <SolaryBrandMark />
+            <SolaryMark size={32} />
             <span className="font-display text-[17px] font-bold tracking-[-0.03em]">Solary</span>
           </button>
 

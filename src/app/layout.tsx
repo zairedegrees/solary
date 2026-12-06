@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     "Modern non-custodial wealth & risk app for Solana Spot, Perps & Prediction Markets. Track true net worth, preview liquidation horizons, and protect positions in one tap.",
   manifest: "/manifest.json",
   icons: {
-    icon: "/icon.svg",
+    icon: "/favicon.svg",
     apple: "/icon.svg",
   },
   appleWebApp: {

@@ -112,6 +112,7 @@ export function isPublicGatePath(pathname: string): boolean {
     pathname === "/unlock" ||
     pathname === "/api/auth/unlock" ||
     pathname === "/icon.svg" ||
+    pathname === "/favicon.svg" ||
     pathname === "/manifest.json" ||
     pathname === "/favicon.ico" ||
     pathname === "/robots.txt"

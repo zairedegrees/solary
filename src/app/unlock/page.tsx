@@ -4,21 +4,10 @@ import { ArrowRight, Lock, Moon, ShieldCheck, Sun } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
+import { SolaryMark } from "@/components/ui/SolaryMark";
 import { sanitizeReturnPath } from "@/lib/accessGate";
 import { getCopy } from "@/lib/i18n";
 import { useWorkspaceStore } from "@/stores/workspaceStore";
-
-function SolarySquircleLogo() {
-  return (
-    <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-[#0F172A] shadow-xs">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="12" cy="12" r="8.2" stroke="#60A5FA" strokeOpacity="0.4" strokeWidth="1.6" />
-        <circle cx="12" cy="12" r="4.4" fill="#3B82F6" />
-        <path d="M17.5 6.5L19.5 4.5" stroke="#93C5FD" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-    </span>
-  );
-}
 
 function UnlockForm() {
   const router = useRouter();
@@ -76,7 +65,7 @@ function UnlockForm() {
         {/* Top Bar */}
         <div className="flex items-center justify-between border-b border-[var(--solary-divider)] px-6 py-4">
           <div className="flex items-center gap-2.5">
-            <SolarySquircleLogo />
+            <SolaryMark size={36} />
             <div>
               <span className="block text-[15px] font-bold tracking-tight">Solary</span>
               <span className="block text-[11px] text-[var(--solary-ink-3)]">

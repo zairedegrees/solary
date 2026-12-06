@@ -41,6 +41,7 @@ describe("Private beta access gate", () => {
     expect(isPublicGatePath("/unlock")).toBe(true);
     expect(isPublicGatePath("/api/auth/unlock")).toBe(true);
     expect(isPublicGatePath("/icon.svg")).toBe(true);
+    expect(isPublicGatePath("/favicon.svg")).toBe(true);
     expect(isPublicGatePath("/_next/static/chunk.js")).toBe(true);
 
     expect(isPublicGatePath("/")).toBe(false);
