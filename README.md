@@ -4,7 +4,12 @@
 
 Solary reads a trader's Jupiter Perps, Phoenix Perps and Jupiter Prediction positions, with spot, across up to 5 wallets. It shows the liquidation, carry and net-delta risk they add up to, then builds the hedge as a transaction: a Phoenix perp order or a Jupiter Prediction contract, simulated on mainnet first and signed by the user's own wallet.
 
-![Solary on the Showcase portfolio (sample data)](docs/showcase.jpg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screens/portfolio-dark.png">
+  <img src="docs/screens/portfolio-light.png" alt="Solary on the Showcase portfolio (sample data)">
+</picture>
+
+<!-- VIDEO -->
 
 Built for the Solana Perps and Prediction Markets Hackathon.
 
@@ -19,6 +24,14 @@ Built for the Solana Perps and Prediction Markets Hackathon.
 1. **Read.** One net worth across venues: spot, perp equity, prediction mark value and resting orders, with free cash apart from locked capital.
 2. **Measure.** Per perp: carry per day and APR, breakeven after fees and carry, distance to liquidation. Across the book: net delta per asset over spot, perps and correlated bets, with 24h 95% VaR and CVaR.
 3. **Hedge.** A rule that fires becomes a plan. The Protect sheet builds the transaction on the server, simulates it, shows the cost, and asks the wallet to sign. Three plans become transactions: Event Insurance, a counter-hedge on a held Jupiter Prediction market, and a Phoenix delta hedge with its account steps. Top-ups, venue switches and take-profits stay advice, with no sign control.
+
+<p>
+  <img src="docs/screens/protect-plan.png" alt="The Protect sheet on a Phoenix delta hedge" width="41%">
+  <img src="docs/screens/simulate.png" alt="Simulate with SOL down 15%: the SOL perp is liquidated" width="41%">
+  <img src="docs/screens/mobile-protect.png" alt="The Protect sheet on a phone" width="12%">
+</p>
+
+Every screen shows the Showcase portfolio (sample data).
 
 Around that flow: a stress test (Simulate), a feed of carry spreads and headlines for the assets held (Intel), and the rules themselves (Playbook). Light and dark themes, English and French. The engine is documented in [docs/ENGINE.md](docs/ENGINE.md).
 
