@@ -27,10 +27,15 @@ const jetbrainsMono = localFont({
   display: "swap",
 });
 
+const title = "Solary — Solana Wealth, Perps & Prediction Risk";
+const description =
+  "Modern non-custodial wealth & risk app for Solana Spot, Perps & Prediction Markets. Track true net worth, preview liquidation horizons, and protect positions in one tap.";
+
 export const metadata: Metadata = {
-  title: "Solary — Solana Wealth, Perps & Prediction Risk",
-  description:
-    "Modern non-custodial wealth & risk app for Solana Spot, Perps & Prediction Markets. Track true net worth, preview liquidation horizons, and protect positions in one tap.",
+  title,
+  description,
+  openGraph: { title, description, type: "website", siteName: "Solary" },
+  twitter: { card: "summary_large_image", title, description },
   manifest: "/manifest.json",
   icons: {
     icon: "/favicon.svg",
