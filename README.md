@@ -11,7 +11,9 @@ Solary reads a trader's Jupiter Perps, Phoenix Perps and Jupiter Prediction posi
   <img src="docs/screens/portfolio-light.png" alt="Solary on the Showcase portfolio (sample data)">
 </picture>
 
-<!-- VIDEO -->
+**▶ [Watch the 2-minute demo](docs/media/solary-demo.mp4)** (with sound) · [20-second teaser](docs/media/solary-teaser.mp4)
+
+<a href="docs/media/solary-demo.mp4"><img src="docs/media/solary-demo-preview.gif" alt="Demo preview: dragging the what-if curve, building a Phoenix hedge, stress-testing the book" width="100%"></a>
 
 Built for the Solana Perps and Prediction Markets Hackathon.
 
