@@ -2,6 +2,8 @@
 
 **See where your Solana risk is stacked across perps and prediction markets, then sign the hedge.**
 
+**Live demo:** https://solary-app-dun.vercel.app
+
 Solary reads a trader's Jupiter Perps, Phoenix Perps and Jupiter Prediction positions, with spot, across up to 5 wallets. It shows the liquidation, carry and net-delta risk they add up to, then builds the hedge as a transaction: a Phoenix perp order or a Jupiter Prediction contract, simulated on mainnet first and signed by the user's own wallet.
 
 <picture>
